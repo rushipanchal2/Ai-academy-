@@ -1,0 +1,72 @@
+# Deployment
+
+## Flow
+```
+feature/<name> ──push──▶ CI (lint, typecheck, tests, RLS suite, image builds)
+      │ PR
+      ▼
+     main ──▶ Deploy workflow
+                ├─ notifications image → ghcr.io/<owner>/ai-academy-notifications:<sha>   (built once)
+                ├─ test        : build web image (test public config) → supabase db push → SSH compose up → /api/health
+                └─ production  : ⏸ waits for your approval → same steps with prod config
+```
+- Branches: `feature/*` for every change, PR into `main`, squash-merge. Protect `main` (require PR + CI green).
+- Rollback: re-run the Deploy workflow for an older commit (`workflow_dispatch` on that SHA), or on the server set
+  `WEB_IMAGE`/`NOTIFICATIONS_IMAGE` in `/opt/ai-academy/<env>/.env` to the previous tag and `docker compose up -d`.
+  Migrations are forward-only: write a new migration to undo schema changes.
+
+## One-time setup
+
+### Supabase (free tier, region ap-south-1)
+| Environment | Project | Ref | URL |
+|---|---|---|---|
+| test | ai-academy-dev | `dcqwtkahhvyiguhbsack` | https://dcqwtkahhvyiguhbsack.supabase.co |
+| production | ai-academy-prod | `svspqgjnfktwywpcgcta` | https://svspqgjnfktwywpcgcta.supabase.co |
+
+Per project: Auth → providers (Email OTP, Google), URL configuration (`https://<DOMAIN>`, `/auth/callback`, `/auth/confirm`),
+Magic Link template (see README). Create a personal access token (Account → Access Tokens) for CI.
+
+Notifications DB user (run once per project in the SQL editor, after the first deploy has run migrations):
+```sql
+create role notifications_app login password '<generate>' in role notifications_service;
+```
+`NOTIFICATIONS_DB_URL` = `postgresql://notifications_app:<password>@db.<ref>.supabase.co:5432/postgres`.
+
+### Servers (MilesWeb or any Linux VPS)
+```bash
+# as root, once per server
+curl -fsSL https://get.docker.com | sh
+adduser --disabled-password deploy && usermod -aG docker deploy
+mkdir -p /opt/ai-academy && chown deploy /opt/ai-academy
+# add the CI public key to /home/deploy/.ssh/authorized_keys
+```
+Open ports 80/443. Point `DOMAIN` DNS (A record) at the server; Caddy obtains TLS automatically.
+Test and production can share one server (different `DOMAIN`, and set `HTTP_PORT`/`HTTPS_PORT` only if you put a
+shared proxy in front); separate servers are simpler.
+
+### GitHub → Settings → Environments
+Create `test` and `production`. On `production`: Required reviewers = you; Deployment branches = `main` only.
+
+**Variables** (per environment, not secret):
+| Name | test | production |
+|---|---|---|
+| `DOMAIN` | e.g. `test.yourdomain.in` | e.g. `app.yourdomain.in` |
+| `SUPABASE_PROJECT_REF` | `dcqwtkahhvyiguhbsack` | `svspqgjnfktwywpcgcta` |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://dcqwtkahhvyiguhbsack.supabase.co` | `https://svspqgjnfktwywpcgcta.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_h_0faX3AtnpdzJxlJl0nnA_GCTv82uY` | `sb_publishable_3VxzOcYWJ6A5niegfK_gRg_1hK1BGjv` |
+| `EMAIL_FROM` | `AI Academy Test <noreply@yourdomain.in>` | `AI Academy <noreply@yourdomain.in>` |
+| `SSH_PORT` (optional) | 22 | 22 |
+
+**Secrets** (per environment):
+| Name | What |
+|---|---|
+| `SSH_HOST`, `SSH_USER` | server address, `deploy` |
+| `SSH_KEY` | private key for `deploy` (generate a dedicated ed25519 pair per environment) |
+| `SSH_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <host>` (pins the host key) |
+| `SUPABASE_ACCESS_TOKEN` | Supabase personal access token |
+| `SUPABASE_DB_PASSWORD` | that project's database password |
+| `INTERNAL_HMAC_SECRET` | `openssl rand -hex 32` (different per environment) |
+| `NOTIFICATIONS_DB_URL` | see above |
+| `RESEND_API_KEY` | optional; empty = emails are logged, not sent |
+
+Publishable keys are safe in variables (RLS is the boundary). Never put the service-role key anywhere in this pipeline.

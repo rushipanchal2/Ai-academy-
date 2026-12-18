@@ -1,0 +1,40 @@
+# Server-side stack, one copy per environment (test / production).
+# Written to /opt/ai-academy/<env>/ by .github/workflows/_deploy.yml; .env next to it is
+# rendered from GitHub environment secrets on every deploy (never committed).
+name: ai-academy-${APP_ENV}
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+  web:
+    image: ${WEB_IMAGE}
+    restart: unless-stopped
+    environment:
+      NOTIFICATIONS_URL: http://notifications:8081
+      INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
+    expose: ["3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      retries: 5
+  notifications:
+    image: ${NOTIFICATIONS_IMAGE}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${NOTIFICATIONS_DB_URL}
+      INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-AI Academy <noreply@example.com>}
+      SITE_URL: https://${DOMAIN}
+    expose: ["8081"]   # internal only
+volumes:
+  caddy_data:
+  caddy_config:
