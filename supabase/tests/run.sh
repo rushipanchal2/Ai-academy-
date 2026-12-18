@@ -8,7 +8,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$here/00_supabase_stub.sql"
 for pass in 1 2; do
   for m in "$here"/../migrations/*.sql; do
     echo "apply (pass $pass): $(basename "$m")"
-    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$m"
+    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -1 -f "$m"
   done
 done
 PGOPTIONS="-c client_min_messages=notice" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -o /dev/null -f "$here/10_rls_test.sql" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  //"

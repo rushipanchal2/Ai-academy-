@@ -8,7 +8,8 @@ Microservices monorepo (pnpm + Turborepo). See [ADR 0001](docs/adr/0001-microser
 | `services/notifications` | Hono service: outbox worker (Resend email, WhatsApp stub) + signed internal `/v1/send` |
 | `packages/shared` | Zod event/API contracts, RBAC, service-to-service HMAC |
 | `supabase/migrations` | identity (`public`) + `notify` schemas, RLS; `supabase/tests` RLS suite |
-| `docker-compose.yml` | self-host stack (web + notifications); DB/Auth on Supabase |
+| `docker-compose.yml` | local container stack (web + notifications); DB/Auth on Supabase |
+| `deploy/`, `.github/workflows/deploy.yml` | test + production deploys (GHCR, Supabase CLI migrations, SSH + Compose + Caddy): see [docs/deploy.md](docs/deploy.md) |
 
 ## Phase 1 scope
 Supabase Auth (Google OAuth + email OTP), RBAC (`student`, `instructor`, `admin`, `affiliate`; multi-role),

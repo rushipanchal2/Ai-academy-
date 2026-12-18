@@ -1,0 +1,43 @@
+# main -> notifications image (once) -> test (auto) -> production (manual approval on the `production` environment).
+# The web image is built inside each environment job: NEXT_PUBLIC_* are inlined at build time,
+# so it is the same commit with that environment's public config.
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency: { group: deploy-main, cancel-in-progress: false }
+
+jobs:
+  notifications-image:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-academy-notifications:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: docker build -f services/notifications/Dockerfile -t "${{ steps.meta.outputs.image }}" . && docker push "${{ steps.meta.outputs.image }}"
+
+  test:
+    needs: [notifications-image]
+    uses: ./.github/workflows/_deploy.yml
+    secrets: inherit
+    with:
+      environment: test
+      notifications_image: ${{ needs.notifications-image.outputs.image }}
+
+  production:
+    needs: [test, notifications-image]
+    uses: ./.github/workflows/_deploy.yml
+    secrets: inherit
+    with:
+      environment: production   # protected: requires your approval in the Actions UI
+      notifications_image: ${{ needs.notifications-image.outputs.image }}
