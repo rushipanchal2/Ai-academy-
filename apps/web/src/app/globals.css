@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -21,6 +22,8 @@
   --border: oklch(0.9 0.01 270);
   --input: oklch(0.86 0.01 270);
   --ring: oklch(0.55 0.2 275);
+  --success: oklch(0.6 0.15 155);
+  --warning: oklch(0.75 0.15 75);
 }
 .dark {
   --background: oklch(0.15 0.01 270);
@@ -40,6 +43,8 @@
   --border: oklch(0.3 0.012 270);
   --input: oklch(0.34 0.012 270);
   --ring: oklch(0.72 0.16 275);
+  --success: oklch(0.72 0.16 155);
+  --warning: oklch(0.8 0.14 80);
 }
 
 @theme inline {
@@ -60,6 +65,10 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -67,4 +76,65 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Decorative backdrop for hero sections. */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%);
+}
+.cover-pattern {
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.22) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+
+/* Long-form lesson text. */
+.lesson-prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-quotes: var(--muted-foreground);
+  --tw-prose-quote-borders: var(--primary);
+  --tw-prose-bullets: var(--muted-foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-hr: var(--border);
+  --tw-prose-th-borders: var(--border);
+  --tw-prose-td-borders: var(--border);
+  --tw-prose-pre-bg: oklch(0.2 0.02 270);
+  --tw-prose-pre-code: oklch(0.93 0.01 270);
+}
+.lesson-prose :where(code):not(:where(pre *)) {
+  background: var(--muted);
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.35rem;
+  font-weight: 500;
+}
+.lesson-prose :where(code):not(:where(pre *))::before,
+.lesson-prose :where(code):not(:where(pre *))::after { content: none; }
+.lesson-prose pre { border: 1px solid var(--border); border-radius: 0.75rem; }
+
+/* highlight.js tokens (works on the dark code block in both themes) */
+.hljs-keyword, .hljs-selector-tag, .hljs-built_in { color: oklch(0.78 0.14 300); }
+.hljs-string, .hljs-attr, .hljs-template-tag { color: oklch(0.82 0.13 145); }
+.hljs-number, .hljs-literal { color: oklch(0.82 0.13 60); }
+.hljs-comment { color: oklch(0.62 0.02 270); font-style: italic; }
+.hljs-title, .hljs-title.function_ { color: oklch(0.8 0.12 230); }
+.hljs-type, .hljs-class { color: oklch(0.85 0.12 95); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

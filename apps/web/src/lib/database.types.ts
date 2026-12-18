@@ -1,67 +1,24 @@
-// Hand-written to match supabase/migrations/*phase1*. Replace with
-// `supabase gen types typescript --linked > src/lib/database.types.ts` once the project is linked.
-import type { AppRole } from "@academy/shared/roles";
-export type { AppRole };
-type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+// Thin facade over the generated types so app code imports stable names.
+// Regenerate with: supabase gen types typescript --local > apps/web/src/lib/database.generated.ts
+import type { Database as Generated, Tables, Enums } from "./database.generated";
 
-type ProfileRow = {
-  id: string;
-  email: string;
-  full_name: string | null;
-  avatar_url: string | null;
-  phone_e164: string | null;
-  headline: string | null;
-  bio: string | null;
-  state_code: string | null;
-  gstin: string | null;
-  is_suspended: boolean;
-  suspended_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
-type UserRoleRow = { user_id: string; role: AppRole; granted_by: string | null; granted_at: string };
-type AuditRow = {
-  id: number;
-  actor_id: string | null;
-  action: string;
-  entity_type: string;
-  entity_id: string | null;
-  before: Json | null;
-  after: Json | null;
-  metadata: Json;
-  created_at: string;
-};
+export type Database = Generated;
+export type Json = import("./database.generated").Json;
+export type { AppRole } from "@academy/shared/roles";
+export type Profile = Tables<"profiles">;
+export type AuditEntry = Tables<"audit_log">;
 
-export type Database = {
-  public: {
-    Tables: {
-      profiles: {
-        Row: ProfileRow;
-        Insert: never;
-        Update: Partial<Pick<ProfileRow, "full_name" | "avatar_url" | "phone_e164" | "headline" | "bio" | "state_code" | "gstin">>;
-        Relationships: [];
-      };
-      user_roles: {
-        Row: UserRoleRow;
-        Insert: never;
-        Update: never;
-        Relationships: [
-          { foreignKeyName: "user_roles_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
-        ];
-      };
-      audit_log: { Row: AuditRow; Insert: never; Update: never; Relationships: [] };
-    };
-    Views: { [_ in never]: never };
-    Functions: {
-      has_role: { Args: { _role: AppRole; _uid?: string }; Returns: boolean };
-      current_user_roles: { Args: Record<string, never>; Returns: AppRole[] };
-      admin_set_role: { Args: { _target: string; _role: AppRole; _grant: boolean }; Returns: undefined };
-      admin_set_suspended: { Args: { _target: string; _suspended: boolean; _reason?: string }; Returns: undefined };
-    };
-    Enums: { app_role: AppRole };
-    CompositeTypes: { [_ in never]: never };
-  };
+export type LearningPath = Tables<"learning_paths">;
+export type Course = Tables<"courses">;
+export type CourseModule = Tables<"course_modules">;
+export type Lesson = Tables<"lessons">;
+export type LessonKind = Enums<"lesson_kind">;
+export type CourseLevel = Enums<"course_level">;
+export type ContentStatus = Enums<"content_status">;
+export type LessonContent = Tables<"lesson_content">;
+export type Enrollment = Tables<"enrollments">;
+export type LessonProgress = Tables<"lesson_progress">;
+/** Client-visible columns only: the answer key is not granted to `authenticated`. */
+export type QuizQuestion = Pick<Tables<"quiz_questions">, "id" | "lesson_id" | "position" | "prompt" | "multi"> & {
+  options: { id: string; text: string }[];
 };
-
-export type Profile = ProfileRow;
-export type AuditEntry = AuditRow;
