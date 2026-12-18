@@ -1,0 +1,23 @@
+# Self-host / local stack for app services. Database + auth stay on Supabase
+# (cloud free tier now; self-hosted Supabase on your servers later: only URLs change).
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    ports: ["3000:3000"]
+    environment:
+      NOTIFICATIONS_URL: http://notifications:8081
+      INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
+    depends_on: [notifications]
+  notifications:
+    build:
+      context: .
+      dockerfile: services/notifications/Dockerfile
+    env_file: services/notifications/.env
+    expose: ["8081"]   # internal only: never publish this port
+    restart: unless-stopped

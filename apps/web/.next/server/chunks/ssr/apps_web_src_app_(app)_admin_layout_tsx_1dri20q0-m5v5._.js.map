@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../../../apps/web/src/app/%28app%29/admin/layout.tsx"],"sourcesContent":["import { requireRole } from \"@/lib/auth/dal\";\n\n// Page-level guard. Each admin page/action re-checks too (layouts don't re-run on\n// client navigation and don't wrap server actions), and RLS is the final gate.\nexport default async function AdminLayout({ children }: LayoutProps<\"/admin\">) {\n  await requireRole([\"admin\"], \"/admin\");\n  return <div className=\"flex max-w-6xl flex-col gap-6\">{children}</div>;\n}\n"],"names":["AdminLayout","children","className"],"mappings":"iBAAA,EAAA,EAAA,CAAA,CAAA,wBAIe,eAAeA,AAAY,UAAEC,CAAQ,CAAyB,EAE3E,OADA,MAAM,CAAA,EAAA,EAAA,CAAW,EAAC,CAAC,QAAQ,CAAE,UACtB,CAAA,EAAA,EAAA,GAAA,EAAC,MAAA,CAAIC,UAAU,yCAAiCD,GACzD"}},
+    {"offset": {"line": 0, "column": 231}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 238}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 266}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

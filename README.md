@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Academy
 
-## Getting Started
+Microservices monorepo (pnpm + Turborepo). See [ADR 0001](docs/adr/0001-microservices.md).
 
-First, run the development server:
+| Path | What |
+|---|---|
+| `apps/web` | Next.js 16 UI + BFF (App Router, Cache Components, Tailwind v4) |
+| `services/notifications` | Hono service: outbox worker (Resend email, WhatsApp stub) + signed internal `/v1/send` |
+| `packages/shared` | Zod event/API contracts, RBAC, service-to-service HMAC |
+| `supabase/migrations` | identity (`public`) + `notify` schemas, RLS; `supabase/tests` RLS suite |
+| `docker-compose.yml` | self-host stack (web + notifications); DB/Auth on Supabase |
 
+## Phase 1 scope
+Supabase Auth (Google OAuth + email OTP), RBAC (`student`, `instructor`, `admin`, `affiliate`; multi-role),
+profiles (India-ready: E.164 mobile, GST state code, GSTIN), admin shell (overview, users & roles, suspension, audit log).
+
+## Security model (three layers)
+1. **`src/proxy.ts`** (Next 16's renamed middleware): refreshes the session cookie, bounces anonymous users from protected
+   prefixes. UX only.
+2. **DAL** (`src/lib/auth/dal.ts`) + **`action()` wrapper** (`src/lib/action.ts`): every page/route/action resolves identity via
+   `getClaims()` (verified JWT), loads roles from the DB, and Zod-parses input. Roles are never read from the JWT for authz.
+3. **Postgres**: RLS on every table; column-level `UPDATE` grants (users can't touch `email`/`is_suspended`); role and
+   suspension changes only via `SECURITY DEFINER` RPCs that re-check `has_role('admin')`, serialise with an advisory lock,
+   block self-demotion / self-suspension / zero-admin states, and write the audit row in the same transaction.
+   `audit_log` is append-only (no grants + trigger).
+
+## Setup
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp apps/web/.env.example apps/web/.env.local                       # Supabase URL + publishable key
+cp services/notifications/.env.example services/notifications/.env  # DB user, HMAC secret, optional Resend key
+supabase link --project-ref <ref> && supabase db push   # applies supabase/migrations
 pnpm dev
-# or
-bun dev
 ```
+Supabase dashboard:
+- **Auth > Providers**: enable Email (OTP) and Google (client id/secret from Google Cloud, redirect `https://<ref>.supabase.co/auth/v1/callback`).
+- **Auth > URL configuration**: Site URL = `NEXT_PUBLIC_SITE_URL`; add `<site>/auth/callback` and `<site>/auth/confirm` to redirect URLs.
+- **Auth > Email templates > Magic Link**: include `{{ .Token }}` (6-digit code) and link to
+  `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
+- **Auth > Hooks** (optional): Custom Access Token → `public.custom_access_token_hook` (adds `app_roles` claim for edge routing later).
+- Sign in once, then run `supabase/bootstrap_admin.sql` with your email.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
+| | |
+|---|---|
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm build` | all workspaces via Turborepo |
+| `docker compose up --build` | run web + notifications as containers |
+| `DATABASE_URL=… pnpm test:db` | applies a Supabase platform stub + migrations **twice** (idempotency) to vanilla Postgres, then runs RLS assertions. Never point it at a real Supabase project. |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Phase 1 verification checklist
+- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm build` green; CI green on PR.
+- [ ] `pnpm test:db` prints `ALL RLS TESTS PASSED`.
+- [ ] `supabase db push` applies cleanly; re-running the migration is a no-op.
+- [ ] Email OTP: code arrives, wrong code rejected, correct code lands on `/dashboard`; magic link also works.
+- [ ] Google sign-in creates a profile with name/avatar and a `student` role (check `audit_log` for `user.signed_up`).
+- [ ] Anonymous `/dashboard`, `/admin` → `/login?next=…`; `/login?next=//evil.com` lands on `/dashboard` after sign-in.
+- [ ] Student hitting `/admin` → `/forbidden`; `GET /api/me` → 401 signed out, JSON signed in.
+- [ ] Profile: invalid GSTIN / mismatched state / bad mobile rejected; valid save writes `profile.updated` diff to audit log.
+- [ ] Admin: grant/revoke roles, suspend/reinstate; own admin toggle disabled; suspended user is sent to `/suspended`.
+- [ ] Dark/light toggle persists across reloads.
+- [ ] Notifications: create a LOGIN user `in role notifications_service`; new signup produces a `welcome` row in
+      `notify.outbox` that flips to `sent`; signed `POST /v1/send` → 202, replay → 200, unsigned → 401.

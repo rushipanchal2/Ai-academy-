@@ -1,0 +1,19 @@
+{
+  "/(app)/admin/audit/page": "app/(app)/admin/audit/page.js",
+  "/(app)/admin/page": "app/(app)/admin/page.js",
+  "/(app)/admin/users/page": "app/(app)/admin/users/page.js",
+  "/(app)/dashboard/page": "app/(app)/dashboard/page.js",
+  "/(app)/profile/page": "app/(app)/profile/page.js",
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/health/route": "app/api/health/route.js",
+  "/api/me/route": "app/api/me/route.js",
+  "/auth/callback/route": "app/auth/callback/route.js",
+  "/auth/confirm/route": "app/auth/confirm/route.js",
+  "/auth/signout/route": "app/auth/signout/route.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/forbidden/page": "app/forbidden/page.js",
+  "/login/page": "app/login/page.js",
+  "/page": "app/page.js",
+  "/suspended/page": "app/suspended/page.js"
+}

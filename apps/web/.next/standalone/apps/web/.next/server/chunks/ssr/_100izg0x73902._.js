@@ -1,0 +1,3 @@
+(()=>{"use strict";module.exports=[71744,88389,a=>{var b=a.i(61269),c=a.i(68252),d=a.i(39524);a.s(["f",0,function({children:a,pendingText:e,...f}){let{pending:g}=(0,c.useFormStatus)();return(0,b.jsx)(d.f,{type:"submit",disabled:g,"aria-busy":g,...f,children:g?e??"Working…":a})}],71744),a.s(["f",0,{status:"idle"}],88389)},6953,(a,b,c)=>{Object.defineProperty(c,"__esModule",{value:!0});var d={callServer:function(){return f.callServer},createServerReference:function(){return h.createServerReference},findSourceMapURL:function(){return g.findSourceMapURL}};for(var e in d)Object.defineProperty(c,e,{enumerable:!0,get:d[e]});let f=a.r(19947),g=a.r(88404),h=a.r(32860)}];})()
+
+//# sourceMappingURL=_100izg0x73902._.js.map

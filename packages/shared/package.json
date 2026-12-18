@@ -1,0 +1,20 @@
+{
+  "name": "@academy/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./rbac": { "types": "./dist/rbac.d.ts", "default": "./dist/rbac.js" },
+    "./roles": { "types": "./dist/roles.d.ts", "default": "./dist/roles.js" },
+    "./events": { "types": "./dist/events.d.ts", "default": "./dist/events.js" },
+    "./service-auth": { "types": "./dist/service-auth.d.ts", "default": "./dist/service-auth.js" }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": { "zod": "4.6.7" },
+  "devDependencies": { "vitest": "5.1.2", "@types/node": "^22", "typescript": "^5" }
+}
