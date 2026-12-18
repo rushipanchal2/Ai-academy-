@@ -1,0 +1,25 @@
+{
+  "node": {
+    "7f24b7836d695018411799a6dab69375d8f8a7a442": {
+      "workers": {
+        "app/(app)/admin/users/page": {
+          "moduleId": 78074,
+          "async": false
+        }
+      },
+      "exportedName": "setRole",
+      "filename": "apps/web/src/app/(app)/admin/users/actions.ts"
+    },
+    "7fb46aa66c10b0c2da61aca63c5556bb16caeb4a20": {
+      "workers": {
+        "app/(app)/admin/users/page": {
+          "moduleId": 78074,
+          "async": false
+        }
+      },
+      "exportedName": "setSuspended",
+      "filename": "apps/web/src/app/(app)/admin/users/actions.ts"
+    }
+  },
+  "edge": {}
+}

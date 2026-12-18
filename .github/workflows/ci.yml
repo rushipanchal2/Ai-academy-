@@ -8,11 +8,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
 jobs:
-  app:
+  workspaces:
     runs-on: ubuntu-latest
     env:
-      # Build-time placeholders only; no secrets needed to compile.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder_key
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
@@ -22,10 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      # Sequential on purpose: next typegen and next build both write apps/web/.next.
+      - run: pnpm turbo run lint
+      - run: pnpm turbo run typecheck
+      - run: pnpm turbo run test
+      - run: pnpm turbo run build
 
   database:
     runs-on: ubuntu-latest
@@ -41,3 +44,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Migrations (applied twice) + RLS assertions
         run: bash supabase/tests/run.sh
+
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: web, dockerfile: apps/web/Dockerfile }
+          - { name: notifications, dockerfile: services/notifications/Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ${{ matrix.name }} image
+        run: >
+          docker build -f ${{ matrix.dockerfile }} -t academy-${{ matrix.name }}:ci
+          --build-arg NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+          --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_placeholder_key
+          --build-arg NEXT_PUBLIC_SITE_URL=http://localhost:3000 .

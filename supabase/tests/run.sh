@@ -11,4 +11,4 @@ for pass in 1 2; do
     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$m"
   done
 done
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -o /dev/null -f "$here/10_rls_test.sql"
+PGOPTIONS="-c client_min_messages=notice" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -o /dev/null -f "$here/10_rls_test.sql" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  //"

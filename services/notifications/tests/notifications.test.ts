@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { signRequest } from "@academy/shared/service-auth";
+import { createApp } from "../src/app.js";
+import { backoffSeconds, processBatch, type OutboxRepo, type OutboxRow } from "../src/outbox.js";
+import { PermanentError, render } from "../src/templates.js";
+
+const secret = "k".repeat(48);
+
+function memRepo(rows: OutboxRow[] = []) {
+  const keys = new Set<string>();
+  const log: string[] = [];
+  const repo: OutboxRepo = {
+    enqueue: async (r) => (keys.has(r.idempotencyKey) ? false : (keys.add(r.idempotencyKey), true)),
+    claim: async () => rows.splice(0),
+    markSent: async (id) => void log.push(`sent:${id}`),
+    markFailed: async (id, _e, dead) => void log.push(`${dead ? "dead" : "retry"}:${id}`),
+  };
+  return { repo, log };
+}
+
+const post = (app: ReturnType<typeof createApp>, body: unknown, sign = true) => {
+  const raw = JSON.stringify(body);
+  return app.request("/v1/send", {
+    method: "POST",
+    body: raw,
+    headers: sign ? { "x-academy-signature": signRequest(secret, "POST", "/v1/send", raw) } : {},
+  });
+};
+
+describe("POST /v1/send", () => {
+  const valid = { idempotencyKey: "order-123-email", channel: "email", to: "a@b.in", template: "welcome", data: {} };
+  it("rejects unsigned and wrongly signed requests", async () => {
+    const app = createApp({ repo: memRepo().repo, hmacSecret: secret, ready: async () => true });
+    expect((await post(app, valid, false)).status).toBe(401);
+    const res = await app.request("/v1/send", { method: "POST", body: JSON.stringify(valid), headers: { "x-academy-signature": signRequest("z".repeat(48), "POST", "/v1/send", JSON.stringify(valid)) } });
+    expect(res.status).toBe(401);
+  });
+  it("validates body with Zod", async () => {
+    const app = createApp({ repo: memRepo().repo, hmacSecret: secret, ready: async () => true });
+    expect((await post(app, { ...valid, template: "rm -rf" })).status).toBe(422);
+  });
+  it("is idempotent", async () => {
+    const app = createApp({ repo: memRepo().repo, hmacSecret: secret, ready: async () => true });
+    expect((await post(app, valid)).status).toBe(202);
+    const again = await post(app, valid);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({ accepted: true, duplicate: true });
+  });
+});
+
+describe("worker", () => {
+  const row = (id: number, over: Partial<OutboxRow> = {}): OutboxRow => ({
+    id, idempotency_key: `k${id}xxxxxx`, channel: "email", recipient: "a@b.in", template: "welcome", payload: {}, attempts: 1, ...over,
+  });
+  const ok = { send: async () => ({ id: "p1" }) };
+  it("sends, retries transient errors, dead-letters permanent ones and exhausted retries", async () => {
+    const { repo, log } = memRepo([row(1), row(2, { template: "nope" }), row(3, { channel: "whatsapp" }), row(4, { channel: "whatsapp", attempts: 8 })]);
+    const flaky = { send: async () => { throw new Error("503"); } };
+    const r = await processBatch(repo, { email: ok, whatsapp: flaky }, { batch: 10, maxAttempts: 8, siteUrl: "https://x.in" });
+    expect(r).toEqual({ sent: 1, failed: 3 });
+    expect(log).toEqual(["sent:1", "dead:2", "retry:3", "dead:4"]);
+  });
+  it("backoff grows and caps", () => {
+    expect(backoffSeconds(1, () => 1)).toBe(10);
+    expect(backoffSeconds(20, () => 1)).toBe(3600);
+  });
+  it("escapes HTML in templates", () => {
+    expect(render("welcome", { fullName: "<script>x" }, "https://x.in").html).not.toContain("<script>");
+    expect(() => render("unknown", {}, "")).toThrow(PermanentError);
+  });
+});

@@ -1,6 +1,14 @@
 # AI Academy
 
-Next.js 16 (App Router, Cache Components) · Supabase (Auth + Postgres RLS) · Tailwind v4 · Zod 4 · Vitest.
+Microservices monorepo (pnpm + Turborepo). See [ADR 0001](docs/adr/0001-microservices.md).
+
+| Path | What |
+|---|---|
+| `apps/web` | Next.js 16 UI + BFF (App Router, Cache Components, Tailwind v4) |
+| `services/notifications` | Hono service: outbox worker (Resend email, WhatsApp stub) + signed internal `/v1/send` |
+| `packages/shared` | Zod event/API contracts, RBAC, service-to-service HMAC |
+| `supabase/migrations` | identity (`public`) + `notify` schemas, RLS; `supabase/tests` RLS suite |
+| `docker-compose.yml` | self-host stack (web + notifications); DB/Auth on Supabase |
 
 ## Phase 1 scope
 Supabase Auth (Google OAuth + email OTP), RBAC (`student`, `instructor`, `admin`, `affiliate`; multi-role),
@@ -19,7 +27,8 @@ profiles (India-ready: E.164 mobile, GST state code, GSTIN), admin shell (overvi
 ## Setup
 ```bash
 pnpm install
-cp .env.example .env.local      # fill in Supabase URL + publishable key
+cp apps/web/.env.example apps/web/.env.local                       # Supabase URL + publishable key
+cp services/notifications/.env.example services/notifications/.env  # DB user, HMAC secret, optional Resend key
 supabase link --project-ref <ref> && supabase db push   # applies supabase/migrations
 pnpm dev
 ```
@@ -34,7 +43,8 @@ Supabase dashboard:
 ## Scripts
 | | |
 |---|---|
-| `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm build` | app checks |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm build` | all workspaces via Turborepo |
+| `docker compose up --build` | run web + notifications as containers |
 | `DATABASE_URL=… pnpm test:db` | applies a Supabase platform stub + migrations **twice** (idempotency) to vanilla Postgres, then runs RLS assertions. Never point it at a real Supabase project. |
 
 ## Phase 1 verification checklist
@@ -48,3 +58,5 @@ Supabase dashboard:
 - [ ] Profile: invalid GSTIN / mismatched state / bad mobile rejected; valid save writes `profile.updated` diff to audit log.
 - [ ] Admin: grant/revoke roles, suspend/reinstate; own admin toggle disabled; suspended user is sent to `/suspended`.
 - [ ] Dark/light toggle persists across reloads.
+- [ ] Notifications: create a LOGIN user `in role notifications_service`; new signup produces a `welcome` row in
+      `notify.outbox` that flips to `sent`; signed `POST /v1/send` → 202, replay → 200, unsigned → 401.

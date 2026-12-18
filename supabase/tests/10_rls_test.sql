@@ -42,6 +42,12 @@ select pg_temp.expect((select count(*) from public.user_roles where role='studen
 select pg_temp.expect((select full_name from public.profiles where email='student@test.in') = 'Sam Student', 'name taken from OAuth metadata');
 select pg_temp.expect((select avatar_url from public.profiles where email='student@test.in') is null, 'non-https avatar dropped');
 
+-- notifications outbox
+select pg_temp.expect((select count(*) from notify.outbox where template='welcome') = 3, 'signup enqueues one welcome email per user');
+insert into public.profiles (id, email) values ('00000000-0000-0000-0000-00000000000a', 'dup@test.in') on conflict do nothing;
+select notify.enqueue('welcome:00000000-0000-0000-0000-00000000000a', 'x.y', 'email', 'a@b.in', 'welcome');
+select pg_temp.expect((select count(*) from notify.outbox where template='welcome') = 3, 'enqueue is idempotent on key');
+
 -- student
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 select pg_temp.expect((select count(*) from public.profiles) = 1, 'student sees only own profile');
@@ -56,6 +62,8 @@ select pg_temp.expect_error($q$update public.profiles set email = 'x@y.z' where 
 select pg_temp.expect_error($q$insert into public.user_roles (user_id, role) values (auth.uid(), 'admin')$q$, 'student cannot self-grant admin');
 select pg_temp.expect_error($q$select public.admin_set_role(auth.uid(), 'admin', true)$q$, 'student cannot call admin_set_role');
 select pg_temp.expect_error($q$select public.write_audit('x.y','x','1')$q$, 'student cannot forge audit rows');
+select pg_temp.expect_error($q$select * from notify.outbox$q$, 'student cannot read outbox');
+select pg_temp.expect_error($q$select notify.enqueue('aaaaaaaa1','x','email','a@b.in','generic')$q$, 'student cannot enqueue notifications');
 select pg_temp.expect_error($q$insert into public.audit_log (action, entity_type) values ('x.y','x')$q$, 'student cannot insert audit rows');
 select pg_temp.expect_error($q$update public.profiles set gstin = 'BADGSTIN' where id = auth.uid()$q$, 'GSTIN format enforced');
 select pg_temp.reset_user();
@@ -64,6 +72,12 @@ select pg_temp.expect((select full_name from public.profiles where email='other@
 -- anon
 set local role anon;
 select pg_temp.expect_error($q$select * from public.profiles$q$, 'anon has no table access');
+reset role;
+
+-- notifications service role: outbox only, nothing in identity
+set local role notifications_service;
+select pg_temp.expect((select count(*) from notify.outbox) = 3, 'notifications_service reads outbox');
+select pg_temp.expect_error($q$select * from public.profiles$q$, 'notifications_service cannot read profiles');
 reset role;
 
 -- admin
