@@ -5,7 +5,6 @@
 -- Not exposed through PostgREST (schema is not in the API's exposed list).
 -- Idempotent.
 -- =============================================================================
-begin;
 
 create schema if not exists notify;
 revoke all on schema notify from public, anon, authenticated;
@@ -77,4 +76,3 @@ drop trigger if exists profiles_enqueue_welcome on public.profiles;
 create trigger profiles_enqueue_welcome after insert on public.profiles
   for each row execute function public.enqueue_welcome_email();
 
-commit;

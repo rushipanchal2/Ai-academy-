@@ -5,7 +5,6 @@
 -- Writes to roles / suspension / audit go through SECURITY DEFINER RPCs only.
 -- =============================================================================
 
-begin;
 
 create extension if not exists citext with schema extensions;
 
@@ -358,4 +357,3 @@ begin
   end if;
 end$$;
 
-commit;
