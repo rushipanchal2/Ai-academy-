@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Academy
 
-## Getting Started
+Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind v4 · shadcn/ui primitives · Supabase (Postgres + RLS + Auth).
 
-First, run the development server:
+## Phase status
+
+| Phase | Scope | State |
+|---|---|---|
+| P1 | Auth, RBAC, profiles, admin shell | **this branch** |
+| P2–P7 | LMS, payments, exams, scoring, referrals, hardening | pending approval |
+
+## Setup
 
 ```bash
+cp .env.example .env.local   # fill the publishable key
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Supabase dashboard config (not reachable via SQL/MCP)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Auth > URL Configuration**: Site URL = `NEXT_PUBLIC_SITE_URL`; add `http://localhost:3000/**` and your Vercel preview pattern to Redirect URLs.
+2. **Auth > Email Templates** (token-hash flow, works cross-device):
+   - Confirm signup: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/dashboard`
+   - Reset password: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
+   - Magic link / email change: same pattern with `type=magiclink` / `type=email_change`.
+3. **Auth > Providers > Email**: confirm email ON; minimum password length 10.
+4. Configure custom SMTP (Resend) before real users: the default sender is rate-limited.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Bootstrap the first admin
 
-## Learn More
+Sign up normally, then once in the SQL editor:
 
-To learn more about Next.js, take a look at the following resources:
+```sql
+insert into public.user_roles (user_id, role)
+select id, 'admin' from auth.users where email = 'you@example.com'
+on conflict do nothing;
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+After that, roles are managed only through `/admin/users` (`admin_set_role` RPC).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Architecture (P1)
 
-## Deploy on Vercel
+- **Roles**: `user_roles(user_id, role)` many-to-many on enum `app_role` (student, instructor, admin, affiliate). Signup trigger grants `student`. Roles are never read from user metadata.
+- **AuthZ source of truth = DB, not JWT**. `private.has_role()` (SECURITY DEFINER, not exposed via PostgREST) backs RLS; the app reads roles per request (React `cache`). Revocation is effective on the next request. Trade-off: one extra indexed lookup per request vs. stale-up-to-1h JWT claims. A custom access token hook can be added later for edge-only checks.
+- **Writes to privileged state** (roles, suspension) go only through `admin_set_role` / `admin_set_suspended` RPCs: admin check inside the transaction, last-admin guard under an advisory lock, audit row in the same transaction.
+- **Profiles**: column-level `GRANT UPDATE` limits users to `full_name, headline, bio, avatar_url, phone`; email/suspension/timestamps are not writable by clients. CHECK constraints mirror the Zod schemas.
+- **Audit log**: append-only (no insert/update/delete grants or policies); written by triggers and SECURITY DEFINER functions only. Role grants/revokes are audited by trigger regardless of code path.
+- **Proxy** (`src/proxy.ts`): refreshes the session and does an optimistic authn redirect. It is not the authz boundary; layouts/pages call `requireRole`, server actions re-check, RLS enforces data access.
+- **Redirects**: `next` params pass through `safeNext()` (same-origin absolute paths only). Auth email links are built from `NEXT_PUBLIC_SITE_URL`, never the Host header.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Migrations
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`supabase/migrations/*` are idempotent and already applied to `ai-academy-dev`.
