@@ -11,7 +11,7 @@
 | `SECURITY DEFINER` RPC | Postgres function that runs as its owner; our pattern for privileged writes, always re-checking the caller |
 | Preview lesson | Lesson readable without enrolment (`lessons.is_preview`) |
 | Path | Learning path: ordered set of courses |
-| Card deck | Lesson kind `cards` (PR #13): JSON `CardDeck` rendered as swipeable infographic cards |
+| Card deck | Lesson kind `cards`: JSON `CardDeck` rendered as swipeable infographic cards |
 | Place of supply | GST rule deciding CGST + SGST (same state as seller) vs IGST (other state) |
 | Paise | Integer minor unit of INR; all money is stored in paise |
 | FY | Indian financial year (Apr–Mar); invoice numbers are gapless per FY |

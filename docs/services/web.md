@@ -24,7 +24,8 @@ public container. Built as `output: "standalone"` for Docker (`node server.js`);
 
 PR #12 adds `/checkout/[slug]`, `/billing`, `/admin/billing`, `/api/webhooks/razorpay`, `/api/invoices/[id]`, and
 `src/lib/billing/client.ts` (signed calls, or the embedded billing app when `BILLING_URL` is unset).
-PR #13 adds `components/cards/*` (card-deck lesson renderer).
+`src/components/cards/*` renders card-deck lessons (`lesson_kind = 'cards'`) from `@academy/shared/cards`;
+course content source lives in `content/courses/*` and compiles to `supabase/seeds/*.sql` (`pnpm content:seed`).
 
 ## Caching
 Published catalog metadata is read through a bare PostgREST client inside `"use cache"` and tagged `catalog`;

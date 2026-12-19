@@ -6,3 +6,7 @@ packages:
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+overrides:
+  # VitePress 1.x pins vite 5, which has critical dev-server advisories fixed only in vite >= 6.4.6.
+  # Drop this once VitePress 2 is stable (it depends on a current vite).
+  "vitepress>vite": 6.4.6

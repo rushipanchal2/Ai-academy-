@@ -9,7 +9,7 @@ Imported as `@academy/shared/<module>`. Build it first (`pnpm --filter @academy/
 | `events` | `domainEvent` (`identity.user_signed_up.v1`, `identity.role_changed.v1`), `sendRequest` | producers, notifications |
 | `service-auth` | `signRequest`, `verifyRequest`, `SIGNATURE_HEADER` | every internal call |
 | `billing` (PR #12) | GST maths, order/coupon contracts | web, billing |
-| `cards` (PR #13) | `CardDeck`, 10 visual types, `cardDeckJsonSchema()`, `QuizSpec`, `CourseManifest` | web renderer, llm-hub, content CLI |
+| `cards` | `CardDeck`, 10 visual types, `cardDeckJsonSchema()`, `QuizSpec`, `CourseManifest` | web renderer, llm-hub, content CLI |
 
 ## Versioning rules
 - Event types carry a version suffix (`.v1`). A breaking change adds `.v2` alongside; consumers accept both until

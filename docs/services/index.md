@@ -5,7 +5,7 @@
 | web | `apps/web` | main | 3000 (public via Caddy) | nothing | user JWT (RLS) | browsers, Razorpay webhooks | Supabase, internal services |
 | notifications | `services/notifications` | main | 8081 (internal) | `notify.*` | `notifications_service` | `POST /v1/send` (HMAC), outbox | Resend, WhatsApp (stub) |
 | billing | `services/billing` | **PR #12** | 8082 (internal) | `billing.*` | `billing_service` | signed BFF calls, webhook pass-through | Razorpay, `notify.outbox` |
-| llm-hub | `services/llm-hub` | **PR #11** (stacked on #13) | internal | `llm_hub.*` | `llm_hub_service` | OpenAI-compatible API + `/v1/content/tasks` (virtual keys) | free-tier LLM providers, Ollama |
+| llm-hub | `services/llm-hub` | **PR #11** | internal | `llm_hub.*` | `llm_hub_service` | OpenAI-compatible API + `/v1/content/tasks` (virtual keys) | free-tier LLM providers, Ollama |
 | shared | `packages/shared` | main | library | n/a | n/a | n/a | n/a |
 | lms | `services/lms` | planned | | `lms.*` | `lms_service` | | |
 | exams (+ AI grading worker) | `services/exams` | planned (Phase 4) | | `exams.*` | | | |

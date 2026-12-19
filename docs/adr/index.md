@@ -16,7 +16,7 @@ new ADR plus a "Superseded by" line in the old one; never rewrite history.
 | VitePress for these docs | [Keeping docs current](../contributing/docs.md#why-vitepress) |
 | Tag + generated release notes (not release-please) | [GitHub automation](../github.md) |
 | Billing as a service that can also run embedded in `web` (Vercel test) | `docs/billing.md` in PR #12 |
-| Card-deck lessons as a typed JSON contract rendered by the app | PR #13 |
+| Card-deck lessons as a typed JSON contract rendered by the app | PR #13 description |
 
 ## Template
 ```md

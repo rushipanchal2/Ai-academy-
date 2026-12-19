@@ -69,6 +69,6 @@ statement (initPlan) instead of once per row.
 - Regenerate the reference after any migration change: `pnpm --filter @academy/docs schema`.
 
 ## Seeds
-`supabase/seed.sql` (sample path) loads on `supabase start` / `db reset` and, for test only, in the Deploy workflow
+`supabase/seed.sql` (sample path) and `supabase/seeds/*.sql` (compiled course content from `content/courses/*`, `pnpm content:seed`) load on `supabase start` / `db reset` and, for test only, in the Deploy workflow
 when `SEED_SAMPLE_DATA=true`. The workflow refuses it for production. Seeds upsert on deterministic ids, so re-runs
 never touch learner progress.
