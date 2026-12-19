@@ -26,6 +26,7 @@ export function KeyNav({ prev, next }: { prev?: string; next?: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
+      if (e.defaultPrevented) return; // e.g. a card deck consumed the key
       if (e.metaKey || e.ctrlKey || e.altKey || t.closest("input, textarea, select, [contenteditable], iframe")) return;
       if (e.key === "ArrowLeft" && prev) router.push(prev);
       if (e.key === "ArrowRight" && next) router.push(next);

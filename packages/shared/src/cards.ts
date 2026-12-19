@@ -55,7 +55,7 @@ export const SamplingVisual = z.object({
 export const FlowVisual = z.object({
   type: z.literal("flow"),
   nodes: z.array(z.object({ id, label: text(32), detail: text(80).optional(), icon: CardIcon.optional() })).min(2).max(6),
-  loop: z.object({ from: id, to: id, label: text(32).optional() }).optional(),
+  loop: z.object({ from: id, to: id, label: text(60).optional() }).optional(),
   caption: text(160).optional(),
 }).refine((v) => !v.loop || (v.nodes.some((n) => n.id === v.loop!.from) && v.nodes.some((n) => n.id === v.loop!.to)),
   { message: "loop must reference node ids", path: ["loop"] });
@@ -149,3 +149,48 @@ export function parseCardDeck(input: unknown): CardDeck | null {
 export function cardDeckJsonSchema() {
   return z.toJSONSchema(CardDeck, { io: "input", unrepresentable: "any" });
 }
+
+// ------------------------------------------------------------------ graded quizzes + course manifest
+// Quizzes keep using public.quiz_questions (server-graded by submit_quiz). This is the authoring shape.
+
+export const QuizQuestionSpec = z.object({
+  key: id,
+  prompt: text(2000),
+  multi: z.boolean().default(false),
+  options: z.array(z.object({ id: z.string().regex(/^[a-h]$/), text: text(300) })).min(2).max(8),
+  correct: z.array(z.string().regex(/^[a-h]$/)).min(1),
+  explanation: text(2000),
+}).refine((q) => q.correct.every((c) => q.options.some((o) => o.id === c)), { message: "correct ids must be option ids", path: ["correct"] })
+  .refine((q) => q.multi || q.correct.length === 1, { message: "single-answer question needs exactly one correct id", path: ["correct"] })
+  .refine((q) => new Set(q.options.map((o) => o.id)).size === q.options.length, { message: "duplicate option ids", path: ["options"] });
+export type QuizQuestionSpec = z.infer<typeof QuizQuestionSpec>;
+
+export const QuizSpec = z.object({ version: z.literal(1), questions: z.array(QuizQuestionSpec).min(3).max(20) })
+  .refine((q) => new Set(q.questions.map((x) => x.key)).size === q.questions.length, { message: "duplicate question keys" });
+export type QuizSpec = z.infer<typeof QuizSpec>;
+
+const LessonSpec = z.object({
+  slug: id,
+  title: text(160),
+  kind: z.enum(["cards", "quiz"]),
+  minutes: z.number().int().min(1).max(120),
+  preview: z.boolean().default(false),
+  passPct: z.number().int().min(1).max(100).default(70),
+});
+
+/** content/courses/<slug>/course.json; lesson payloads live in lessons/<lesson-slug>.json. */
+export const CourseManifest = z.object({
+  slug: id,
+  title: text(120),
+  subtitle: text(200),
+  description: text(8000),
+  level: z.enum(["beginner", "intermediate", "advanced"]),
+  accent: CardTone,
+  tags: z.array(text(40)).max(8),
+  outcomes: z.array(text(200)).max(8),
+  instructor: text(120),
+  pricePaise: z.number().int().min(0),
+  modules: z.array(z.object({ title: text(160), summary: text(1000), lessons: z.array(LessonSpec).min(1).max(20) })).min(1).max(20),
+}).refine((c) => { const s = c.modules.flatMap((m) => m.lessons.map((l) => l.slug)); return new Set(s).size === s.length; },
+  { message: "duplicate lesson slugs" });
+export type CourseManifest = z.infer<typeof CourseManifest>;

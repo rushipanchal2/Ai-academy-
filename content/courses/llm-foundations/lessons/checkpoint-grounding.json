@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "why-rag",
+      "prompt": "What's the main reason to use retrieval instead of relying on the model's built-in knowledge?",
+      "options": [
+        { "id": "a", "text": "It makes responses longer" },
+        { "id": "b", "text": "It supplies current, private and citable source text at question time" },
+        { "id": "c", "text": "It removes the need for a context window" },
+        { "id": "d", "text": "It retrains the model" }
+      ],
+      "correct": ["b"],
+      "explanation": "Weights are frozen at training time and can't cite sources. Retrieval adds fresh and private text, with provenance, to each request."
+    },
+    {
+      "key": "same-embedder",
+      "prompt": "Why must indexing and querying use the same embedding model version?",
+      "options": [
+        { "id": "a", "text": "Vectors from different models live in different spaces, so similarities become meaningless" },
+        { "id": "b", "text": "It's a licensing requirement" },
+        { "id": "c", "text": "It makes tokens cheaper" },
+        { "id": "d", "text": "It doesn't matter" }
+      ],
+      "correct": ["a"],
+      "explanation": "Each model defines its own vector space. Changing the embedder means re-embedding the whole corpus."
+    },
+    {
+      "key": "chunk-tradeoff",
+      "prompt": "Which statements about chunk size are true? Select all that apply.",
+      "multi": true,
+      "options": [
+        { "id": "a", "text": "Very large chunks blur several topics into one embedding" },
+        { "id": "b", "text": "Very small chunks can lose the context needed to answer" },
+        { "id": "c", "text": "Chunk size has no effect on retrieval quality" },
+        { "id": "d", "text": "Small overlap helps answers that cross chunk boundaries" }
+      ],
+      "correct": ["a", "b", "d"],
+      "explanation": "Chunk size trades precision against context. Tune it with a retrieval eval, and use a little overlap."
+    },
+    {
+      "key": "span-check",
+      "prompt": "What does a citation span check verify?",
+      "options": [
+        { "id": "a", "text": "That the answer sounds confident" },
+        { "id": "b", "text": "That each cited source was actually provided and the quoted text appears in it" },
+        { "id": "c", "text": "That the answer is under 100 words" },
+        { "id": "d", "text": "That another LLM agrees" }
+      ],
+      "correct": ["b"],
+      "explanation": "It's a deterministic substring check against the chunks you sent. It catches fabricated or misattributed quotes cheaply."
+    },
+    {
+      "key": "abstain",
+      "prompt": "No retrieved source contains the answer. What should a well-built RAG system do?",
+      "options": [
+        { "id": "a", "text": "Answer from the model's general knowledge without saying so" },
+        { "id": "b", "text": "Abstain with an explicit “not in sources” result your UI can handle" },
+        { "id": "c", "text": "Cite the closest source anyway" },
+        { "id": "d", "text": "Raise the temperature and try again" }
+      ],
+      "correct": ["b"],
+      "explanation": "Abstaining is a feature. A defined “not in sources” path prevents confident, uncited answers."
+    },
+    {
+      "key": "access-filters",
+      "prompt": "Where should per-user access control be enforced in RAG?",
+      "options": [
+        { "id": "a", "text": "In the prompt: “don't reveal documents the user can't see”" },
+        { "id": "b", "text": "At retrieval time, by filtering on user or tenant metadata (e.g. Postgres RLS) before anything reaches the model" },
+        { "id": "c", "text": "After generation, by scanning the answer" },
+        { "id": "d", "text": "It isn't needed for internal tools" }
+      ],
+      "correct": ["b"],
+      "explanation": "If a document never enters the context, it can't leak. Enforce access in the data layer, not in instructions."
+    }
+  ]
+}
