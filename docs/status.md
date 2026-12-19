@@ -34,7 +34,7 @@ no migrations applied yet.
 - [ ] GHCR push `denied` for `ai-academy-web` / `ai-academy-notifications`: grant the repo Actions write access on each package.
 - [ ] Follow-up migration: revoke `execute` on trigger functions from `authenticated` (advisor 0029); index `user_roles.granted_by`.
 - [ ] Oracle Always Free A1 VM for test services (steps in [Servers](operations/servers.md#set-up-the-oracle-vm-one-time-about-30-minutes)),
-      then `DEPLOY_SERVER=true`, `MANAGE_HOST=true`, `SERVER_PROFILES=llm` on `test`. Infra code: **PR pending** (this branch).
+      then `DEPLOY_SERVER=true`, `MANAGE_HOST=true`, `SERVER_PROFILES=llm` on `test`. Infra code merged (#18).
 - [ ] Enable this docs site: Settings → Pages → Source "GitHub Actions", then repo variable `DOCS_PAGES=true`.
 - [ ] Decide: close docs PRs #4 and #5 (superseded by this site; they still name the old test project `dcqwtk…`).
 
@@ -47,4 +47,4 @@ no migrations applied yet.
 | 2026-12-19 | Test Supabase moved to `eavcyvnrwrgkcunjqaxx` (#10) |
 | 2026-12-19 | Phase 3 (Razorpay) approved; LLM hub replaces the Bifrost plan (ADR 0002, PR #11) |
 | 2026-12-19 | Docs as code: VitePress site from `docs/`, CI drift check |
-| 2026-12-19 | Services + Ollama + monitoring on Oracle free Arm VM; host-level edge Caddy; Beszel + Uptime Kuma ([ADR 0004](adr/0004-free-arm-host-edge-proxy.md), PR pending) |
+| 2026-12-19 | Services + Ollama + monitoring on Oracle free Arm VM; host-level edge Caddy; Beszel + Uptime Kuma ([ADR 0004](adr/0004-free-arm-host-edge-proxy.md), #18) |
