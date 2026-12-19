@@ -27,7 +27,7 @@ begin
 end $$;
 
 -- a draft course that must stay invisible
-insert into public.courses (id, slug, title, status) values ('20000000-0000-4000-8000-00000000dddd', 'secret-draft', 'Secret draft', 'draft');
+insert into public.courses (id, slug, title, status, instructor_id) values ('20000000-0000-4000-8000-00000000dddd', 'secret-draft', 'Secret draft', 'draft', '00000000-0000-0000-0000-0000000000d3');
 insert into public.course_modules (id, course_id, position, title) values ('30000000-0000-4000-8000-00000000dddd', '20000000-0000-4000-8000-00000000dddd', 1, 'M');
 insert into public.lessons (id, course_id, module_id, position, slug, title, kind, is_preview)
   values ('40000000-0000-4000-8000-00000000dddd', '20000000-0000-4000-8000-00000000dddd', '30000000-0000-4000-8000-00000000dddd', 1, 'x', 'X', 'article', true);
