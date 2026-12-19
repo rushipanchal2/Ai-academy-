@@ -4,7 +4,7 @@
 # TLS + routing live in the host stack's edge Caddy (infra/host); this stack only joins the external `edge`
 # network under env-prefixed aliases and drops /opt/ai-academy/sites/<env>.caddy. Nothing here publishes a port.
 # Profiles (COMPOSE_PROFILES, from the env var SERVER_PROFILES): web (Next on this server; off while test web is on
-# Vercel), llm (llm-hub). notifications always runs.
+# Vercel), llm (llm-hub), agents (agents worker). notifications always runs.
 name: ai-academy-${APP_ENV}
 
 x-logging: &logging
@@ -69,6 +69,31 @@ services:
       interval: 30s
       retries: 3
     deploy: { resources: { limits: { memory: 512m } } }
+
+  # Code + env contract: services/agents (PR #17). Outbound only (Postgres, hub, feeds, ntfy); :8083 = /health, /ready.
+  # Single replica (startup recovery assumes one). Secrets only in /opt/ai-academy/<env>/agents.env (mode 600).
+  agents:
+    profiles: [agents]
+    image: ${AGENTS_IMAGE:-}
+    restart: unless-stopped
+    logging: *logging
+    env_file:
+      - path: agents.env
+        required: false
+    environment:
+      LLM_HUB_URL: ${LLM_HUB_URL:-http://${APP_ENV}-llm-hub:4000}
+      SITE_URL: ${SITE_URL}
+    expose: ["8083"]
+    read_only: true
+    tmpfs: [/tmp]
+    networks:
+      default: {}
+      edge: { aliases: ["${APP_ENV}-agents"] }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8083/health"]
+      interval: 30s
+      retries: 3
+    deploy: { resources: { limits: { memory: 384m } } }
 
 networks:
   edge:

@@ -58,7 +58,7 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `EMAIL_FROM` | `AI Academy Test <noreply@yourdomain.in>` | `AI Academy <noreply@yourdomain.in>` |
 | `SSH_PORT` (optional) | 22 | 22 |
 | `DEPLOY_SERVER` | `true` once the server is bootstrapped; unset = migrations only | same |
-| `SERVER_PROFILES` | what runs on the server: `web`, `llm` (llm-hub), comma-separated; default `web`. Oracle test: `llm` | e.g. `web,llm` |
+| `SERVER_PROFILES` | what runs on the server: `web`, `llm` (llm-hub), `agents` (worker), comma-separated; default `web`. Oracle test: `llm,agents` | e.g. `web,llm,agents` |
 | `HUB_DOMAIN` | public hostname for llm-hub (Vercel web calls it), e.g. `hub.<a-b-c-d>.sslip.io`; unset = internal only | same |
 | `SITE_URL` | optional, links in emails; default `https://DOMAIN`. Test: the Vercel URL | |
 | `SEED_SAMPLE_DATA` | `true` = also load `supabase/seed.sql` + `supabase/seeds/*.sql` (sample courses + the free card course) | never set (workflow refuses) |
@@ -91,8 +91,8 @@ Used by the Infra workflow (host stack) and the Uptime workflow. Per environment
 | `SERVER_ARCH` | **repo** var | `arm64` builds `web` on an arm runner (needed only when an arm server runs profile `web`) |
 | `UPTIME_URLS` | **repo** var | space-separated URLs probed every 15 min from GitHub; ntfy when down |
 
-`llm-hub` secrets are not in GitHub: they live in `/opt/ai-academy/<env>/llm-hub.env` on the server (mode 600),
-contract in `services/llm-hub/.env.example`. Server-side database URLs must use the Supabase **session pooler**
+`llm-hub` and `agents` secrets are not in GitHub: they live in `/opt/ai-academy/<env>/llm-hub.env` and `agents.env`
+on the server (mode 600); contracts in `services/<name>/.env.example`. Server-side database URLs must use the Supabase **session pooler**
 (the Oracle VM has no IPv6), with users like `llm_hub_app.<ref>` / `notifications_app.<ref>`.
 
 ### Set them all at once (gh CLI)

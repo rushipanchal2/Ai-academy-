@@ -60,7 +60,7 @@ jobs:
       # Server steps below run only when the environment variable DEPLOY_SERVER is 'true' (set it once a server
       # and DNS exist). Until then this job just migrates the environment's Supabase project.
       # Server steps below run only when the environment variable DEPLOY_SERVER is 'true' (server bootstrapped with
-      # infra/bootstrap.sh). SERVER_PROFILES picks what runs there: "web" (default), "llm", or both ("web,llm").
+      # infra/bootstrap.sh). SERVER_PROFILES picks what runs there: "web" (default), "llm", "agents", comma-separated.
       - name: Resolve profiles and images
         if: vars.DEPLOY_SERVER == 'true'
         id: plan
@@ -75,7 +75,10 @@ jobs:
               llm)
                 if jq -e 'index("llm-hub")' <<<"$SERVICES" >/dev/null; then profiles+=(llm)
                 else echo "::warning::SERVER_PROFILES has llm but services/llm-hub has no image on this commit; skipping"; fi ;;
-              *) echo "::error::unknown profile '$p' (web, llm)"; exit 1 ;;
+              agents)
+                if jq -e 'index("agents")' <<<"$SERVICES" >/dev/null; then profiles+=(agents)
+                else echo "::warning::SERVER_PROFILES has agents but services/agents has no image on this commit; skipping"; fi ;;
+              *) echo "::error::unknown profile '$p' (web, llm, agents)"; exit 1 ;;
             esac
           done
           joined=$(IFS=,; echo "${profiles[*]}")
@@ -87,6 +90,7 @@ jobs:
             echo "llm=$(has llm && echo true || echo false)"
             echo "notifications_image=ghcr.io/$owner/ai-academy-notifications:$IMAGE_TAG"
             echo "llm_hub_image=$(has llm && echo "ghcr.io/$owner/ai-academy-llm-hub:$IMAGE_TAG")"
+            echo "agents_image=$(has agents && echo "ghcr.io/$owner/ai-academy-agents:$IMAGE_TAG")"
           } >> "$GITHUB_OUTPUT"
           echo "profiles: ${joined:-<none>}"
 
@@ -137,6 +141,7 @@ jobs:
           WEB_IMAGE: ${{ steps.web.outputs.image }}
           NOTIFICATIONS_IMAGE: ${{ steps.plan.outputs.notifications_image }}
           LLM_HUB_IMAGE: ${{ steps.plan.outputs.llm_hub_image }}
+          AGENTS_IMAGE: ${{ steps.plan.outputs.agents_image }}
         run: |
           umask 077
           {
@@ -147,6 +152,7 @@ jobs:
             echo "WEB_IMAGE=$WEB_IMAGE"
             echo "NOTIFICATIONS_IMAGE=$NOTIFICATIONS_IMAGE"
             echo "LLM_HUB_IMAGE=$LLM_HUB_IMAGE"
+            echo "AGENTS_IMAGE=$AGENTS_IMAGE"
             echo "INTERNAL_HMAC_SECRET=$INTERNAL_HMAC_SECRET"
             echo "NOTIFICATIONS_DB_URL=$NOTIFICATIONS_DB_URL"
             echo "RESEND_API_KEY=$RESEND_API_KEY"

@@ -29,6 +29,7 @@ flowchart LR
     end
     subgraph env[env stack: deploy/compose.yml, per environment]
       hub[llm-hub]
+      agents[agents worker]
       notif[notifications]
       web[web, profile web]
     end
@@ -36,8 +37,9 @@ flowchart LR
   end
   edge --> hub & kuma & beszel & web
   hub --> ollama
+  agents --> hub
   agent --> beszel
-  hub & notif -->|session pooler, IPv4| supa[(Supabase)]
+  hub & notif & agents -->|session pooler, IPv4| supa[(Supabase)]
   wd -->|ntfy| phone[Phone]
   beszel -->|ntfy| phone
   kuma -->|ntfy| phone
@@ -61,6 +63,7 @@ share a box without port juggling. App containers never publish ports; they join
 |---|---|---|
 | ollama | 6 GB (`OLLAMA_MEM_LIMIT`) | qwen3:4b q4 ≈ 3 GB resident + nomic-embed; `qwen2.5-coder:7b` (~5 GB) only if alone |
 | llm-hub | 512 MB | stateless, read-only rootfs |
+| agents (profile `agents`) | 384 MB | single replica, outbound only |
 | notifications | 256 MB | |
 | web (only with profile `web`) | 1 GB | off while test web is on Vercel |
 | uptime-kuma, beszel, caddy, agent | ~1 GB together | |
@@ -116,13 +119,13 @@ You sign in and click; nothing here needs a password in chat or in the repo.
 8. **GitHub → environment `test`.** Secrets: `SSH_HOST` (IP), `SSH_USER=deploy`,
    `SSH_KEY` (`gh secret set SSH_KEY --env test < ~/.ssh/academy_test_deploy`), `SSH_KNOWN_HOSTS`
    (`ssh-keyscan -t ed25519 <ip>`), `MONITOR_PASSWORD`. Variables: `DEPLOY_SERVER=true`, `MANAGE_HOST=true`,
-   `SERVER_PROFILES=llm`, `HUB_DOMAIN`, `STATUS_DOMAIN`, `METRICS_DOMAIN`, `MONITOR_EMAIL`, `HOST_PROFILES=slm`.
+   `SERVER_PROFILES=llm,agents`, `HUB_DOMAIN`, `STATUS_DOMAIN`, `METRICS_DOMAIN`, `MONITOR_EMAIL`, `HOST_PROFILES=slm`.
    Repository variable: `UPTIME_URLS="https://<HUB_DOMAIN>/health"` (add `https://<STATUS_DOMAIN>` if you like).
    `SERVER_ARCH=arm64` (repository variable) matters only if this server also runs `web`.
    Full tables: [Deploy pipeline](../deploy.md#server-and-monitoring-variables).
-9. **Hub secrets on the server** (never in GitHub): `ssh ubuntu@<ip>`, then
-   `sudo -u deploy install -m 600 /dev/null /opt/ai-academy/test/llm-hub.env` and fill it per
-   `services/llm-hub/.env.example`. Use the Supabase **session pooler** URI for `DATABASE_URL`, with user
+9. **Service secrets on the server** (never in GitHub): `ssh ubuntu@<ip>`, then for each of `llm-hub` and `agents`:
+   `sudo -u deploy install -m 600 /dev/null /opt/ai-academy/test/<name>.env` and fill it per
+   `services/<name>/.env.example` (agents also needs a hub key, see `docs/operations/agents-vm.md` in PR #17). Use the Supabase **session pooler** URI for `DATABASE_URL`, with user
    `llm_hub_app.<ref>`. The VM has no IPv6 and `db.<ref>.supabase.co` is IPv6-only.
 10. **Roll out.** Actions → Infra → Run (test), then Actions → Deploy → Run. Open `https://<METRICS_DOMAIN>` and sign
     in with `MONITOR_EMAIL`; the VM appears by itself. Then open `https://<STATUS_DOMAIN>` (basic auth `admin` + the
@@ -131,7 +134,7 @@ You sign in and click; nothing here needs a password in chat or in the repo.
     - Beszel → Settings → Notifications: `ntfy://ntfy.sh/<topic>`, then the bell on the system: CPU > 85% for 10 min,
       memory > 85%, disk > 80%.
     - Kuma → Settings → Notifications → ntfy (same topic). Add HTTP monitors: `http://test-llm-hub:4000/ready`,
-      `http://test-notifications:8081/health`, `http://ollama:11434/api/version`.
+      `http://test-notifications:8081/health`, `http://test-agents:8083/ready`, `http://ollama:11434/api/version`.
 
 Any other Ubuntu VPS (MilesWeb, Hetzner…): `sudo DEPLOY_PUBKEY='<pub>' bash infra/bootstrap.sh` from a checkout of
 this repo, then steps 7–11.
