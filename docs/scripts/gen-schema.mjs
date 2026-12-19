@@ -19,6 +19,7 @@ const tables = new Map(); // "schema.table" -> { cols: [], fks: [], rls: false, 
 const functions = new Map(); // "schema.fn" -> { definer, file }
 const roles = new Set();
 const versions = new Map(); // version -> [files]
+const rlsOn = new Set(); // RLS can be enabled inside DO blocks, so it is collected from the raw SQL
 
 const norm = (s) => s.replace(/"/g, "").toLowerCase();
 const qual = (s) => (norm(s).includes(".") ? norm(s) : `public.${norm(s)}`);
@@ -43,6 +44,10 @@ for (const file of files) {
   let sql = readFileSync(join(migDir, file), "utf8");
   // Roles are often created inside DO blocks, so look for them before stripping bodies.
   for (const m of sql.matchAll(/create\s+role\s+([a-z_]+)\s+nologin/gi)) roles.add(m[1].toLowerCase());
+  for (const m of sql.matchAll(/alter\s+table\s+(?:only\s+)?([\w."]+)\s+enable\s+row\s+level\s+security/gi)) rlsOn.add(qual(m[1]));
+  // foreach t in array array['a','b'] loop execute format('alter table s.%I enable row level security', t)
+  for (const m of sql.matchAll(/array\s*\[([^\]]+)\][\s\S]{0,400}?alter\s+table\s+(\w+)\.%I\s+enable\s+row\s+level\s+security/gi))
+    for (const t of m[1].matchAll(/'(\w+)'/g)) rlsOn.add(`${m[2].toLowerCase()}.${t[1].toLowerCase()}`);
   sql = sql
     .replace(/--[^\n]*/g, "")
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -65,9 +70,6 @@ for (const file of files) {
         if (ref) t.fks.push({ col: norm(col[1]), ref: qual(ref[1]) });
       }
       tables.set(name, t);
-    } else if ((m = s.match(/^alter\s+table\s+(?:only\s+)?([\w."]+)\s+enable\s+row\s+level\s+security/i))) {
-      const t = tables.get(qual(m[1]));
-      if (t) t.rls = true;
     } else if ((m = s.match(/^create\s+policy\s+(\w+)\s+on\s+([\w."]+)([\s\S]*)$/i))) {
       const t = tables.get(qual(m[2]));
       if (!t) continue;
@@ -83,6 +85,8 @@ for (const file of files) {
     }
   }
 }
+
+for (const [name, t] of tables) t.rls = rlsOn.has(name);
 
 const bySchema = new Map();
 for (const [name, t] of tables) {
