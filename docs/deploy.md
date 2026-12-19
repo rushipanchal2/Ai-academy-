@@ -20,7 +20,7 @@ feature/<name> ──push──▶ CI (lint, typecheck, tests, RLS suite, image 
 ### Supabase (free tier, region ap-south-1)
 | Environment | Project | Ref | URL |
 |---|---|---|---|
-| test | ai-academy-test (was ai-academy-dev) | `dcqwtkahhvyiguhbsack` | https://dcqwtkahhvyiguhbsack.supabase.co |
+| test | ai-academy-test (Rishi's account) | `eavcyvnrwrgkcunjqaxx` | https://eavcyvnrwrgkcunjqaxx.supabase.co |
 | production | ai-academy-prod | `svspqgjnfktwywpcgcta` | https://svspqgjnfktwywpcgcta.supabase.co |
 
 Per project: Auth → providers (Email OTP, Google), URL configuration (`https://<DOMAIN>`, `/auth/callback`, `/auth/confirm`),
@@ -51,12 +51,13 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | Name | test | production |
 |---|---|---|
 | `DOMAIN` | e.g. `test.yourdomain.in` | e.g. `app.yourdomain.in` |
-| `SUPABASE_PROJECT_REF` | `dcqwtkahhvyiguhbsack` | `svspqgjnfktwywpcgcta` |
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://dcqwtkahhvyiguhbsack.supabase.co` | `https://svspqgjnfktwywpcgcta.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_h_0faX3AtnpdzJxlJl0nnA_GCTv82uY` | `sb_publishable_3VxzOcYWJ6A5niegfK_gRg_1hK1BGjv` |
+| `SUPABASE_PROJECT_REF` | `eavcyvnrwrgkcunjqaxx` | `svspqgjnfktwywpcgcta` |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://eavcyvnrwrgkcunjqaxx.supabase.co` | `https://svspqgjnfktwywpcgcta.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → Publishable key | `sb_publishable_3VxzOcYWJ6A5niegfK_gRg_1hK1BGjv` |
 | `EMAIL_FROM` | `AI Academy Test <noreply@yourdomain.in>` | `AI Academy <noreply@yourdomain.in>` |
 | `SSH_PORT` (optional) | 22 | 22 |
 | `DEPLOY_SERVER` | `true` once the server + DNS exist; unset = migrations only | same |
+| `SEED_SAMPLE_DATA` | `true` = also load `supabase/seed.sql` (sample courses) | never set (workflow refuses) |
 
 **Secrets** (per environment):
 | Name | What |
