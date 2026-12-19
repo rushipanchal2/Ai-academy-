@@ -1,0 +1,56 @@
+{
+  "slug": "llm-foundations-for-builders",
+  "title": "LLM Foundations for Builders",
+  "subtitle": "A free, visual course: from tokens to grounded, verifiable answers, one card at a time.",
+  "description": "No videos and no fluff. Each lesson is a short deck of interactive infographic cards you can swipe through in about ten minutes. Play with a live temperature slider, watch a context window fill up, and step through a validate-repair-retry loop. You learn how LLMs really process text, how to write prompts that act as contracts, how to get schema-valid output every time, and how to ground answers in your own data with citations you can check. Each module ends with a checkpoint quiz that explains every answer.",
+  "level": "beginner",
+  "accent": "sky",
+  "tags": ["LLMs", "Prompting", "Structured output", "RAG"],
+  "outcomes": [
+    "Estimate tokens, context budget and cost before you write code",
+    "Pick decoding settings (temperature, top-p) per task and know their limits",
+    "Write versioned prompts with a golden-set regression check",
+    "Get schema-valid JSON with a validate-repair-retry loop",
+    "Build retrieval with chunking, embeddings and citation checks"
+  ],
+  "instructor": "Rishi Panchal",
+  "pricePaise": 0,
+  "modules": [
+    {
+      "title": "Tokens, context and decoding",
+      "summary": "What the model actually sees, what it costs, and how one token gets picked.",
+      "lessons": [
+        { "slug": "tokens-the-unit-of-everything", "title": "Tokens: the unit of everything", "kind": "cards", "minutes": 8, "preview": true },
+        { "slug": "context-windows-and-decoding", "title": "Context windows and decoding", "kind": "cards", "minutes": 10, "preview": true },
+        { "slug": "checkpoint-tokens-and-decoding", "title": "Checkpoint: tokens and decoding", "kind": "quiz", "minutes": 5, "passPct": 60 }
+      ]
+    },
+    {
+      "title": "Prompting and contracts",
+      "summary": "Treat prompts like code: explicit structure, versions and regression tests.",
+      "lessons": [
+        { "slug": "anatomy-of-a-prompt-that-ships", "title": "Anatomy of a prompt that ships", "kind": "cards", "minutes": 9 },
+        { "slug": "versioned-prompts-and-golden-sets", "title": "Versioned prompts and golden sets", "kind": "cards", "minutes": 9 },
+        { "slug": "checkpoint-prompting", "title": "Checkpoint: prompting and contracts", "kind": "quiz", "minutes": 5 }
+      ]
+    },
+    {
+      "title": "Structured outputs",
+      "summary": "Machine-readable output you can trust: schemas, validation and repair.",
+      "lessons": [
+        { "slug": "schemas-as-contracts", "title": "Schemas as contracts", "kind": "cards", "minutes": 8 },
+        { "slug": "validate-repair-retry", "title": "Validate, repair, retry", "kind": "cards", "minutes": 9 },
+        { "slug": "checkpoint-structured-outputs", "title": "Checkpoint: structured outputs", "kind": "quiz", "minutes": 5 }
+      ]
+    },
+    {
+      "title": "Grounding and retrieval",
+      "summary": "Answer from your own data with citations that a program can verify.",
+      "lessons": [
+        { "slug": "chunking-and-embeddings", "title": "Chunking and embeddings", "kind": "cards", "minutes": 9 },
+        { "slug": "rag-with-verifiable-citations", "title": "RAG with citations you can verify", "kind": "cards", "minutes": 10 },
+        { "slug": "checkpoint-grounding", "title": "Checkpoint: grounding and retrieval", "kind": "quiz", "minutes": 6 }
+      ]
+    }
+  ]
+}

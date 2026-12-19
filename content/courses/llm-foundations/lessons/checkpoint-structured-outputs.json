@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "json-mode-gap",
+      "prompt": "What does JSON mode alone NOT guarantee?",
+      "options": [
+        { "id": "a", "text": "Syntactically valid JSON" },
+        { "id": "b", "text": "That required fields, types and enum values match your schema" },
+        { "id": "c", "text": "That the output can be parsed" },
+        { "id": "d", "text": "That there is no markdown wrapper" }
+      ],
+      "correct": ["b"],
+      "explanation": "JSON mode guarantees syntax. Schema conformance needs schema-constrained decoding plus a validator."
+    },
+    {
+      "key": "enum-choice",
+      "prompt": "Your code routes tickets by priority. How should `priority` be defined in the schema?",
+      "options": [
+        { "id": "a", "text": "As free text, so the model can be expressive" },
+        { "id": "b", "text": "As an enum of the exact values your code handles" },
+        { "id": "c", "text": "As a number from 0 to 1,000" },
+        { "id": "d", "text": "Leave it out and infer it from the summary" }
+      ],
+      "correct": ["b"],
+      "explanation": "Anything your code branches on should be an enum, so the model can't invent a value your router doesn't know."
+    },
+    {
+      "key": "repair-input",
+      "prompt": "In a repair retry, what's the most useful thing to send back to the model?",
+      "options": [
+        { "id": "a", "text": "The same prompt again, unchanged" },
+        { "id": "b", "text": "Its invalid output plus the specific validation errors" },
+        { "id": "c", "text": "A request to “try harder”" },
+        { "id": "d", "text": "A larger max_tokens value" }
+      ],
+      "correct": ["b"],
+      "explanation": "Concrete errors (missing field, invalid enum) tell the model exactly what to change."
+    },
+    {
+      "key": "semantic-rules",
+      "prompt": "Which checks belong in code after schema validation passes? Select all that apply.",
+      "multi": true,
+      "options": [
+        { "id": "a", "text": "A refund amount is at most the order total" },
+        { "id": "b", "text": "A returned course_id exists in the database" },
+        { "id": "c", "text": "Quoted text appears in the source document" },
+        { "id": "d", "text": "The JSON has balanced braces" }
+      ],
+      "correct": ["a", "b", "c"],
+      "explanation": "Range, referential and grounding checks are business rules. Balanced braces are already covered by parsing."
+    },
+    {
+      "key": "retry-budget",
+      "prompt": "Why cap retries and total time in the repair loop?",
+      "options": [
+        { "id": "a", "text": "Each retry adds cost and latency; without caps a bad input can burn budget and stall the user" },
+        { "id": "b", "text": "Providers forbid more than one retry" },
+        { "id": "c", "text": "Retries reduce accuracy" },
+        { "id": "d", "text": "It isn't needed" }
+      ],
+      "correct": ["a"],
+      "explanation": "Bound the loop by attempts and time, then fall back deterministically and alert on the fallback rate."
+    }
+  ]
+}

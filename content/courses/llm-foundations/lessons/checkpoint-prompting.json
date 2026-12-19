@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "fallback-rule",
+      "prompt": "Why does a production prompt need an explicit fallback rule (for example, return {\"error\": \"unreadable\"})?",
+      "options": [
+        { "id": "a", "text": "It makes the prompt shorter" },
+        { "id": "b", "text": "Without one, the model invents an answer for inputs it can't handle and your code can't tell" },
+        { "id": "c", "text": "Providers require it" },
+        { "id": "d", "text": "It raises the temperature" }
+      ],
+      "correct": ["b"],
+      "explanation": "A defined escape hatch turns “I don't know” into a value your code can branch on, instead of a confident made-up answer."
+    },
+    {
+      "key": "injection-defence",
+      "prompt": "Which measures actually contain prompt injection when the model can call tools? Select all that apply.",
+      "multi": true,
+      "options": [
+        { "id": "a", "text": "Server-side authorization on every tool call" },
+        { "id": "b", "text": "An allowlist of tools and argument schemas" },
+        { "id": "c", "text": "Asking the model politely to ignore injected instructions" },
+        { "id": "d", "text": "Keeping untrusted text in delimited data blocks" }
+      ],
+      "correct": ["a", "b", "d"],
+      "explanation": "Authorization and allowlists contain the damage; delimiters lower the chance of confusion. Polite instructions alone can be bypassed."
+    },
+    {
+      "key": "version-bundle",
+      "prompt": "Which items belong in a versioned prompt bundle?",
+      "multi": true,
+      "options": [
+        { "id": "a", "text": "Pinned model ID" },
+        { "id": "b", "text": "Decoding parameters" },
+        { "id": "c", "text": "Output schema reference" },
+        { "id": "d", "text": "The end user's password" }
+      ],
+      "correct": ["a", "b", "c"],
+      "explanation": "Behaviour depends on model, parameters and schema, so version them together. Secrets and personal data never belong in prompt files."
+    },
+    {
+      "key": "scoring-order",
+      "prompt": "In a golden-set run, when should an LLM-as-judge be used?",
+      "options": [
+        { "id": "a", "text": "First, because it's the most accurate" },
+        { "id": "b", "text": "Only after deterministic checks pass, for qualities rules can't capture" },
+        { "id": "c", "text": "Never" },
+        { "id": "d", "text": "Instead of schema validation" }
+      ],
+      "correct": ["b"],
+      "explanation": "Deterministic gates are free and consistent. Use a pinned, cached judge only for what's left, like tone or faithfulness."
+    },
+    {
+      "key": "latency-regression",
+      "prompt": "Prompt v4 scores 2% higher on quality but doubles p95 output tokens. What's the right call?",
+      "options": [
+        { "id": "a", "text": "Ship it; quality is all that matters" },
+        { "id": "b", "text": "Treat length and latency as part of the contract: tighten v4's length rule and re-run before deciding" },
+        { "id": "c", "text": "Raise max_tokens" },
+        { "id": "d", "text": "Delete the golden set" }
+      ],
+      "correct": ["b"],
+      "explanation": "Doubling output tokens roughly doubles decode cost and latency. Non-functional bounds are part of the acceptance criteria."
+    }
+  ]
+}
