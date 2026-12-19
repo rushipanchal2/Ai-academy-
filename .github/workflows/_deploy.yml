@@ -29,7 +29,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
 
+      - name: Migrate database (supabase db push)
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with: { version: 3.7.0 }
+      - run: supabase db push --remote=${{ vars.SUPABASE_PROJECT_REF }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+      # Server steps below run only when the environment variable DEPLOY_SERVER is 'true' (set it once a server
+      # and DNS exist). Until then this job just migrates the environment's Supabase project.
       - name: Build and push web image for this environment
+        if: vars.DEPLOY_SERVER == 'true'
         id: web
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -43,15 +54,9 @@ jobs:
           docker push "$image"
           echo "image=$image" >> "$GITHUB_OUTPUT"
 
-      - name: Migrate database (supabase db push)
-        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
-        with: { version: 3.7.0 }
-      - run: supabase db push --remote=${{ vars.SUPABASE_PROJECT_REF }} --yes
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
 
       - name: Configure SSH (pinned host key, no TOFU)
+        if: vars.DEPLOY_SERVER == 'true'
         env:
           SSH_KEY: ${{ secrets.SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
@@ -69,6 +74,7 @@ jobs:
           CFG
 
       - name: Render .env
+        if: vars.DEPLOY_SERVER == 'true'
         env:
           INTERNAL_HMAC_SECRET: ${{ secrets.INTERNAL_HMAC_SECRET }}
           NOTIFICATIONS_DB_URL: ${{ secrets.NOTIFICATIONS_DB_URL }}
@@ -89,6 +95,7 @@ jobs:
           } > deploy/.env
 
       - name: Ship and roll
+        if: vars.DEPLOY_SERVER == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -99,6 +106,7 @@ jobs:
           ssh target "cd $APP_DIR && docker compose pull && docker compose up -d --remove-orphans && docker logout ghcr.io && docker image prune -f"
 
       - name: Smoke test
+        if: vars.DEPLOY_SERVER == 'true'
         run: |
           for i in $(seq 1 30); do
             curl -fsS "https://$DOMAIN/api/health" && exit 0
