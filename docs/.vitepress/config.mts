@@ -77,12 +77,14 @@ export default defineConfig({
         { text: "web (UI + BFF)", link: "/services/web" },
         { text: "notifications", link: "/services/notifications" },
         { text: "llm-hub", link: "/services/llm-hub" },
+        { text: "agents (24/7 drafting)", link: "/services/agents" },
         { text: "shared contracts", link: "/services/shared" },
       ] },
       { text: "Operations", items: [
         { text: "Environments", link: "/operations/environments" },
         { text: "Deploy pipeline", link: "/deploy" },
         { text: "Runbook", link: "/operations/runbook" },
+        { text: "Agents worker on the server", link: "/operations/agents-vm" },
         { text: "GitHub automation & alerts", link: "/github" },
       ] },
       { text: "Reference", items: [

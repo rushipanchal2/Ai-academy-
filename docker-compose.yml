@@ -32,3 +32,16 @@ services:
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     read_only: true
+  # Agents worker: 24/7 content + AI news pipelines (pg-boss cron). Drafts only; publishing is an admin decision.
+  agents:
+    build:
+      context: .
+      dockerfile: services/agents/Dockerfile
+    env_file: services/agents/.env
+    environment:
+      LLM_HUB_URL: http://llm-hub:4000
+    expose: ["8083"]   # health only, internal
+    depends_on: [llm-hub]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
