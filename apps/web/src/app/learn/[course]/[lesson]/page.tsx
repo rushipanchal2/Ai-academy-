@@ -33,13 +33,28 @@ export async function generateMetadata({ params }: PageProps<"/learn/[course]/[l
 }
 
 function Sidebar({ course, currentId, completed, enrolled }: { course: CourseDetail; currentId: string; completed: Set<string>; enrolled: boolean }) {
+  const total = course.lesson_count;
+  const coursePct = pct(completed.size, total);
   return (
     <nav aria-label="Course content" className="flex flex-col gap-5">
-      {course.modules.map((m, i) => (
+      {enrolled && (
+        <div className="rounded-xl border border-border bg-card p-3">
+          <div className="mb-2 flex items-baseline justify-between text-sm">
+            <span className="font-medium">{coursePct === 100 ? "Course complete" : "Your progress"}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">{completed.size}/{total} · {coursePct}%</span>
+          </div>
+          <Progress value={coursePct} label="Course progress" barClassName={coursePct === 100 ? "bg-success" : undefined} />
+        </div>
+      )}
+      {course.modules.map((m, i) => {
+        const done = m.lessons.filter((l) => completed.has(l.id)).length;
+        return (
         <div key={m.id}>
-          <p className="mb-1.5 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {i + 1}. {m.title}
-          </p>
+          <div className="mb-1.5 flex items-center gap-2 px-2">
+            <p className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{i + 1}. {m.title}</p>
+            {enrolled && <span className={cn("text-[11px] tabular-nums", done === m.lessons.length ? "text-success" : "text-muted-foreground")}>{done}/{m.lessons.length}</span>}
+          </div>
+          {enrolled && <Progress value={pct(done, m.lessons.length)} label={`${m.title} progress`} className="mx-2 mb-2 h-1 w-auto" barClassName={done === m.lessons.length ? "bg-success" : undefined} />}
           <ol className="flex flex-col gap-0.5">
             {m.lessons.map((l) => {
               const active = l.id === currentId;
@@ -58,7 +73,8 @@ function Sidebar({ course, currentId, completed, enrolled }: { course: CourseDet
             })}
           </ol>
         </div>
-      ))}
+        );
+      })}
     </nav>
   );
 }
@@ -105,6 +121,7 @@ async function Player({ params }: { params: Params }) {
           <ThemeToggle />
           <Link href="/dashboard" className={buttonVariants({ variant: "outline", size: "sm", className: "hidden sm:inline-flex" })}>Dashboard</Link>
         </div>
+        {enrolled && <Progress value={coursePct} label="Course progress" className="h-0.5 rounded-none sm:hidden" />}
       </header>
 
       <div className="flex flex-1">
@@ -118,7 +135,7 @@ async function Player({ params }: { params: Params }) {
           <details className="group border-b border-border lg:hidden">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
               <Menu className="size-4" /> Course content
-              <span className="ml-auto text-xs text-muted-foreground">Lesson {idx + 1} of {order.length}</span>
+              <span className="ml-auto text-xs text-muted-foreground">Lesson {idx + 1} of {order.length}{enrolled && ` · ${coursePct}% done`}</span>
               <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
             </summary>
             <div className="max-h-[60vh] overflow-y-auto px-2 pb-4">
@@ -148,7 +165,7 @@ async function Player({ params }: { params: Params }) {
                   </p>
                 </div>
                 {course.price_paise === 0 ? (
-                  <ActionButton action={enrollCourse} fields={{ courseId: course.id, courseSlug: course.slug }} pendingText="Enrolling…">Enroll for free</ActionButton>
+                  <ActionButton action={enrollCourse} fields={{ courseId: course.id, courseSlug: course.slug, lessonSlug: lesson.slug }} pendingText="Enrolling…">Enroll for free</ActionButton>
                 ) : (
                   <Button disabled>Buy now · coming soon</Button>
                 )}
@@ -185,9 +202,13 @@ async function Player({ params }: { params: Params }) {
                 )}
                 {!enrolled && (
                   <div className="flex flex-col items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center">
-                    <p className="flex-1 text-sm">You are viewing a free preview. Enroll to save progress and unlock every lesson.</p>
+                    <p className="flex-1 text-sm">
+                      {course.price_paise === 0
+                        ? "This course is free. Enroll (or just hit Complete) to save progress and unlock every lesson."
+                        : "You are viewing a free preview. Buy the course to save progress and unlock every lesson."}
+                    </p>
                     {course.price_paise === 0 && (
-                      <ActionButton action={enrollCourse} fields={{ courseId: course.id, courseSlug: course.slug }} size="sm" pendingText="Enrolling…">Enroll free</ActionButton>
+                      <ActionButton action={enrollCourse} fields={{ courseId: course.id, courseSlug: course.slug, lessonSlug: lesson.slug }} size="sm" pendingText="Enrolling…">Enroll free</ActionButton>
                     )}
                   </div>
                 )}
@@ -200,8 +221,8 @@ async function Player({ params }: { params: Params }) {
                   <ArrowLeft /> <span className="hidden max-w-48 truncate sm:inline">{prev.title}</span><span className="sm:hidden">Previous</span>
                 </Link>
               ) : <span />}
-              {enrolled && unlocked && lesson.kind !== "quiz" ? (
-                <CompleteButton lessonId={lesson.id} completed={isDone} nextHref={next && href(next.slug)} />
+              {unlocked && lesson.kind !== "quiz" && (enrolled || course.price_paise === 0) ? (
+                <CompleteButton lessonId={lesson.id} completed={isDone} nextHref={next && href(next.slug)} enrollCourseId={enrolled ? undefined : course.id} />
               ) : next ? (
                 <Link href={href(next.slug)} className={buttonVariants({ variant: "outline" })} title="Next (→)">
                   <span className="hidden max-w-48 truncate sm:inline">{next.title}</span><span className="sm:hidden">Next</span> <ArrowRight />

@@ -37,14 +37,15 @@ export function KeyNav({ prev, next }: { prev?: string; next?: string }) {
   return null;
 }
 
-export function CompleteButton({ lessonId, completed, nextHref }: { lessonId: string; completed: boolean; nextHref?: string }) {
+/** `enrollCourseId`: learner isn't enrolled yet; completing also enrolls them (free courses only). */
+export function CompleteButton({ lessonId, completed, nextHref, enrollCourseId }: { lessonId: string; completed: boolean; nextHref?: string; enrollCourseId?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const run = (value: boolean, advance: boolean) =>
     start(async () => {
       setError(null);
-      const r = await setLessonComplete(idleState, fd({ lessonId, completed: String(value) }));
+      const r = await setLessonComplete(idleState, fd({ lessonId, completed: String(value), courseId: value ? enrollCourseId : undefined }));
       if (r.status === "error") return setError(r.message);
       if (advance && nextHref) router.push(nextHref);
     });
