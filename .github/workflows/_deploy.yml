@@ -39,9 +39,18 @@ jobs:
             echo "::error::Secret SUPABASE_DB_URL is not set for environment '$APP_ENVIRONMENT' (session pooler URI)."
             exit 1
           fi
-          supabase db push --remote="$SUPABASE_DB_URL" --yes
+          seed=()
+          if [ "$SEED_SAMPLE_DATA" = "true" ]; then
+            if [ "$APP_ENVIRONMENT" = "production" ]; then
+              echo "::error::SEED_SAMPLE_DATA must not be set on production."
+              exit 1
+            fi
+            seed=(--include-seed)
+          fi
+          supabase db push --remote="$SUPABASE_DB_URL" --yes "${seed[@]}"
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SEED_SAMPLE_DATA: ${{ vars.SEED_SAMPLE_DATA }}
 
       # Server steps below run only when the environment variable DEPLOY_SERVER is 'true' (set it once a server
       # and DNS exist). Until then this job just migrates the environment's Supabase project.
