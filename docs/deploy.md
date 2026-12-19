@@ -56,6 +56,7 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_h_0faX3AtnpdzJxlJl0nnA_GCTv82uY` | `sb_publishable_3VxzOcYWJ6A5niegfK_gRg_1hK1BGjv` |
 | `EMAIL_FROM` | `AI Academy Test <noreply@yourdomain.in>` | `AI Academy <noreply@yourdomain.in>` |
 | `SSH_PORT` (optional) | 22 | 22 |
+| `DEPLOY_SERVER` | `true` once the server + DNS exist; unset = migrations only | same |
 
 **Secrets** (per environment):
 | Name | What |
