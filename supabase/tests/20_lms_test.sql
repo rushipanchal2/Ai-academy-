@@ -38,8 +38,9 @@ select pg_temp.expect_error($q$insert into public.lessons (course_id, module_id,
 
 -- anon: public catalog only
 set local role anon;
-select pg_temp.expect((select count(*) from public.courses) = 2, 'anon sees published courses only');
-select pg_temp.expect((select count(*) from public.lessons) = 18, 'anon sees published lesson metadata');
+-- (+1 course / +12 lessons from supabase/seeds/llm-foundations.sql)
+select pg_temp.expect((select count(*) from public.courses) = 3, 'anon sees published courses only');
+select pg_temp.expect((select count(*) from public.lessons) = 30, 'anon sees published lesson metadata');
 select pg_temp.expect((select lesson_count from public.course_stats where course_id='20000000-0000-4000-8000-000000000001') = 13, 'course_stats via invoker RLS');
 select pg_temp.expect_error($q$select * from public.lesson_content$q$, 'anon cannot read lesson content');
 select pg_temp.expect_error($q$select public.enroll_free('20000000-0000-4000-8000-000000000001')$q$, 'anon cannot enroll');
@@ -47,7 +48,8 @@ reset role;
 
 -- learner, not enrolled
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
-select pg_temp.expect((select count(*) from public.lesson_content) = 4, 'non-enrolled learner sees preview content only');
+select pg_temp.expect((select count(*) from public.lesson_content l join public.lessons x on x.id = l.lesson_id
+  where x.course_id in ('20000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002')) = 4, 'non-enrolled learner sees preview content only');
 select pg_temp.expect((select count(*) from public.quiz_questions) = 0, 'no quiz questions before enrolling');
 select pg_temp.expect_error($q$select correct_option_ids from public.quiz_questions$q$, 'answer key column not selectable');
 select pg_temp.expect_error($q$select explanation from public.quiz_questions$q$, 'explanation column not selectable');
@@ -117,7 +119,7 @@ select pg_temp.reset_user();
 
 -- staff
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d3');
-select pg_temp.expect((select count(*) from public.courses) = 3, 'instructor sees drafts');
+select pg_temp.expect((select count(*) from public.courses) = 4, 'instructor sees drafts');
 select pg_temp.expect((select count(*) from public.enrollments) >= 1, 'instructor sees enrollments');
 select public.staff_set_course_status('20000000-0000-4000-8000-00000000dddd', 'published');
 select pg_temp.expect((select published_at from public.courses where id='20000000-0000-4000-8000-00000000dddd') is not null, 'publish sets published_at');

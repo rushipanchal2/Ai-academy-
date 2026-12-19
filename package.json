@@ -8,7 +8,9 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "dev": "turbo run dev",
-    "test:db": "bash supabase/tests/run.sh"
+    "test:db": "bash supabase/tests/run.sh",
+    "content:seed": "node content/build-seed.mjs",
+    "content:check": "node content/build-seed.mjs --check"
   },
   "devDependencies": {
     "turbo": "2.11.17",

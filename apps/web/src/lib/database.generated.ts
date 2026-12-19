@@ -305,6 +305,7 @@ export type Database = {
       lesson_content: {
         Row: {
           body_md: string | null;
+          cards: Json | null;
           lesson_id: string;
           resources: NonNullable<Json>;
           updated_at: string;
@@ -314,6 +315,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           body_md?: string | null;
+          cards?: Json | null;
           lesson_id: string;
           resources?: NonNullable<Json>;
           updated_at?: string;
@@ -322,6 +324,7 @@ export type Database = {
         };
         Update: {
           body_md?: string | null;
+          cards?: Json | null;
           lesson_id?: string;
           resources?: NonNullable<Json>;
           updated_at?: string;
@@ -716,7 +719,7 @@ export type Database = {
       content_status: "draft" | "published" | "archived";
       course_level: "beginner" | "intermediate" | "advanced";
       enrollment_source: "free" | "purchase" | "admin" | "path";
-      lesson_kind: "video" | "article" | "quiz" | "lab";
+      lesson_kind: "video" | "article" | "quiz" | "lab" | "cards";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -839,7 +842,7 @@ export const Constants = {
       content_status: ["draft", "published", "archived"],
       course_level: ["beginner", "intermediate", "advanced"],
       enrollment_source: ["free", "purchase", "admin", "path"],
-      lesson_kind: ["video", "article", "quiz", "lab"],
+      lesson_kind: ["video", "article", "quiz", "lab", "cards"],
     },
   },
 } as const;

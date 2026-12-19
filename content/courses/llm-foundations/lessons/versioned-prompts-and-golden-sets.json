@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "vibes-dont-scale",
+      "eyebrow": "Module 2 · Regression",
+      "title": "“Looks good to me” does not scale",
+      "body": "Changing one sentence can fix the example you are looking at and quietly break ten others. Model upgrades do the same. Without a fixed test set, you can't tell whether a change helped.",
+      "visual": {
+        "type": "stats",
+        "items": [
+          { "value": 1, "label": "line changed in the prompt" },
+          { "value": 50, "label": "golden cases re-run in about a minute" },
+          { "value": 0, "label": "regressions allowed to ship" }
+        ]
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "prompt-as-artifact",
+      "eyebrow": "Versioning",
+      "title": "Version the prompt together with everything it depends on",
+      "body": "A prompt's behaviour depends on the model, the parameters and the schema. Store them together, give the bundle an ID, and log that ID with every call.",
+      "visual": {
+        "type": "code",
+        "lang": "json",
+        "code": "{\n  \"id\": \"ticket-triage\",\n  \"version\": \"3.2.0\",\n  \"model\": \"qwen2.5-7b-instruct-q4_k_m\",\n  \"params\": { \"temperature\": 0, \"max_tokens\": 300 },\n  \"schema\": \"schemas/triage.v2.json\",\n  \"system\": \"prompts/ticket-triage/3.2.0.md\",\n  \"golden_set\": \"golden/ticket-triage.jsonl\",\n  \"owner\": \"ai-platform\"\n}",
+        "highlight": [3, 4, 8],
+        "caption": "A pinned model, a semver version and a linked golden set make every change reviewable."
+      },
+      "takeaway": "Log prompt_id@version on every request so you can trace a bad output to the exact change.",
+      "tone": "violet"
+    },
+    {
+      "id": "regression-loop",
+      "eyebrow": "Workflow",
+      "title": "The prompt change loop",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          { "id": "edit", "label": "Edit prompt", "detail": "bump the version", "icon": "code" },
+          { "id": "run", "label": "Run golden set", "detail": "same inputs every time", "icon": "flask" },
+          { "id": "score", "label": "Score", "detail": "deterministic checks first", "icon": "gauge" },
+          { "id": "diff", "label": "Diff vs baseline", "detail": "per-case wins and losses", "icon": "filter" },
+          { "id": "ship", "label": "Ship or revert", "detail": "CI gate decides", "icon": "check" }
+        ],
+        "loop": { "from": "diff", "to": "edit", "label": "regression found" }
+      },
+      "tone": "sky"
+    },
+    {
+      "id": "golden-set-contents",
+      "eyebrow": "Golden set",
+      "title": "What goes into a golden set",
+      "bullets": [
+        "**Happy path:** the common cases, weighted by real traffic.",
+        "**Edge cases:** empty input, very long input, mixed languages, emojis.",
+        "**Adversarial:** injection attempts and out-of-scope requests.",
+        "**Regressions:** every production bug becomes a new case.",
+        "**Expected outputs or checks:** exact values where possible, rules where not."
+      ],
+      "takeaway": "Start with 30 to 50 cases. A small set you run on every change beats a big one you never run.",
+      "tone": "emerald"
+    },
+    {
+      "id": "bounds",
+      "eyebrow": "Non-functional checks",
+      "title": "Length and latency are part of the contract too",
+      "body": "Track p50 and p95 for output tokens and latency on every golden run. A “better” prompt that doubles output length doubles cost and latency.",
+      "visual": {
+        "type": "bars",
+        "unit": "ms",
+        "items": [
+          { "label": "v3.1 p50", "value": 820 },
+          { "label": "v3.1 p95", "value": 1900 },
+          { "label": "v3.2 p50", "value": 610, "highlight": true },
+          { "label": "v3.2 p95", "value": 1250, "highlight": true }
+        ],
+        "caption": "Example run: v3.2 asks for shorter summaries and cuts tail latency."
+      },
+      "tone": "rose"
+    },
+    {
+      "id": "cheap-checks-first",
+      "eyebrow": "Scoring order",
+      "title": "Run cheap, deterministic checks before any LLM judge",
+      "visual": {
+        "type": "steps",
+        "items": [
+          { "title": "Parse and schema", "detail": "Valid JSON? Required keys? Enums respected?", "icon": "braces" },
+          { "title": "Rules", "detail": "Length bounds, banned phrases, regex for IDs and dates.", "icon": "filter" },
+          { "title": "Exact match", "detail": "Compare labels and fields to expected values.", "icon": "check" },
+          { "title": "LLM judge, only if needed", "detail": "Pinned judge model and rubric version, results cached.", "icon": "bot" }
+        ]
+      },
+      "takeaway": "Deterministic checks are free, fast and never disagree with themselves.",
+      "tone": "indigo"
+    },
+    {
+      "id": "check-golden",
+      "eyebrow": "Quick check",
+      "title": "A production bug just happened",
+      "visual": {
+        "type": "check",
+        "question": "A user found a ticket that your triage prompt mislabels. What's the first thing to do?",
+        "options": [
+          { "id": "a", "text": "Tweak the prompt until that ticket works, then ship" },
+          { "id": "b", "text": "Add the ticket to the golden set, then change the prompt and re-run the whole set" },
+          { "id": "c", "text": "Switch to a bigger model" },
+          { "id": "d", "text": "Raise the temperature" }
+        ],
+        "answer": "b",
+        "explain": "Capture the failure as a test first, so the fix is proven and the bug can never come back unnoticed. Then make sure the other cases didn't regress."
+      }
+    }
+  ]
+}

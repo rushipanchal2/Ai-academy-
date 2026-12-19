@@ -1,7 +1,7 @@
 import type { CourseLevel, LessonKind } from "@/lib/database.types";
 
 export const LEVEL_LABEL: Record<CourseLevel, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
-export const KIND_LABEL: Record<LessonKind, string> = { video: "Video", article: "Reading", quiz: "Quiz", lab: "Hands-on lab" };
+export const KIND_LABEL: Record<LessonKind, string> = { video: "Video", article: "Reading", quiz: "Quiz", lab: "Hands-on lab", cards: "Visual cards" };
 
 export function formatMinutes(min: number): string {
   if (min < 60) return `${min} min`;

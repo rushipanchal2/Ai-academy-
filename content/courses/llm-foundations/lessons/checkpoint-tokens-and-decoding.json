@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "context-includes",
+      "prompt": "A model has a 32k-token context window. What has to fit inside it for a single call?",
+      "options": [
+        { "id": "a", "text": "Only the user's latest message" },
+        { "id": "b", "text": "The input prompt only; output is unlimited" },
+        { "id": "c", "text": "System prompt, history, retrieved text and the generated output together" },
+        { "id": "d", "text": "Only the retrieved documents" }
+      ],
+      "correct": ["c"],
+      "explanation": "The window bounds input + output tokens for one call. Everything you send plus everything the model writes shares it."
+    },
+    {
+      "key": "words-estimate",
+      "prompt": "Roughly how many tokens is a 750-word English document?",
+      "options": [
+        { "id": "a", "text": "About 190" },
+        { "id": "b", "text": "About 560" },
+        { "id": "c", "text": "About 1,000" },
+        { "id": "d", "text": "About 3,000" }
+      ],
+      "correct": ["c"],
+      "explanation": "English averages about 0.75 words per token, so 750 / 0.75 ≈ 1,000 tokens."
+    },
+    {
+      "key": "temperature-zero",
+      "prompt": "What does setting temperature to 0 do?",
+      "options": [
+        { "id": "a", "text": "Always picks the highest-probability token (greedy decoding)" },
+        { "id": "b", "text": "Makes every token equally likely" },
+        { "id": "c", "text": "Guarantees byte-identical output across runs and model versions" },
+        { "id": "d", "text": "Disables the context window" }
+      ],
+      "correct": ["a"],
+      "explanation": "T = 0 means greedy decoding. It reduces variation but does not guarantee identical outputs because of GPU numerics and model updates."
+    },
+    {
+      "key": "cost-levers",
+      "prompt": "Which changes usually cut cost the most for a chat app with long system prompts and retrieved context? Select all that apply.",
+      "multi": true,
+      "options": [
+        { "id": "a", "text": "Cache the stable system prompt prefix" },
+        { "id": "b", "text": "Send fewer, more relevant retrieved chunks" },
+        { "id": "c", "text": "Raise temperature" },
+        { "id": "d", "text": "Move to a model with a bigger context window and fill it" }
+      ],
+      "correct": ["a", "b"],
+      "explanation": "Input tokens dominate this workload, so caching the prefix and trimming context cut cost. Temperature doesn't change token counts, and filling a bigger window costs more."
+    },
+    {
+      "key": "top-p",
+      "prompt": "With top-p = 0.9, which tokens can be sampled?",
+      "options": [
+        { "id": "a", "text": "The 90 most likely tokens" },
+        { "id": "b", "text": "The smallest set of most-likely tokens whose probabilities add up to at least 0.9" },
+        { "id": "c", "text": "Any token with probability above 0.9" },
+        { "id": "d", "text": "All tokens, with probabilities scaled by 0.9" }
+      ],
+      "correct": ["b"],
+      "explanation": "Nucleus sampling keeps the top of the distribution until the cumulative probability reaches p, then samples from that set."
+    }
+  ]
+}
