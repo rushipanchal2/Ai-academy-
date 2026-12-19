@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "query-pipeline",
+      "eyebrow": "Module 4 · RAG",
+      "title": "Online: from question to cited answer",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          { "id": "q", "label": "Question", "detail": "plus user and tenant filters", "icon": "user" },
+          { "id": "retrieve", "label": "Retrieve top-k", "detail": "vector + keyword (hybrid)", "icon": "search" },
+          { "id": "rerank", "label": "Rerank and trim", "detail": "keep the best 3 to 6", "icon": "filter" },
+          { "id": "generate", "label": "Generate", "detail": "answer only from sources", "icon": "bot" },
+          { "id": "verify", "label": "Verify citations", "detail": "deterministic check", "icon": "shield" }
+        ],
+        "loop": { "from": "verify", "to": "generate", "label": "unsupported claim: regenerate or abstain" }
+      },
+      "takeaway": "Apply access filters at retrieval time, so the model never sees documents the user can't.",
+      "tone": "sky"
+    },
+    {
+      "id": "grounded-prompt",
+      "eyebrow": "Prompt",
+      "title": "Ask for citations with exact quotes",
+      "body": "Number each source and require every claim to cite one, with a short verbatim quote. Quotes turn “is this grounded?” into a string check.",
+      "visual": {
+        "type": "code",
+        "lang": "text",
+        "code": "Answer using ONLY the sources below.\nFor every claim, cite the source as [S#] and include\na short exact quote from it in the \"quotes\" list.\nIf the sources don't contain the answer, reply\n{\"answer\": null, \"reason\": \"not_in_sources\"}.\n\n<sources>\n[S1] Refund policy > Eligibility\nRefunds are available within 7 days of purchase...\n[S2] Refund policy > Process\nRaise a request from Dashboard > Orders...\n</sources>\n\n<question>Can I get a refund after 10 days?</question>",
+        "highlight": [2, 3, 5],
+        "caption": "The abstain rule (line 5) matters as much as the citation rule."
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "span-check",
+      "eyebrow": "Verification",
+      "title": "Citation checks are cheap, deterministic code",
+      "visual": {
+        "type": "steps",
+        "items": [
+          { "title": "Parse citations", "detail": "Extract every [S#] and its quote from the structured answer.", "icon": "braces" },
+          { "title": "Source exists", "detail": "Each S# must be one of the chunks you actually sent.", "icon": "database" },
+          { "title": "Quote is verbatim", "detail": "Normalise whitespace and case, then check the quote is a substring of that chunk.", "icon": "search" },
+          { "title": "Coverage", "detail": "Flag sentences with no citation. Fail, regenerate or abstain.", "icon": "alert" }
+        ]
+      },
+      "takeaway": "A citation span check catches most fabricated citations without calling another model.",
+      "tone": "emerald"
+    },
+    {
+      "id": "grounded-vs-not",
+      "eyebrow": "Spot the difference",
+      "title": "Same question, two answers",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Fails the check",
+          "tone": "bad",
+          "items": ["“Yes, refunds are allowed within 30 days [S1].”", "Quote “within 30 days” is not in S1", "Confident, cited and wrong"]
+        },
+        "right": {
+          "title": "Passes the check",
+          "tone": "good",
+          "items": ["“No. Refunds are available within 7 days of purchase [S1].”", "Quote found verbatim in S1", "Your UI can link the quote to its source"]
+        }
+      },
+      "tone": "rose"
+    },
+    {
+      "id": "failure-modes",
+      "eyebrow": "Debugging",
+      "title": "Measure retrieval and generation separately",
+      "bullets": [
+        "**Retrieval miss:** the right chunk isn't in the top-k. Measure **recall@k** on labelled questions.",
+        "**Noisy context:** the right chunk is there but buried. Rerank, and send fewer chunks.",
+        "**Unfaithful answer:** the sources are right but the answer drifts. Measure citation precision.",
+        "**Stale index:** documents changed but vectors didn't. Re-index by content hash."
+      ],
+      "takeaway": "When an answer is wrong, first check whether the right chunk was retrieved at all.",
+      "tone": "amber"
+    },
+    {
+      "id": "rag-metrics",
+      "eyebrow": "Targets",
+      "title": "Starter quality bar for a course Q&A bot",
+      "visual": {
+        "type": "stats",
+        "items": [
+          { "value": 90, "suffix": "%", "label": "recall@5 on the labelled question set" },
+          { "value": 95, "suffix": "%", "label": "citations that pass the span check" },
+          { "value": 100, "suffix": "%", "label": "abstain when no source matches" }
+        ]
+      },
+      "takeaway": "Pick targets, measure them on every index or prompt change, and gate releases on them.",
+      "tone": "indigo"
+    },
+    {
+      "id": "check-rag",
+      "eyebrow": "Quick check",
+      "title": "Which number do you look at first?",
+      "visual": {
+        "type": "check",
+        "question": "Users report wrong answers. On those questions, recall@5 is 40%. Where should you work first?",
+        "options": [
+          { "id": "a", "text": "The generation prompt" },
+          { "id": "b", "text": "Retrieval: chunking, embeddings, hybrid search or filters" },
+          { "id": "c", "text": "The temperature" },
+          { "id": "d", "text": "The answer's formatting" }
+        ],
+        "answer": "b",
+        "explain": "If the right chunk isn't retrieved 60% of the time, no prompt can fix it. Repair retrieval first, then look at faithfulness."
+      }
+    }
+  ]
+}

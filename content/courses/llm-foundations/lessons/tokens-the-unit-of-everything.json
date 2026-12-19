@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "never-sees-words",
+      "eyebrow": "Module 1 · Tokens",
+      "title": "An LLM never sees your words",
+      "body": "Before the model runs, a **tokenizer** cuts text into sub-word pieces from a fixed vocabulary (roughly 50k to 200k entries) and maps each piece to an integer. The model only ever reads and writes those integers.\n\nSpaces usually stick to the next word, which is why `·production` (with its leading space) and `production` are different tokens.",
+      "visual": {
+        "type": "tokens",
+        "tokens": [{ "t": "Ship" }, { "t": " production" }, { "t": " AI" }, { "t": "," }, { "t": " not" }, { "t": " notebooks" }, { "t": "." }],
+        "caption": "Illustrative split. A dot marks a leading space; exact boundaries depend on the tokenizer."
+      },
+      "takeaway": "Tokens, not words or characters, are what you pay for and what fills the context window.",
+      "tone": "sky"
+    },
+    {
+      "id": "next-token-loop",
+      "eyebrow": "The core loop",
+      "title": "Generation is next-token prediction on repeat",
+      "body": "The model outputs a probability for **every** token in its vocabulary. One token is picked, appended to the input, and the whole thing runs again. A 300-token answer means 300 sequential steps.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          { "id": "text", "label": "Text in", "detail": "prompt + history", "icon": "text" },
+          { "id": "tokenize", "label": "Tokenize", "detail": "text → integer IDs", "icon": "hash" },
+          { "id": "model", "label": "Transformer", "detail": "one forward pass", "icon": "brain" },
+          { "id": "probs", "label": "Probabilities", "detail": "a score for every token", "icon": "gauge" },
+          { "id": "sample", "label": "Pick one", "detail": "greedy or sampled", "icon": "target" }
+        ],
+        "loop": { "from": "sample", "to": "model", "label": "append the token, run again" }
+      },
+      "takeaway": "Output length drives latency: every output token is another pass through the model.",
+      "tone": "violet"
+    },
+    {
+      "id": "rules-of-thumb",
+      "eyebrow": "Rules of thumb",
+      "title": "Back-of-envelope conversions for English text",
+      "body": "Good enough for estimates and capacity planning. For anything billed, count with the model's own tokenizer.",
+      "visual": {
+        "type": "stats",
+        "items": [
+          { "value": 4, "prefix": "≈", "label": "characters per token" },
+          { "value": 0.75, "prefix": "≈", "label": "words per token" },
+          { "value": 1333, "prefix": "≈", "label": "tokens in 1,000 words" },
+          { "value": 100, "label": "tokens ≈ 75 words" }
+        ]
+      },
+      "tone": "emerald"
+    },
+    {
+      "id": "languages-cost-differently",
+      "eyebrow": "India-first gotcha",
+      "title": "The same meaning can cost very different token counts",
+      "body": "Tokenizers are trained mostly on English and code. Text in Hindi, Tamil or other Indic scripts often splits into many more tokens for the same sentence, especially on older tokenizers. More tokens means higher cost, higher latency, and less room in the context window.",
+      "visual": {
+        "type": "bars",
+        "unit": "×",
+        "items": [
+          { "label": "English", "value": 1, "highlight": true },
+          { "label": "Spanish", "value": 1.3 },
+          { "label": "Hindi (newer tokenizer)", "value": 1.8 },
+          { "label": "Hindi (older tokenizer)", "value": 4 }
+        ],
+        "caption": "Illustrative multipliers for one sentence. Measure your own traffic; the gap depends heavily on the tokenizer."
+      },
+      "takeaway": "If your users write in Indic languages, benchmark token counts per language before you pick a model.",
+      "tone": "amber"
+    },
+    {
+      "id": "count-dont-guess",
+      "eyebrow": "Hands on",
+      "title": "Count, don't guess",
+      "body": "Open-weight models ship their tokenizer on Hugging Face; OpenAI models use `tiktoken`. Run this on a sample of real prompts and log the distribution, not just the average.",
+      "visual": {
+        "type": "code",
+        "lang": "python",
+        "code": "import tiktoken\nfrom transformers import AutoTokenizer\n\nsamples = [\n    \"Ship production AI, not notebooks.\",\n    \"उत्पादन एआई भेजें, नोटबुक नहीं।\",\n]\n\nenc = tiktoken.get_encoding(\"o200k_base\")\nhf = AutoTokenizer.from_pretrained(\"Qwen/Qwen2.5-7B-Instruct\")\n\nfor s in samples:\n    print(len(enc.encode(s)), len(hf.encode(s)), s)",
+        "highlight": [9, 10, 13],
+        "caption": "Two tokenizers, same text, different counts. Your bill follows the model's tokenizer."
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "cost-is-arithmetic",
+      "eyebrow": "Cost model",
+      "title": "Cost is arithmetic you can do before writing code",
+      "body": "A support bot handles **20,000 chats a day**, 3 turns each, about 1,500 input and 300 output tokens per turn. Input and output are priced separately per million tokens.",
+      "visual": {
+        "type": "steps",
+        "items": [
+          { "title": "Input tokens per day", "detail": "20,000 × 3 × 1,500 = **90M**", "icon": "text" },
+          { "title": "Output tokens per day", "detail": "20,000 × 3 × 300 = **18M**", "icon": "sparkles" },
+          { "title": "Multiply by your price sheet", "detail": "(90 × input ₹/M) + (18 × output ₹/M) = daily cost", "icon": "coins" },
+          { "title": "Find the lever", "detail": "Input is 5× the volume here, so trimming context and caching prompts beats switching models.", "icon": "target" }
+        ]
+      },
+      "takeaway": "Optimise the input side first: cache the system prompt and send less retrieved text.",
+      "tone": "rose"
+    },
+    {
+      "id": "check-output-cost",
+      "eyebrow": "Quick check",
+      "title": "Why do providers charge more per output token?",
+      "visual": {
+        "type": "check",
+        "question": "Why is an output token usually priced higher than an input token?",
+        "options": [
+          { "id": "a", "text": "Output tokens are longer strings" },
+          { "id": "b", "text": "Input is processed in one parallel pass, but each output token needs its own sequential pass" },
+          { "id": "c", "text": "Output tokens are stored for training" },
+          { "id": "d", "text": "Output uses a bigger vocabulary" }
+        ],
+        "answer": "b",
+        "explain": "The prompt is processed in parallel (prefill). Generation (decode) produces one token per forward pass, so it ties up the GPU for longer per token."
+      }
+    }
+  ]
+}

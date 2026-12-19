@@ -14,6 +14,8 @@ import { Markdown } from "@/components/markdown";
 import { LessonIcon } from "@/components/lms/lesson-icon";
 import { CompleteButton, KeyNav, VideoPlayer, ViewTracker } from "@/components/lms/player-client";
 import { QuizRunner } from "@/components/lms/quiz-runner";
+import { CardDeck } from "@/components/cards/card-deck";
+import { parseCardDeck } from "@academy/shared/cards";
 import { requireUser } from "@/lib/auth/dal";
 import { getCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
 import { getCourseProgress, getLessonPayload } from "@/lib/lms/learner";
@@ -124,7 +126,7 @@ async function Player({ params }: { params: Params }) {
             </div>
           </details>
 
-          <article key={lesson.id} className="animate-fade-up mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-8">
+          <article key={lesson.id} className={cn("animate-fade-up mx-auto flex w-full flex-col gap-6 px-4 py-8 sm:px-8", lesson.kind === "cards" ? "max-w-4xl" : "max-w-3xl")}>
             <div className="flex flex-col gap-2">
               <p className="text-sm text-muted-foreground">{lesson.moduleTitle} · Lesson {idx + 1} of {order.length}</p>
               <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{lesson.title}</h1>
@@ -157,6 +159,11 @@ async function Player({ params }: { params: Params }) {
                   <VideoPlayer provider={payload.content.video_provider} refId={payload.content.video_ref} title={lesson.title}
                     lessonId={lesson.id} resumeAt={prog.progress.get(lesson.id)?.last_position_seconds ?? null} track={enrolled} />
                 )}
+                {lesson.kind === "cards" && (() => {
+                  const deck = parseCardDeck(payload.content?.cards);
+                  return deck ? <CardDeck key={lesson.id} deck={deck} storageKey={`deck:${lesson.id}`} />
+                    : <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">This card deck failed validation and can&apos;t be shown. The team has been notified.</p>;
+                })()}
                 {payload.content?.body_md && <Markdown>{payload.content.body_md}</Markdown>}
                 {Array.isArray(payload.content?.resources) && payload.content.resources.length > 0 && (
                   <div className="rounded-xl border border-border p-4">

@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "the-loop",
+      "eyebrow": "Module 3 · Reliability",
+      "title": "Validate, repair, retry, then fall back",
+      "body": "Even good models occasionally break the contract. Instead of failing the request, send the validation errors back and ask for a corrected object, with a hard limit on attempts.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          { "id": "gen", "label": "Generate", "detail": "prompt + schema", "icon": "sparkles" },
+          { "id": "parse", "label": "Parse", "detail": "is it JSON?", "icon": "braces" },
+          { "id": "validate", "label": "Validate", "detail": "schema + business rules", "icon": "shield" },
+          { "id": "use", "label": "Use", "detail": "typed object", "icon": "check" }
+        ],
+        "loop": { "from": "validate", "to": "gen", "label": "on error: send errors back, max 2 retries" }
+      },
+      "takeaway": "Errors are the best repair prompt: they tell the model exactly what to fix.",
+      "tone": "sky"
+    },
+    {
+      "id": "loop-code",
+      "eyebrow": "Implementation",
+      "title": "The loop in about 20 lines",
+      "visual": {
+        "type": "code",
+        "lang": "python",
+        "code": "from pydantic import ValidationError\n\nMAX_ATTEMPTS = 3\n\ndef triage(ticket: str) -> Triage | None:\n    messages = build_messages(ticket)\n    for attempt in range(MAX_ATTEMPTS):\n        raw = llm(messages, schema=Triage.model_json_schema())\n        try:\n            return Triage.model_validate_json(raw)\n        except ValidationError as err:\n            log.warning(\"invalid_output\", attempt=attempt,\n                        errors=err.errors(include_input=False))\n            messages += [\n                {\"role\": \"assistant\", \"content\": raw},\n                {\"role\": \"user\", \"content\":\n                 f\"Fix these errors and return only JSON:\\n{err}\"},\n            ]\n    return None  # caller falls back: queue for a human",
+        "highlight": [7, 14, 15, 16, 17, 19],
+        "caption": "Bounded attempts, structured logging and an explicit fallback."
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "beyond-schema",
+      "eyebrow": "Semantic checks",
+      "title": "Valid JSON can still be wrong",
+      "body": "The schema checks shape. Business rules check meaning, and they run in your code, not in the prompt.",
+      "bullets": [
+        "**Ranges:** a refund amount can't exceed the order total.",
+        "**Cross-field:** if `needs_human` is false, `priority` can't be urgent.",
+        "**Referential:** a returned `course_id` must exist in your database.",
+        "**Grounding:** quoted text must actually appear in the source."
+      ],
+      "takeaway": "Put rules that matter in code and feed their failures into the repair loop too.",
+      "tone": "rose"
+    },
+    {
+      "id": "error-audit",
+      "eyebrow": "Error audit",
+      "title": "Measure which rule fails, then fix the cause",
+      "body": "Log every validation failure with its rule name. A weekly breakdown shows whether to change the prompt, the schema or the model.",
+      "visual": {
+        "type": "bars",
+        "unit": "fails",
+        "items": [
+          { "label": "Wrong enum value", "value": 41, "highlight": true },
+          { "label": "Missing field", "value": 23 },
+          { "label": "Too long", "value": 17 },
+          { "label": "Unknown course_id", "value": 9 },
+          { "label": "Invalid JSON", "value": 3 }
+        ],
+        "caption": "Example week. Most failures here are enum drift: list the allowed values in the prompt and add an example."
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "budgets",
+      "eyebrow": "Guardrails",
+      "title": "Put budgets around the loop",
+      "visual": {
+        "type": "stats",
+        "items": [
+          { "value": 2, "label": "retries at most" },
+          { "value": 8, "suffix": "s", "label": "total time budget per request" },
+          { "value": 1, "suffix": "%", "label": "alert if fallback rate goes above this" }
+        ]
+      },
+      "takeaway": "A retry loop without limits is a cost leak. Cap attempts and time, then degrade gracefully.",
+      "tone": "emerald"
+    },
+    {
+      "id": "check-fallback",
+      "eyebrow": "Quick check",
+      "title": "Retries are used up",
+      "visual": {
+        "type": "check",
+        "question": "The model failed validation 3 times on a refund-classification request. What should happen?",
+        "options": [
+          { "id": "a", "text": "Retry forever until it passes" },
+          { "id": "b", "text": "Use the last output anyway" },
+          { "id": "c", "text": "Return a safe fallback (e.g. queue for human review) and log the case for the golden set" },
+          { "id": "d", "text": "Raise the temperature and retry" }
+        ],
+        "answer": "c",
+        "explain": "Bounded retries end in a deterministic fallback. Logging the input turns the failure into a future regression test."
+      }
+    }
+  ]
+}
