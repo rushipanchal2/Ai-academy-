@@ -4,7 +4,7 @@
 # TLS + routing live in the host stack's edge Caddy (infra/host); this stack only joins the external `edge`
 # network under env-prefixed aliases and drops /opt/ai-academy/sites/<env>.caddy. Nothing here publishes a port.
 # Profiles (COMPOSE_PROFILES, from the env var SERVER_PROFILES): web (Next on this server; off while test web is on
-# Vercel), llm (llm-hub), agents (agents worker). notifications always runs.
+# Vercel; includes billing), llm (llm-hub), agents (agents worker). notifications always runs.
 name: ai-academy-${APP_ENV}
 
 x-logging: &logging
@@ -19,6 +19,7 @@ services:
     logging: *logging
     environment:
       NOTIFICATIONS_URL: http://notifications:8081
+      BILLING_URL: http://billing:8082
       INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
     expose: ["3000"]
     networks:
@@ -45,6 +46,28 @@ services:
       default: {}
       edge: { aliases: ["${APP_ENV}-notifications"] }
     deploy: { resources: { limits: { memory: 256m } } }
+
+  # Payments + GST invoices (services/billing). Called only by web, so it runs with profile `web`; the Vercel test
+  # embeds billing in-process instead. Razorpay webhooks reach it through web /api/webhooks/razorpay.
+  billing:
+    profiles: [web]
+    image: ${BILLING_IMAGE:-}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      APP_ENV: ${APP_ENV}
+      BILLING_DATABASE_URL: ${BILLING_DB_URL}
+      INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET}
+      ALLOW_LIVE_PAYMENTS: ${ALLOW_LIVE_PAYMENTS:-false}
+      SELLER_LEGAL_NAME: ${SELLER_LEGAL_NAME}
+      SELLER_STATE_CODE: ${SELLER_STATE_CODE}
+      SELLER_ADDRESS: ${SELLER_ADDRESS}
+      SELLER_GSTIN: ${SELLER_GSTIN:-}
+    expose: ["8082"]   # internal only, default network
+    deploy: { resources: { limits: { memory: 384m } } }
 
   # Code, Dockerfile and env contract: services/llm-hub (PR #11). Secrets (DATABASE_URL, AGENT_SECRET, KEY_STORE_KEY,
   # provider keys) live only in /opt/ai-academy/<env>/llm-hub.env on the server (mode 600), never in GitHub.

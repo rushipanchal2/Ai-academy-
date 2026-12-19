@@ -91,6 +91,7 @@ jobs:
             echo "notifications_image=ghcr.io/$owner/ai-academy-notifications:$IMAGE_TAG"
             echo "llm_hub_image=$(has llm && echo "ghcr.io/$owner/ai-academy-llm-hub:$IMAGE_TAG")"
             echo "agents_image=$(has agents && echo "ghcr.io/$owner/ai-academy-agents:$IMAGE_TAG")"
+            echo "billing_image=$(has web && echo "ghcr.io/$owner/ai-academy-billing:$IMAGE_TAG")"
           } >> "$GITHUB_OUTPUT"
           echo "profiles: ${joined:-<none>}"
 
@@ -142,6 +143,12 @@ jobs:
           NOTIFICATIONS_IMAGE: ${{ steps.plan.outputs.notifications_image }}
           LLM_HUB_IMAGE: ${{ steps.plan.outputs.llm_hub_image }}
           AGENTS_IMAGE: ${{ steps.plan.outputs.agents_image }}
+          BILLING_IMAGE: ${{ steps.plan.outputs.billing_image }}
+          BILLING_DB_URL: ${{ secrets.BILLING_DB_URL }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          RAZORPAY_WEBHOOK_SECRET: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
+          SELLER_GSTIN: ${{ secrets.SELLER_GSTIN }}
         run: |
           umask 077
           {
@@ -156,6 +163,16 @@ jobs:
             echo "INTERNAL_HMAC_SECRET=$INTERNAL_HMAC_SECRET"
             echo "NOTIFICATIONS_DB_URL=$NOTIFICATIONS_DB_URL"
             echo "RESEND_API_KEY=$RESEND_API_KEY"
+            echo "BILLING_IMAGE=$BILLING_IMAGE"
+            echo "BILLING_DB_URL=$BILLING_DB_URL"
+            echo "RAZORPAY_KEY_ID=$RAZORPAY_KEY_ID"
+            echo "RAZORPAY_KEY_SECRET=$RAZORPAY_KEY_SECRET"
+            echo "RAZORPAY_WEBHOOK_SECRET=$RAZORPAY_WEBHOOK_SECRET"
+            echo "ALLOW_LIVE_PAYMENTS=${{ vars.ALLOW_LIVE_PAYMENTS || 'false' }}"
+            echo "SELLER_LEGAL_NAME=${{ vars.SELLER_LEGAL_NAME }}"
+            echo "SELLER_STATE_CODE=${{ vars.SELLER_STATE_CODE }}"
+            echo "SELLER_ADDRESS=${{ vars.SELLER_ADDRESS }}"
+            echo "SELLER_GSTIN=$SELLER_GSTIN"
           } > deploy/.env
           # Sites for the host edge Caddy (infra/host/Caddyfile imports /etc/caddy/sites/*.caddy).
           {

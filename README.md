@@ -9,7 +9,8 @@ runbook, ADRs, status). Run locally with `pnpm --filter @academy/docs dev`.
 |---|---|
 | `apps/web` | Next.js 16 UI + BFF (App Router, Cache Components, Tailwind v4) |
 | `services/notifications` | Hono service: outbox worker (Resend email, WhatsApp stub) + signed internal `/v1/send` |
-| `packages/shared` | Zod event/API contracts, RBAC, service-to-service HMAC |
+| `services/billing` | Hono service: Razorpay orders + webhooks, coupons, GST invoices (react-pdf), `billing` schema. See [docs/billing.md](docs/billing.md) |
+| `packages/shared` | Zod event/API contracts, RBAC, service-to-service HMAC, GST pricing |
 | `supabase/migrations` | identity + LMS (`public`) and `notify` schemas, RLS; `supabase/tests` RLS suite; `supabase/seed.sql` sample learning path |
 | `docker-compose.yml` | local container stack (web + notifications); DB/Auth on Supabase |
 | `deploy/`, `.github/workflows/deploy.yml` | test + production deploys (GHCR, Supabase CLI migrations, SSH + Compose + Caddy): see [docs/deploy.md](docs/deploy.md) |
@@ -35,6 +36,11 @@ Sign in with any email; the 6-digit code arrives in Mailpit (http://127.0.0.1:54
 **Sample content** (`supabase/seed.sql`, deterministic UUIDs + upserts, re-runnable without touching progress):
 path *Applied LLM Engineering* → *Intro to LLM Engineering* (free; 4 modules, 13 lessons: video, reading, lab, 5
 auto-graded quizzes) → *Shipping RAG to Production* (₹4,999 + GST; 2 free previews, rest locked until Phase 3 checkout).
+
+## Phase 3 (billing) scope
+Razorpay Checkout (UPI, cards, netbanking, wallets) for paid courses, HMAC-verified webhooks with deduped, idempotent
+fulfilment in one DB transaction, coupons (percent/flat, caps, windows), GST invoices (CGST+SGST vs IGST by place of
+supply, gapless per-FY numbering, PDF), learner Billing page, Admin → Billing. Setup + verification: [docs/billing.md](docs/billing.md).
 
 ## Phase 2 (LMS v1) scope
 - Catalog: learning paths, courses, modules, lessons. Published metadata is public (anon) and read through a bare

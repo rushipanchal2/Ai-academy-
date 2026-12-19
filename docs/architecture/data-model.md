@@ -9,7 +9,7 @@ explains ownership, the conceptual model and the rules every migration follows.
 | `public` (identity) | Supabase Auth + `web` | n/a (users via `authenticated` / `anon`) | PostgREST under RLS | main |
 | `public` (LMS catalog, progress, assignments, live sessions) | `web` for now; moves to `lms.*` when `services/lms` exists | n/a | PostgREST under RLS; writes via RPCs | main |
 | `notify` | `services/notifications` | `notifications_service` | none (no policies for users) | main |
-| `billing` | `services/billing` | `billing_service` | none; reads through `public.billing_*` definer helpers | PR #12 |
+| `billing` | `services/billing` | `billing_service` | none; reads through `public.billing_*` definer helpers | main |
 | `llm_hub` | `services/llm-hub` | `llm_hub_service` | none | PR #11 |
 
 A LOGIN user per environment is granted the service role out of band
@@ -35,7 +35,7 @@ erDiagram
   COURSE ||--o{ ASSIGNMENT : ""
   ASSIGNMENT ||--o{ SUBMISSION : "graded by staff"
   COURSE ||--o{ LIVE_SESSION : "join link only for enrolled"
-  ORDER ||--o{ PAYMENT : "billing (PR 12)"
+  ORDER ||--o{ PAYMENT : "billing"
   ORDER ||--o| INVOICE : "gapless per FY, immutable"
   COUPON ||--o{ COUPON_REDEMPTION : ""
   ORDER ||--o| ENROLLMENT : "fulfilment"

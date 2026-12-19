@@ -10,7 +10,9 @@ on:
 permissions:
   contents: read
 
-concurrency: { group: deploy-main, cancel-in-progress: false }
+# No workflow-level concurrency: a run parked on production approval must not block the next
+# test deploy. Serialisation is per environment (job-level `deploy-<env>` group in _deploy.yml);
+# a newer run waiting for production supersedes an older one still waiting.
 
 jobs:
   # Every services/<name>/Dockerfile becomes ghcr.io/<owner>/ai-academy-<name>:<sha> (multi-arch).

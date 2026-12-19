@@ -7,7 +7,7 @@ import { ActionButton } from "@/components/action-form";
 import { Logo } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Markdown } from "@/components/markdown";
@@ -161,13 +161,13 @@ async function Player({ params }: { params: Params }) {
                 <div>
                   <p className="font-semibold">This lesson is locked</p>
                   <p className="text-sm text-muted-foreground">
-                    {course.price_paise === 0 ? "Enroll for free to unlock every lesson and track your progress." : `Unlock the full course for ${formatINR(course.price_paise)} + GST. Checkout arrives in Phase 3.`}
+                    {course.price_paise === 0 ? "Enroll for free to unlock every lesson and track your progress." : `Unlock the full course for ${formatINR(course.price_paise)} + GST.`}
                   </p>
                 </div>
                 {course.price_paise === 0 ? (
                   <ActionButton action={enrollCourse} fields={{ courseId: course.id, courseSlug: course.slug, lessonSlug: lesson.slug }} pendingText="Enrolling…">Enroll for free</ActionButton>
                 ) : (
-                  <Button disabled>Buy now · coming soon</Button>
+                  <Link href={`/checkout/${course.slug}`} className={buttonVariants()}>Buy now</Link>
                 )}
               </div>
             ) : (

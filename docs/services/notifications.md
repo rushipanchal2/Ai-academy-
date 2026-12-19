@@ -10,7 +10,7 @@ Hono HTTP API + outbox worker in one process. Delivers email (Resend; console pr
 | `GET /ready` | none | `select 1` on the pool |
 | `POST /v1/send` | HMAC (`x-academy-signature`) | Zod `sendRequest` → enqueue; 202 new, 200 duplicate, 401, 413 (> 16 KB), 422 |
 
-Templates (`src/templates.ts`): `welcome`, `role_granted`, `generic` (+ `purchase_receipt` in PR #12).
+Templates (`src/templates.ts`): `welcome`, `role_granted`, `purchase_receipt` (queued by `billing.mark_order_paid`), `generic`.
 
 ## Worker
 Claims up to `WORKER_BATCH` (20) rows with `FOR UPDATE SKIP LOCKED`, sends, marks `sent` or reschedules with

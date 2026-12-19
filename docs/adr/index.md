@@ -16,7 +16,7 @@ new ADR plus a "Superseded by" line in the old one; never rewrite history.
 | pg-boss on Postgres for jobs (not Trigger.dev / Inngest) | agent-ops design doc (proposal) |
 | VitePress for these docs | [Keeping docs current](../contributing/docs.md#why-vitepress) |
 | Tag + generated release notes (not release-please) | [GitHub automation](../github.md) |
-| Billing as a service that can also run embedded in `web` (Vercel test) | `docs/billing.md` in PR #12 |
+| Billing as a service that can also run embedded in `web` (Vercel test) | [billing.md](../billing.md), [services/billing](../services/billing.md) |
 | Card-deck lessons as a typed JSON contract rendered by the app | PR #13 description |
 
 ## Template
