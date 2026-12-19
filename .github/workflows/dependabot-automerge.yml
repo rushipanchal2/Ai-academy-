@@ -1,0 +1,25 @@
+# Auto-merge low-risk Dependabot PRs once the main ruleset's required checks pass:
+# patch/minor of dev deps and GitHub Actions. Production deps and majors always wait for you.
+# Needs "Allow auto-merge" in repo settings. Merging to main deploys to test; production still needs approval.
+name: Dependabot auto-merge
+on: pull_request   # Dependabot PRs get a token scoped by `permissions` below
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - if: >-
+          steps.meta.outputs.update-type != 'version-update:semver-major' &&
+          (steps.meta.outputs.package-ecosystem == 'github_actions' || steps.meta.outputs.dependency-type == 'direct:development')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"

@@ -1,0 +1,27 @@
+name: Bug
+description: Something is broken
+labels: [bug]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Web app, Auth / roles, LMS, Payments, Exams, Certificates, Referrals, Notifications, Deploy / infra]
+    validations: { required: true }
+  - type: dropdown
+    id: env
+    attributes:
+      label: Environment
+      options: [production, test, local]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened vs what you expected
+      description: Steps to reproduce. Redact emails, phone numbers, payment IDs.
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      render: shell

@@ -1,0 +1,59 @@
+# Version updates (weekly, grouped) + security updates (immediate; enable "Dependabot security updates" in settings).
+# cooldown: skip releases younger than N days. Most npm supply-chain compromises are caught and yanked within
+# hours to days, so new versions sit out a few days first. Security updates ignore cooldown.
+version: 2
+updates:
+  - package-ecosystem: npm            # pnpm workspace: root covers apps/*, services/*, packages/*
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "09:00", timezone: Asia/Kolkata }
+    open-pull-requests-limit: 10
+    versioning-strategy: increase
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+    labels: [dependencies]
+    commit-message: { prefix: "chore(deps)", prefix-development: "chore(deps-dev)" }
+    groups:
+      next-react:
+        patterns: ["next", "react", "react-dom", "@types/react*", "eslint-config-next", "@next/*"]
+      supabase:
+        patterns: ["@supabase/*", "supabase"]
+      prod-minor-patch:
+        dependency-type: production
+        update-types: [minor, patch]
+      dev-minor-patch:
+        dependency-type: development
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions # keeps the SHA pins + version comments current
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "09:00", timezone: Asia/Kolkata }
+    cooldown: { default-days: 5 }
+    labels: [dependencies, area:ci]
+    commit-message: { prefix: "chore(actions)" }
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories: [/apps/web, /services/notifications]
+    schedule: { interval: weekly, day: monday, time: "09:00", timezone: Asia/Kolkata }
+    cooldown: { default-days: 5 }
+    labels: [dependencies, area:deploy]
+    commit-message: { prefix: "chore(docker)" }
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]   # Node majors are a deliberate upgrade, not a bot PR
+    groups:
+      base-images:
+        patterns: ["*"]
+
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule: { interval: weekly, day: monday, time: "09:00", timezone: Asia/Kolkata }
+    cooldown: { default-days: 5 }
+    labels: [dependencies, area:deploy]
+    commit-message: { prefix: "chore(deploy)" }

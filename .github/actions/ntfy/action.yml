@@ -1,0 +1,59 @@
+# Push a notification to ntfy (ntfy.sh or self-hosted). No third-party action: plain curl + jq.
+# The topic URL and optional token come from secrets. If NTFY_TOPIC_URL is unset the step is a no-op,
+# so forks and fresh clones never fail on a missing secret.
+name: ntfy
+description: Publish a message to an ntfy topic
+inputs:
+  topic-url: { description: "Full topic URL, e.g. https://ntfy.sh/<long-random-topic> (secret)", required: false, default: "" }
+  token: { description: "ntfy access token tk_... (secret, optional)", required: false, default: "" }
+  title: { description: Title, required: true }
+  message: { description: "Body (markdown)", required: true }
+  priority: { description: "1 (min) .. 5 (urgent)", required: false, default: "3" }
+  tags: { description: "Comma-separated ntfy tags / emoji shortcodes", required: false, default: "" }
+  click: { description: URL opened when tapping the notification, required: false, default: "" }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        NTFY_TOPIC_URL: ${{ inputs.topic-url }}
+        NTFY_TOKEN: ${{ inputs.token }}
+        N_TITLE: ${{ inputs.title }}
+        N_MESSAGE: ${{ inputs.message }}
+        N_PRIORITY: ${{ inputs.priority }}
+        N_TAGS: ${{ inputs.tags }}
+        N_CLICK: ${{ inputs.click }}
+      run: |
+        # Publish to ntfy via the JSON API (POST <server>/ with {"topic": ...}). All values travel as JSON built by jq,
+        # never interpolated into headers or shell, so PR titles / branch names can't inject anything.
+        # Env: NTFY_TOPIC_URL (required, else no-op), NTFY_TOKEN, N_TITLE, N_MESSAGE, N_PRIORITY, N_TAGS, N_CLICK
+        set -euo pipefail
+
+        if [[ -z "${NTFY_TOPIC_URL:-}" ]]; then
+          echo "::notice::NTFY_TOPIC_URL not set; skipping notification"
+          exit 0
+        fi
+
+        server="${NTFY_TOPIC_URL%/*}"
+        topic="${NTFY_TOPIC_URL##*/}"
+
+        body=$(jq -n \
+          --arg topic "$topic" \
+          --arg title "${N_TITLE:-GitHub}" \
+          --arg message "${N_MESSAGE:-}" \
+          --arg priority "${N_PRIORITY:-3}" \
+          --arg tags "${N_TAGS:-}" \
+          --arg click "${N_CLICK:-}" \
+          '{topic: $topic, title: ($title | .[0:250]), message: ($message | .[0:3500]), markdown: true,
+            priority: ($priority | tonumber? // 3),
+            tags: ($tags | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0)))}
+           + (if $click != "" then {click: $click} else {} end)')
+
+        auth=()
+        [[ -n "${NTFY_TOKEN:-}" ]] && auth=(-H "Authorization: Bearer ${NTFY_TOKEN}")
+
+        # Notifications must never fail the job they report on.
+        if ! curl -fsS --retry 3 --retry-delay 2 --max-time 20 "${auth[@]}" \
+             -H "Content-Type: application/json" --data-binary "$body" "$server/" -o /dev/null; then
+          echo "::warning::ntfy publish failed"
+        fi
