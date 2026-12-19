@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Activity, CircleAlert, Server } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -118,6 +119,7 @@ function Health({ state, usage }: { state: HubState; usage: UsageRow[] | null })
 
 export default async function LlmHubPage() {
   await requireRole(["admin"], "/admin/llm-hub");
+  await connection(); // live data: never prerender (hub calls read the clock)
   const cfg = hubConfig();
   const [models, state, usage] = await Promise.all([
     cfg.ready ? settle(hubModels()) : Promise.resolve({ ok: false as const, e: "not configured" }),

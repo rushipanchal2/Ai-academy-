@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useMemo } from "react";
+import { startTransition, useActionState, useMemo, type FormEvent } from "react";
 import { CheckCircle2, CircleAlert, Shuffle, Zap } from "lucide-react";
 import { CardDeck as CardDeckSchema, type CardDeck as Deck } from "@academy/shared/cards";
 import { CardDeck } from "@/components/cards/card-deck";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldError, Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
 import { SubmitButton } from "@/components/submit-button";
+import { Button } from "@/components/ui/button";
 import { idleState, type ActionState } from "@/lib/action-state";
 import type { ChatResult, ContentJob } from "@/lib/llm-hub";
 import { runContentTask, runPlayground, runProbe } from "./actions";
@@ -14,6 +15,15 @@ import { runContentTask, runPlayground, runProbe } from "./actions";
 export type AliasOption = { id: string; description: string; configured: number; kind: string };
 
 const n = new Intl.NumberFormat("en-IN");
+
+/** Submit without React's automatic form reset, so selections survive a run. */
+function keepValues(run: (fd: FormData) => void) {
+  return (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => run(fd));
+  };
+}
 
 function Meta({ items }: { items: Array<[string, React.ReactNode]> }) {
   return (
@@ -29,7 +39,7 @@ function Meta({ items }: { items: Array<[string, React.ReactNode]> }) {
 }
 
 export function Playground({ aliases }: { aliases: AliasOption[] }) {
-  const [state, formAction] = useActionState(runPlayground, idleState as ActionState<ChatResult>);
+  const [state, formAction, pending] = useActionState(runPlayground, idleState as ActionState<ChatResult>);
   const err = state.status === "error" ? state.fieldErrors : undefined;
   const r = state.status === "ok" ? state.data : undefined;
   return (
@@ -39,12 +49,12 @@ export function Playground({ aliases }: { aliases: AliasOption[] }) {
         <CardDescription>Send one prompt through an alias. The hub picks the provider; you see which one served it.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <form action={formAction} className="grid gap-3 sm:grid-cols-6">
+        <form onSubmit={keepValues(formAction)} className="grid gap-3 sm:grid-cols-6">
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <Label htmlFor="pg-alias">Alias</Label>
             <NativeSelect id="pg-alias" name="alias" defaultValue={aliases.find((a) => a.id === "tier-free")?.id ?? aliases[0]?.id}>
               {aliases.filter((a) => a.kind === "chat").map((a) => (
-                <option key={a.id} value={a.id} disabled={a.configured === 0}>{a.id}{a.configured === 0 ? " (no provider configured)" : ` · ${a.configured} routes`}</option>
+                <option key={a.id} value={a.id} disabled={a.configured === 0}>{a.id}{a.configured === 0 ? " (no provider configured)" : ` · ${a.configured} route${a.configured === 1 ? "" : "s"}`}</option>
               ))}
             </NativeSelect>
           </div>
@@ -70,7 +80,7 @@ export function Playground({ aliases }: { aliases: AliasOption[] }) {
             <FieldError errors={err?.prompt} />
           </div>
           <div className="sm:col-span-6">
-            <SubmitButton pendingText="Routing…">Send</SubmitButton>
+            <Button type="submit" disabled={pending}>{pending ? "Routing…" : "Send"}</Button>
           </div>
         </form>
         {state.status === "error" && !err && <p className="flex items-center gap-2 text-sm text-destructive"><CircleAlert className="size-4" aria-hidden />{state.message}</p>}
@@ -141,9 +151,10 @@ function QuizPreview({ output }: { output: unknown }) {
 }
 
 export function ContentRunner({ aliases }: { aliases: AliasOption[] }) {
-  const [state, formAction] = useActionState(runContentTask, idleState as ActionState<{ job: ContentJob; ms: number }>);
+  const [state, formAction, pending] = useActionState(runContentTask, idleState as ActionState<{ job: ContentJob; ms: number }>);
   const err = state.status === "error" ? state.fieldErrors : undefined;
   const r = state.status === "ok" ? state.data : undefined;
+  const defaultAlias = ["tier-content", "tier-free"].find((id) => aliases.some((a) => a.id === id && a.configured > 0)) ?? "tier-content";
   return (
     <Card>
       <CardHeader>
@@ -151,7 +162,7 @@ export function ContentRunner({ aliases }: { aliases: AliasOption[] }) {
         <CardDescription>Draft a lesson card deck or quiz with free models. Output must pass the same contract the course player uses; failed drafts get up to two repair rounds. Takes 10-90 s.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <form action={formAction} className="grid gap-3 sm:grid-cols-6">
+        <form onSubmit={keepValues(formAction)} className="grid gap-3 sm:grid-cols-6">
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <Label htmlFor="ct-kind">Task</Label>
             <NativeSelect id="ct-kind" name="kind" defaultValue="card_deck">
@@ -161,7 +172,7 @@ export function ContentRunner({ aliases }: { aliases: AliasOption[] }) {
           </div>
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <Label htmlFor="ct-alias">Alias</Label>
-            <NativeSelect id="ct-alias" name="alias" defaultValue="tier-content">
+            <NativeSelect id="ct-alias" name="alias" defaultValue={defaultAlias}>
               {aliases.filter((a) => a.kind === "chat").map((a) => <option key={a.id} value={a.id} disabled={a.configured === 0}>{a.id}{a.configured === 0 ? " (none configured)" : ""}</option>)}
             </NativeSelect>
           </div>
@@ -195,7 +206,7 @@ export function ContentRunner({ aliases }: { aliases: AliasOption[] }) {
             <Textarea id="ct-notes" name="sourceNotes" placeholder="Paste an outline or facts the draft must stay faithful to." />
           </div>
           <div className="flex flex-wrap items-center gap-4 sm:col-span-6">
-            <SubmitButton pendingText="Generating… (up to 90 s)">Generate draft</SubmitButton>
+            <Button type="submit" disabled={pending}>{pending ? "Generating… (up to 90 s)" : "Generate draft"}</Button>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="fresh" className="size-4" />Regenerate (ignore stored draft for this input)</label>
           </div>
         </form>
