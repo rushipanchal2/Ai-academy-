@@ -1,7 +1,7 @@
 # Servers (free tier) and monitoring
 
 Where the always-on services run, how a server is built, and how you see its utilization. Decision record:
-[ADR 0003](../adr/0003-free-arm-host-edge-proxy.md).
+[ADR 0004](../adr/0004-free-arm-host-edge-proxy.md).
 
 ## What runs where
 | Piece | Where | Why |

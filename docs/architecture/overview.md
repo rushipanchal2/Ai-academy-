@@ -93,7 +93,7 @@ flowchart LR
   main -.->|Vercel Git integration, web only| vercel[Vercel Hobby test]
 ```
 - **Today:** test web runs on Vercel Hobby (`billing` embedded in-process) against Supabase test. Services, Ollama and
-  monitoring go on an Oracle Always Free Arm VM built by `infra/` ([Servers](../operations/servers.md), ADR 0003);
+  monitoring go on an Oracle Always Free Arm VM built by `infra/` ([Servers](../operations/servers.md), ADR 0004);
   server steps stay gated by `DEPLOY_SERVER=true` until that VM exists.
 - **Production target:** Rishi's own servers (MilesWeb Node hosting / VPS), same bootstrap and pipeline. Vercel Hobby forbids commercial use, so no real payments are taken there. See [Environments](../operations/environments.md).
 

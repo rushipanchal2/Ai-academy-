@@ -47,4 +47,4 @@ no migrations applied yet.
 | 2026-12-19 | Test Supabase moved to `eavcyvnrwrgkcunjqaxx` (#10) |
 | 2026-12-19 | Phase 3 (Razorpay) approved; LLM hub replaces the Bifrost plan (ADR 0002, PR #11) |
 | 2026-12-19 | Docs as code: VitePress site from `docs/`, CI drift check |
-| 2026-12-19 | Services + Ollama + monitoring on Oracle free Arm VM; host-level edge Caddy; Beszel + Uptime Kuma ([ADR 0003](adr/0003-free-arm-host-edge-proxy.md), PR pending) |
+| 2026-12-19 | Services + Ollama + monitoring on Oracle free Arm VM; host-level edge Caddy; Beszel + Uptime Kuma ([ADR 0004](adr/0004-free-arm-host-edge-proxy.md), PR pending) |

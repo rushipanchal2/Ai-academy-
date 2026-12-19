@@ -1,4 +1,4 @@
-# ADR 0003: Free Oracle Arm VM as the service host, one edge proxy per host, Beszel + Uptime Kuma for monitoring
+# ADR 0004: Free Oracle Arm VM as the service host, one edge proxy per host, Beszel + Uptime Kuma for monitoring
 - Status: proposed (PR pending), 2026-12-19
 - Context: services (`notifications`, `llm-hub`, the coming `agents` worker) and a small local model must run 24/7
   at ₹0 until production moves to Rishi's own servers. Vercel can't host long-running workers. One operator, phone alerts.
