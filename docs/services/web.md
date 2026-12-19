@@ -48,7 +48,7 @@ publishing calls `updateTag("catalog")`. Anything user-specific is uncached and 
 | `EXAMS_URL` (self-hosted) or `EXAMS_DATABASE_URL` + `LLM_HUB_URL` + `LLM_HUB_API_KEY` (embedded grader); none = staff grade by hand | runtime | see [exams](exams.md) |
 | `CERTIFICATES_URL` (self-hosted) or, when unset, embedded with optional `CERT_SIGNING_KEY`, `ISSUER_NAME` | runtime | see [certificates](certificates.md) |
 | `BILLING_URL` (self-hosted) or, when unset, the billing service env (`BILLING_DATABASE_URL`, `RAZORPAY_*`, `SELLER_*`, `APP_ENV`) for the embedded app | runtime | see [billing](billing.md) |
-| `LLM_HUB_URL`, `LLM_HUB_API_KEY`, `LLM_HUB_AGENT_SECRET` | runtime, server only | `/admin/llm-hub` (playground, health, content runner); page shows setup steps when unset |
+| `LLM_HUB_URL`, `LLM_HUB_API_KEY`, `LLM_HUB_AGENT_SECRET` | runtime, server only | `/admin/llm-hub` (playground, health, content runner, provider accounts); page shows setup steps when unset. Provider keys typed there pass through the server action to the hub once and are never stored or read back by web |
 
 ## Tests
 `pnpm --filter @academy/web test` (Vitest: validation, LMS helpers). E2E is manual via the verification checklists in

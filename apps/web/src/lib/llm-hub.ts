@@ -32,7 +32,7 @@ export class HubError extends Error {
   }
 }
 
-async function call(path: string, init: { method?: "GET" | "POST"; body?: unknown; auth: "key" | "agent"; timeoutMs?: number }) {
+async function call(path: string, init: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; auth: "key" | "agent"; timeoutMs?: number; actor?: string }) {
   const e = env();
   const secret = init.auth === "key" ? e.LLM_HUB_API_KEY : e.LLM_HUB_AGENT_SECRET;
   if (!e.LLM_HUB_URL || !secret) throw new HubError(init.auth === "key" ? "LLM_HUB_URL / LLM_HUB_API_KEY not set" : "LLM_HUB_AGENT_SECRET not set", 0);
@@ -41,7 +41,7 @@ async function call(path: string, init: { method?: "GET" | "POST"; body?: unknow
   try {
     res = await fetch(`${e.LLM_HUB_URL.replace(/\/+$/, "")}${path}`, {
       method: init.method ?? "GET",
-      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json", ...(init.actor ? { "x-actor-id": init.actor } : {}) },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: AbortSignal.timeout(init.timeoutMs ?? 15_000),
       cache: "no-store",
@@ -57,8 +57,8 @@ async function call(path: string, init: { method?: "GET" | "POST"; body?: unknow
 }
 
 const errMsg = (json: unknown, status: number) => {
-  const j = json as { error?: { message?: string } | string; issues?: string[] } | null;
-  if (j?.issues?.length) return j.issues.join("; ");
+  const j = json as { error?: { message?: string } | string; issues?: Array<string | { path?: string; message?: string }> } | null;
+  if (j?.issues?.length) return j.issues.map((i) => (typeof i === "string" ? i : `${i.path ? `${i.path}: ` : ""}${i.message ?? ""}`)).join("; ");
   if (typeof j?.error === "string") return j.error;
   return j?.error?.message ?? `HTTP ${status}`;
 };
@@ -107,13 +107,17 @@ export async function hubModels(): Promise<HubModel[]> {
 }
 
 export type HubTarget = {
-  id: string; provider: string; model: string; kind: string; configured: boolean; billing: string; trainsOnData: boolean; terms: string;
+  id: string; provider: string; model: string; kind: string; configured: boolean; account?: string; accountMode?: string; billing: string; trainsOnData: boolean; terms: string;
   limits: { rpm?: number; rpd?: number; tpm?: number; tpd?: number } | null; grant: { tokens?: number; requests?: number } | null;
   breaker: { state: "closed" | "open" | "half_open"; failures: number; cooldownUntil: number | null; ewmaMs: number | null; lastSuccessAt: number | null };
   quota: { day: string; dayRequests: number; dayTokens: number; rpmUsed: number; lifeTokens: number; lifeRequests: number } | null;
 };
 export type HubAlias = { name: string; kind: string; dataClass: string; strategy: string; description: string; chain: string[]; configured: number };
-export type HubState = { providers: Array<{ provider: string; vars: string[]; billing: string; configured: boolean }>; aliases: HubAlias[]; targets: HubTarget[] };
+export type HubProvider = {
+  provider: string; vars: string[]; apiKeyEnv?: string; requiresEnv?: string[]; billing: string; trainsOnData?: boolean; terms?: string;
+  signup?: string; configured: boolean; accounts?: Array<{ label: string; mode: string; source: string }>;
+};
+export type HubState = { providers: HubProvider[]; aliases: HubAlias[]; targets: HubTarget[]; keyStore?: boolean };
 
 export async function hubState(): Promise<HubState> {
   const { res, json } = await call("/internal/state", { auth: "agent" });
@@ -140,4 +144,41 @@ export async function hubProbe(): Promise<number> {
   const { res, json } = await call("/internal/agent/probe", { method: "POST", auth: "agent", timeoutMs: 120_000 });
   if (!res.ok) throw new HubError(errMsg(json, res.status), res.status);
   return (json as { results: unknown[] }).results.length;
+}
+
+// ------------------------------------------------------------ provider accounts (key store)
+// Keys are write-only: they pass through this server once, to the hub, and are never read back or logged.
+export type HubAccount = {
+  id: string; provider: string; label: string; mode: "primary" | "standby"; status: "active" | "disabled" | "invalid";
+  keyHint: string; varNames: string[]; createdAt: string; updatedAt: string; lastVerifiedAt: string | null; lastError: string | null; decryptable: boolean;
+};
+export type VerifyResult = { ok: boolean; status: number; detail: string; model?: string };
+
+export async function hubAccounts(): Promise<{ enabled: boolean; accounts: HubAccount[] }> {
+  const { res, json } = await call("/internal/accounts", { auth: "agent" });
+  if (!res.ok) throw new HubError(errMsg(json, res.status), res.status);
+  return json as { enabled: boolean; accounts: HubAccount[] };
+}
+
+export async function hubAddAccount(body: { provider: string; label: string; key?: string; vars: Record<string, string>; mode: "primary" | "standby"; skipVerify: boolean }, actor: string) {
+  const { res, json } = await call("/internal/accounts", { method: "POST", body, auth: "agent", actor, timeoutMs: 30_000 });
+  if (!res.ok) throw new HubError(errMsg(json, res.status), res.status);
+  return json as { account: HubAccount; verify: VerifyResult | null };
+}
+
+export async function hubUpdateAccount(id: string, body: { mode?: "primary" | "standby"; status?: "active" | "disabled"; key?: string }, actor: string) {
+  const { res, json } = await call(`/internal/accounts/${encodeURIComponent(id)}`, { method: "PATCH", body, auth: "agent", actor });
+  if (!res.ok) throw new HubError(errMsg(json, res.status), res.status);
+  return (json as { account: HubAccount }).account;
+}
+
+export async function hubRemoveAccount(id: string, actor: string) {
+  const { res, json } = await call(`/internal/accounts/${encodeURIComponent(id)}`, { method: "DELETE", auth: "agent", actor });
+  if (!res.ok) throw new HubError(errMsg(json, res.status), res.status);
+}
+
+export async function hubVerifyAccount(id: string) {
+  const { res, json } = await call(`/internal/accounts/${encodeURIComponent(id)}/verify`, { method: "POST", auth: "agent", timeoutMs: 30_000 });
+  if (!res.ok) throw new HubError(errMsg(json, res.status), res.status);
+  return json as VerifyResult;
 }

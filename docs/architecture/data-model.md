@@ -12,7 +12,7 @@ explains ownership, the conceptual model and the rules every migration follows.
 | `billing` | `services/billing` | `billing_service` | none; reads through `public.billing_*` definer helpers | main |
 | `exams` | `services/exams` | `exams_service` (no table grants; claim/record functions only) | none; learners/staff via `public.exam_*` / `public.staff_exam_*` definer RPCs | main |
 | `achievements` | SQL RPCs (rendering/signing in `services/certificates`, which has no DB role) | none | none; `public.certificate_*`, `public.leaderboard`, `public.my_progress`, `public.staff_*` definer RPCs; `certificate_verify` is `anon` | main |
-| `llm_hub` | `services/llm-hub` | `llm_hub_service` | none (keys minted by CLI as owner) | main |
+| `llm_hub` | `services/llm-hub` | `llm_hub_service` | none (keys minted by CLI as owner; provider keys stored as hub-sealed ciphertext) | main |
 | `public` (agents: `agent_*`, `news_items`, `content_plans`, `review_items`, `ai_shorts`, `marketing_*`) + `pgboss` | `services/agents` | `agents_service` (insert drafts, never decide) | admins read/configure under RLS; decisions via `review_decide()` / `marketing_mark_posted()`; `ai_shorts` anon read | main |
 
 A LOGIN user per environment is granted the service role out of band

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
+import { AccountError, type AccountService } from "./accounts.js";
 import { heal, probe } from "./agents.js";
 import { bearer, KeyResolver, secretMatches, sha256 } from "./auth.js";
 import { runTask, TaskRequest } from "./content.js";
@@ -15,6 +16,8 @@ export type AppDeps = {
   agentSecret: string;
   cacheTtlSec: number;
   retentionDays: number;
+  /** Key store for provider accounts. Absent = env keys only. */
+  accounts?: AccountService;
 };
 
 const MAX_BODY = 1_000_000;
@@ -266,10 +269,16 @@ export function createApp(deps: AppDeps) {
   app.get("/internal/state", (c) => {
     const cat = deps.router.catalog;
     const quotas = deps.router.quotas.snapshot() as Record<string, { day: string; dayRequests: number; dayTokens: number; rpmUsed: number; lifeTokens: number; lifeRequests: number } | undefined>;
-    const targets = [...cat.targets.values()].map((t) => {
+    // One row per model x usable account; models with no usable account still show (as unconfigured).
+    const all = [...cat.targets.values()].flatMap((base) => {
+      const ex = cat.expand(base);
+      return ex.length ? ex : [base];
+    });
+    const targets = all.map((t) => {
       const b = deps.router.breakers.get(t.id);
       return {
-        id: t.id, provider: t.providerId, model: t.model, kind: t.kind, configured: cat.providerAvailable(t.providerRef),
+        id: t.id, provider: t.providerId, model: t.model, kind: t.kind, configured: cat.accountUsable(t.providerRef, t.account),
+        account: t.account.label, accountMode: t.account.mode,
         billing: t.providerRef.billing, trainsOnData: t.providerRef.trainsOnData, terms: t.providerRef.terms,
         limits: t.limits ?? null, grant: t.grant ?? null,
         breaker: { state: b.state, failures: b.failures, cooldownUntil: b.cooldownUntil || null, ewmaMs: b.ewmaMs, lastSuccessAt: b.lastSuccessAt },
@@ -280,7 +289,43 @@ export function createApp(deps: AppDeps) {
       name: a.name, kind: a.kind, dataClass: a.dataClass, strategy: a.strategy, description: a.description ?? "", chain: a.chain,
       configured: cat.chain(a.name).length,
     }));
-    return c.json({ providers: cat.envVars(), aliases, targets });
+    return c.json({ providers: cat.envVars(), aliases, targets, keyStore: !!deps.accounts?.enabled });
+  });
+
+  // Provider accounts (key store). Keys are write-only: responses carry a 4-character hint at most.
+  const accounts = () => {
+    if (!deps.accounts) throw new AccountError(503, "key store disabled: set KEY_STORE_KEY on the hub");
+    return deps.accounts;
+  };
+  const actor = (c: Context) => {
+    const a = c.req.header("x-actor-id");
+    return a && /^[0-9a-f-]{36}$/i.test(a) ? a : null;
+  };
+  const accountError = (c: Context, e: unknown) => {
+    if (e instanceof AccountError) return c.json({ error: e.message }, e.status);
+    if (e instanceof z.ZodError) return c.json({ error: "invalid_request", issues: e.issues.map((i) => ({ path: i.path.join("."), message: i.message })) }, 400);
+    throw e;
+  };
+  const jsonBody = async (c: Context) => {
+    const text = await c.req.text();
+    if (text.length > 20_000) throw new AccountError(400, "body too large");
+    try { return JSON.parse(text) as unknown; } catch { throw new AccountError(400, "invalid json"); }
+  };
+  app.get("/internal/accounts", async (c) => {
+    if (!deps.accounts) return c.json({ enabled: false, accounts: [] });
+    return c.json({ enabled: true, accounts: await deps.accounts.list() });
+  });
+  app.post("/internal/accounts", async (c) => {
+    try { return c.json(await accounts().create(await jsonBody(c), actor(c)), 201); } catch (e) { return accountError(c, e); }
+  });
+  app.patch("/internal/accounts/:id", async (c) => {
+    try { return c.json({ account: await accounts().update(c.req.param("id"), await jsonBody(c), actor(c)) }); } catch (e) { return accountError(c, e); }
+  });
+  app.delete("/internal/accounts/:id", async (c) => {
+    try { await accounts().remove(c.req.param("id"), actor(c)); return c.body(null, 204); } catch (e) { return accountError(c, e); }
+  });
+  app.post("/internal/accounts/:id/verify", async (c) => {
+    try { return c.json(await accounts().verify(c.req.param("id"))); } catch (e) { return accountError(c, e); }
   });
 
   app.notFound((c) => c.json({ error: "not_found" }, 404));

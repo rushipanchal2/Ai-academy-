@@ -1,9 +1,11 @@
 import { serve } from "@hono/node-server";
 import pg from "pg";
+import { AccountService } from "./accounts.js";
 import { heal, probe } from "./agents.js";
 import { createApp } from "./app.js";
 import { loadCatalog } from "./catalog.js";
 import { loadConfig } from "./config.js";
+import { KeyStore } from "./keystore.js";
 import { Router } from "./router.js";
 import { PgHubStore } from "./store.js";
 
@@ -12,13 +14,23 @@ const catalog = loadCatalog();
 const pool = new pg.Pool({ connectionString: cfg.DATABASE_URL, max: 5 });
 const store = new PgHubStore(pool);
 const router = new Router(catalog, store);
+const keyStores = cfg.KEY_STORE_KEY
+  ? [cfg.KEY_STORE_KEY, ...(cfg.KEY_STORE_PREVIOUS_KEYS ?? "").split(",").map((k) => k.trim()).filter(Boolean)].map((k) => new KeyStore(k))
+  : [];
+const accounts = new AccountService(catalog, store, keyStores);
+const loadAccounts = () => accounts.reload().then((r) => {
+  if (r.undecryptable.length) console.error(JSON.stringify({ level: "warn", msg: "accounts not decryptable with current key store keys", count: r.undecryptable.length }));
+});
 
+await loadAccounts().catch((e) => console.error(JSON.stringify({ level: "warn", msg: "account load failed", err: String(e) })));
 await router.hydrate().catch((e) => console.error(JSON.stringify({ level: "warn", msg: "initial hydrate failed", err: String(e) })));
 const refresh: NodeJS.Timeout = setInterval(() => {
-  router.hydrate().catch((e) => console.error(JSON.stringify({ level: "warn", msg: "hydrate failed", err: String(e) })));
+  loadAccounts()
+    .then(() => router.hydrate())
+    .catch((e) => console.error(JSON.stringify({ level: "warn", msg: "hydrate failed", err: String(e) })));
 }, cfg.STATE_REFRESH_MS);
 
-const app = createApp({ router, store, agentSecret: cfg.AGENT_SECRET, cacheTtlSec: cfg.CACHE_TTL_SECONDS, retentionDays: cfg.TELEMETRY_RETENTION_DAYS });
+const app = createApp({ router, store, agentSecret: cfg.AGENT_SECRET, cacheTtlSec: cfg.CACHE_TTL_SECONDS, retentionDays: cfg.TELEMETRY_RETENTION_DAYS, accounts: keyStores.length ? accounts : undefined });
 const server = serve({ fetch: app.fetch, port: cfg.PORT, hostname: cfg.HOST });
 // Nothing env-derived is logged (cfg also holds DATABASE_URL / AGENT_SECRET). Provider state: GET /internal/state or `pnpm providers`.
 server.once("listening", () => console.log(JSON.stringify({ level: "info", msg: "llm-hub listening" })));

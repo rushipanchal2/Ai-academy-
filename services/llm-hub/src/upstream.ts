@@ -51,7 +51,7 @@ const usageOf = (u: unknown): Usage => {
 
 function headersFor(catalog: Catalog, t: Target): Record<string, string> {
   const p = t.providerRef;
-  const key = catalog.apiKey(p);
+  const key = catalog.apiKey(t);
   const h: Record<string, string> = { "content-type": "application/json", ...(p.headers ?? {}) };
   if (p.kind === "anthropic") {
     if (key) h["x-api-key"] = key;
@@ -70,7 +70,7 @@ export async function callChat(catalog: Catalog, t: Target, req: ChatRequest, si
     body.stream = true;
     body.stream_options = { include_usage: true };
   }
-  const res = await fetchImpl(`${catalog.baseUrl(t.providerRef)}/chat/completions`, {
+  const res = await fetchImpl(`${catalog.baseUrl(t)}/chat/completions`, {
     method: "POST", headers: headersFor(catalog, t), body: JSON.stringify(body), signal,
   });
   if (!res.ok) return failure(res);
@@ -105,7 +105,7 @@ async function callAnthropic(catalog: Catalog, t: Target, req: ChatRequest, sign
     ...(req.temperature !== undefined ? { temperature: Math.min(req.temperature, 1) } : {}),
     ...(req.stop ? { stop_sequences: Array.isArray(req.stop) ? req.stop : [req.stop] } : {}),
   };
-  const res = await fetchImpl(`${catalog.baseUrl(t.providerRef)}/messages`, {
+  const res = await fetchImpl(`${catalog.baseUrl(t)}/messages`, {
     method: "POST", headers: headersFor(catalog, t), body: JSON.stringify(body), signal,
   });
   if (!res.ok) return failure(res);
@@ -124,7 +124,7 @@ async function callAnthropic(catalog: Catalog, t: Target, req: ChatRequest, sign
 }
 
 export async function callEmbed(catalog: Catalog, t: Target, input: unknown, signal: AbortSignal, fetchImpl: Fetch = fetch): Promise<UpstreamResult> {
-  const res = await fetchImpl(`${catalog.baseUrl(t.providerRef)}/embeddings`, {
+  const res = await fetchImpl(`${catalog.baseUrl(t)}/embeddings`, {
     method: "POST", headers: headersFor(catalog, t), body: JSON.stringify({ model: t.model, input }), signal,
   });
   if (!res.ok) return failure(res);

@@ -25,6 +25,14 @@ A small TypeScript service in the monorepo (Hono, about 1,500 lines) implements 
 4. Order the rest: closed before half-open. Then the `headroom` strategy sorts by remaining-quota quartile (spreading load over all free quotas), with chain priority as tiebreak; the `priority` strategy uses chain order.
 5. Try each in turn. A 429 opens the circuit for Retry-After seconds, and a long one marks the day exhausted. Three consecutive 5xx/timeouts open the circuit for 120 s. Each outcome goes to `record_route_outcome`.
 
+## Addendum 2026-12-20: provider accounts
+Keys can also live in an encrypted key store (`llm_hub.provider_credentials`, AES-256-GCM under `KEY_STORE_KEY`)
+managed from `/admin/llm-hub`, so adding a provider account no longer needs a redeploy. Alternatives rejected:
+Supabase Vault (ties the hub to Supabase, and the service role could read plaintext through it), a separate secrets
+manager (another service on a free VM). Multi-account policy: one primary per provider, extras standby for failover
+only, never quota pooling, because OpenRouter's terms forbid multiple accounts to bypass limits and Google/Groq forbid
+getting around limits.
+
 ## Consequences
 - We own about 1,500 lines of gateway code, with 41 unit tests and 17 SQL assertions. New OpenAI-compatible providers are config-only.
 - Not built yet: admin UI (`/internal/usage` and `/internal/state` serve JSON for now), semantic cache, an async queue for content jobs (synchronous now; pg-boss later), and Ollama on the Oracle VM.

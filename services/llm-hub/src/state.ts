@@ -8,7 +8,7 @@ import { quotaDay, type Grant, type Limits, type Target } from "./catalog.js";
  */
 
 export type CircuitState = "closed" | "open" | "half_open";
-export type Breaker = { state: CircuitState; failures: number; cooldownUntil: number; ewmaMs: number | null; lastSuccessAt: number | null };
+export type Breaker = { state: CircuitState; failures: number; cooldownUntil: number; ewmaMs: number | null; lastSuccessAt: number | null; rateLimited?: boolean };
 
 export const BREAKER_THRESHOLD = 3;
 export const BREAKER_COOLDOWN_SEC = 120;
@@ -32,7 +32,7 @@ export class Breakers {
 
   success(id: string, latencyMs: number, now = Date.now()) {
     const b = this.get(id);
-    Object.assign(b, { state: "closed", failures: 0, cooldownUntil: 0, lastSuccessAt: now });
+    Object.assign(b, { state: "closed", failures: 0, cooldownUntil: 0, lastSuccessAt: now, rateLimited: false });
     b.ewmaMs = b.ewmaMs === null ? latencyMs : Math.round(0.3 * latencyMs + 0.7 * b.ewmaMs);
   }
 
@@ -43,7 +43,7 @@ export class Breakers {
     let cooldown: number | undefined;
     if (status === 429) cooldown = Math.min(Math.max(retryAfterSec ?? RATE_LIMIT_COOLDOWN_SEC, 1), 86_400);
     else if (b.failures >= BREAKER_THRESHOLD || b.state === "half_open") cooldown = BREAKER_COOLDOWN_SEC;
-    if (cooldown !== undefined) Object.assign(b, { state: "open", cooldownUntil: now + cooldown * 1000 });
+    if (cooldown !== undefined) Object.assign(b, { state: "open", cooldownUntil: now + cooldown * 1000, rateLimited: status === 429 });
     return cooldown;
   }
 
@@ -98,17 +98,18 @@ export class Quotas {
     return room < 0 ? -1 : room;
   }
 
-  /** Headroom across the model's own limits and the provider-wide pool (e.g. OpenRouter's 50 RPD across :free). */
+  /** Headroom across the model's own limits and the account's provider-wide pool (e.g. OpenRouter's 50 RPD across :free).
+   * Each account (env key or key-store account) has its own counters: limits are per account upstream. */
   headroom(t: Target, est: number, now = Date.now()): number {
     const p = t.providerRef;
     const a = this.room(this.counter(`model:${t.id}`, p.resetTz, now), t.limits, t.grant, est);
-    const b = this.room(this.counter(`provider:${p.id}`, p.resetTz, now), p.limits, p.grant, est);
+    const b = this.room(this.counter(t.poolKey, p.resetTz, now), p.limits, p.grant, est);
     return a < 0 || b < 0 ? -1 : Math.min(a, b);
   }
 
   /** Count a dispatched request against minute/day windows (upstream counts attempts, including 429s, against RPM). */
   reserve(t: Target, est: number, now = Date.now()) {
-    for (const key of [`model:${t.id}`, `provider:${t.providerRef.id}`]) {
+    for (const key of [`model:${t.id}`, t.poolKey]) {
       const c = this.counter(key, t.providerRef.resetTz, now);
       c.minute.push({ t: now, tokens: est });
       c.dayRequests++;
@@ -118,7 +119,7 @@ export class Quotas {
 
   /** Replace the estimate with real usage once known. */
   settle(t: Target, est: number, actual: number, now = Date.now()) {
-    for (const key of [`model:${t.id}`, `provider:${t.providerRef.id}`]) {
+    for (const key of [`model:${t.id}`, t.poolKey]) {
       const c = this.counter(key, t.providerRef.resetTz, now);
       const last = [...c.minute].reverse().find((e) => e.tokens === est);
       if (last) last.tokens = actual;

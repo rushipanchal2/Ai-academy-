@@ -56,7 +56,8 @@ export class Router {
     this.breakers.hydrate(await this.store.loadRouteState());
     const rows = await this.store.loadQuota();
     const tzOf = (key: string) => {
-      const [kind, id] = key.split(":", 2) as [string, string];
+      const [kind, rest] = key.split(":", 2) as [string, string];
+      const id = rest.split("@", 1)[0]!;
       const p = kind === "provider" ? this.catalog.providers.get(id) : this.catalog.targets.get(id)?.providerRef;
       return p?.resetTz ?? "UTC";
     };
@@ -74,20 +75,34 @@ export class Router {
     if (!alias) return { alias, order: [] as Target[], skipped: [] as Array<{ target: string; reason: string }> };
     const now = this.now();
     const skipped: Array<{ target: string; reason: string }> = [];
-    const scored: Array<{ t: Target; room: number; half: boolean }> = [];
-    for (const t of this.catalog.chain(aliasName)) {
+    const scored: Array<{ t: Target; room: number; half: boolean; standby: boolean }> = [];
+    // Models whose primary accounts are out of quota or rate limited: their standby accounts must not take over
+    // (standby is failover for broken keys/outages, not a way to stack free quotas across accounts).
+    const quotaBlocked = new Set<string>();
+    const all = this.catalog.chain(aliasName);
+    for (const t of all) {
+      if (t.account.mode === "standby") continue;
+      const b = this.breakers.get(t.id);
+      const limited = b.state === "open" && b.cooldownUntil > now && b.rateLimited;
+      if (limited || this.quotas.headroom(t, est, now) < 0) quotaBlocked.add(t.modelId);
+    }
+    for (const t of all) {
       const p = t.providerRef;
       if (ctx.sensitive && p.trainsOnData) { skipped.push({ target: t.id, reason: "trains_on_data" }); continue; }
       if (!ctx.allowEvalTerms && p.terms === "evaluation") { skipped.push({ target: t.id, reason: "evaluation_terms" }); continue; }
       if (!ctx.allowPaid && p.billing === "paid") { skipped.push({ target: t.id, reason: "budget" }); continue; }
+      const standby = t.account.mode === "standby";
+      if (standby && quotaBlocked.has(t.modelId)) { skipped.push({ target: t.id, reason: "standby_not_for_quota" }); continue; }
       if (!this.breakers.available(t.id, now)) { skipped.push({ target: t.id, reason: "circuit_open" }); continue; }
       const room = this.quotas.headroom(t, est, now);
       if (room < 0) { skipped.push({ target: t.id, reason: "quota" }); continue; }
-      scored.push({ t, room, half: this.breakers.get(t.id).state === "half_open" });
+      scored.push({ t, room, half: this.breakers.get(t.id).state === "half_open", standby });
     }
     // Headroom quartiles (capped so unlimited targets, e.g. local, don't outrank fresh free quotas); priority decides inside one.
     const bucket = (r: number) => Math.min(3, Math.floor(r * 4));
+    // Standby accounts go last: they only serve when every primary route has failed.
     scored.sort((a, b) =>
+      Number(a.standby) - Number(b.standby) ||
       Number(a.half) - Number(b.half) ||
       (alias.strategy === "headroom" ? bucket(b.room) - bucket(a.room) : 0) ||
       a.t.priority - b.t.priority);
@@ -97,7 +112,7 @@ export class Router {
   private record(t: Target, ok: boolean, status: number, ms: number, tokens: number, cooldownSec?: number, error?: string) {
     const day = quotaDay(t.providerRef.resetTz, new Date(this.now()));
     const hasProviderPool = !!(t.providerRef.limits || t.providerRef.grant);
-    this.store.recordOutcome({ targetId: t.id, providerKey: hasProviderPool ? `provider:${t.providerRef.id}` : undefined, ok, status, latencyMs: ms, tokens, day, cooldownSec, error })
+    this.store.recordOutcome({ targetId: t.id, providerKey: hasProviderPool ? t.poolKey : undefined, ok, status, latencyMs: ms, tokens, day, cooldownSec, error })
       .catch((e) => console.error(JSON.stringify({ level: "error", msg: "record_outcome", err: String(e) })));
   }
 
@@ -119,8 +134,8 @@ export class Router {
 
   /** Probe path: one specific model, no alias policy (operator-only, via /internal). */
   async chatTarget(targetId: string, req: ChatRequest): Promise<RouteResult> {
-    const t = this.catalog.targets.get(targetId);
-    if (!t || !this.catalog.providerAvailable(t.providerRef)) return { ok: false, status: 404, error: `unknown or unconfigured target ${targetId}`, attempts: [] };
+    const t = this.catalog.target(targetId);
+    if (!t) return { ok: false, status: 404, error: `unknown or unconfigured target ${targetId}`, attempts: [] };
     return this.execute([t], 30_000, estimateTokens(requestChars(req), maxOut(req)), (x, s) => callChat(this.catalog, x, req, s, this.fetchImpl), false, {
       sensitive: false, allowEvalTerms: true, allowPaid: true }, 0);
   }
