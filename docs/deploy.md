@@ -69,4 +69,21 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `NOTIFICATIONS_DB_URL` | see above |
 | `RESEND_API_KEY` | optional; empty = emails are logged, not sent |
 
+### Set them all at once (gh CLI)
+Templates in [`docs/secrets/`](secrets/) (one file per environment and kind, because `gh ... -f` sets every key in a
+file the same way). Copy to `.secrets/` (gitignored), fill, delete empty optional lines, then:
+```bash
+mkdir -p .secrets && cp docs/secrets/*.env .secrets/   # then edit .secrets/*.secrets.env
+gh environment list >/dev/null                          # environments must exist first (Settings -> Environments)
+gh variable set -f docs/secrets/test.vars.env --env test
+gh variable set -f docs/secrets/production.vars.env --env production
+gh secret set -f .secrets/test.secrets.env --env test
+gh secret set -f .secrets/production.secrets.env --env production
+gh secret set SSH_KEY --env test < ~/.ssh/academy_test_deploy           # multi-line: from the key file
+gh secret set SSH_KEY --env production < ~/.ssh/academy_production_deploy
+gh secret set -f .secrets/repo.secrets.env                              # NTFY_TOPIC_URL etc. (Actions)
+gh secret set -f .secrets/repo.secrets.env --app dependabot             # same, for Dependabot runs
+rm -rf .secrets
+```
+
 Publishable keys are safe in variables (RLS is the boundary). Never put the service-role key anywhere in this pipeline.
