@@ -57,3 +57,13 @@ updates:
     cooldown: { default-days: 5 }
     labels: [dependencies, area:deploy]
     commit-message: { prefix: "chore(deploy)" }
+
+  - package-ecosystem: docker-compose # host stack images (tag@digest pins) in infra/host/compose.yml
+    directory: /infra/host
+    schedule: { interval: weekly, day: monday, time: "09:00", timezone: Asia/Kolkata }
+    cooldown: { default-days: 7 }
+    labels: [dependencies, area:deploy]
+    commit-message: { prefix: "chore(infra)" }
+    groups:
+      host-images:
+        patterns: ["*"]

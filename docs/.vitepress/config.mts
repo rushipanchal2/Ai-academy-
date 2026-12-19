@@ -82,6 +82,7 @@ export default defineConfig({
       { text: "Operations", items: [
         { text: "Environments", link: "/operations/environments" },
         { text: "Deploy pipeline", link: "/deploy" },
+        { text: "Servers & monitoring", link: "/operations/servers" },
         { text: "Runbook", link: "/operations/runbook" },
         { text: "GitHub automation & alerts", link: "/github" },
       ] },

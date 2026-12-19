@@ -1,0 +1,110 @@
+# Host stack (infra/host: edge Caddy, Uptime Kuma, Beszel, Ollama) on each server. One-time root setup is
+# infra/bootstrap.sh; this keeps the stack in sync with main afterwards. Runs per environment whose server it owns:
+# set the environment variable MANAGE_HOST=true there (only one environment per physical server).
+name: Infra
+on:
+  push:
+    branches: [main]
+    paths: [infra/**, .github/workflows/infra.yml]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment whose server to update
+        type: choice
+        options: [test, production]
+        default: test
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.environment)) || fromJSON('["test","production"]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: ${{ matrix.environment }}
+    concurrency: { group: "infra-${{ matrix.environment }}", cancel-in-progress: false }
+    steps:
+      - name: Skip unless this environment owns a server
+        id: gate
+        env: { MANAGE_HOST: "${{ vars.MANAGE_HOST }}", ENV_NAME: "${{ matrix.environment }}" }
+        run: |
+          if [ "$MANAGE_HOST" = "true" ]; then echo "run=true" >> "$GITHUB_OUTPUT"
+          else echo "MANAGE_HOST is not 'true' for $ENV_NAME; nothing to do."; fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.gate.outputs.run == 'true'
+        with: { persist-credentials: false, sparse-checkout: infra }
+
+      - name: Configure SSH (pinned host key)
+        if: steps.gate.outputs.run == 'true'
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CFG
+          Host target
+            HostName ${{ secrets.SSH_HOST }}
+            User ${{ secrets.SSH_USER }}
+            Port ${{ vars.SSH_PORT || 22 }}
+            IdentityFile ~/.ssh/id_deploy
+            StrictHostKeyChecking yes
+          CFG
+
+      - name: Render host .env
+        if: steps.gate.outputs.run == 'true'
+        env:
+          STATUS_DOMAIN: ${{ vars.STATUS_DOMAIN }}
+          METRICS_DOMAIN: ${{ vars.METRICS_DOMAIN }}
+          MONITOR_USER: ${{ vars.MONITOR_USER || 'admin' }}
+          MONITOR_EMAIL: ${{ vars.MONITOR_EMAIL }}
+          MONITOR_PASSWORD: ${{ secrets.MONITOR_PASSWORD }}
+          HOST_PROFILES: ${{ vars.HOST_PROFILES }}
+          OLLAMA_MODELS: ${{ vars.OLLAMA_MODELS || 'qwen3:4b nomic-embed-text' }}
+          OLLAMA_MEM_LIMIT: ${{ vars.OLLAMA_MEM_LIMIT || '6g' }}
+          NTFY_TOPIC_URL: ${{ secrets.NTFY_TOPIC_URL }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          WATCH_DISK_PCT: ${{ vars.WATCH_DISK_PCT || '85' }}
+          WATCH_MEM_PCT: ${{ vars.WATCH_MEM_PCT || '90' }}
+          WATCH_LOAD_PER_CPU: ${{ vars.WATCH_LOAD_PER_CPU || '2' }}
+        run: |
+          case "$MONITOR_PASSWORD" in *"'"*) echo "::error::MONITOR_PASSWORD must not contain single quotes"; exit 1;; esac
+          hash=
+          if [ -n "$MONITOR_PASSWORD" ]; then
+            # bcrypt for Caddy basic_auth, computed here so only one secret exists (same pinned image as the edge)
+            hash=$(docker run --rm -e PW="$MONITOR_PASSWORD" --entrypoint sh \
+              caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 \
+              -c 'caddy hash-password --plaintext "$PW"')
+          fi
+          umask 077
+          {
+            echo "STATUS_DOMAIN=$STATUS_DOMAIN"
+            echo "METRICS_DOMAIN=$METRICS_DOMAIN"
+            echo "MONITOR_USER=$MONITOR_USER"
+            echo "MONITOR_EMAIL=$MONITOR_EMAIL"
+            echo "MONITOR_PASSWORD='$MONITOR_PASSWORD'"
+            echo "MONITOR_PASSWORD_HASH='$hash'"
+            echo "HOST_PROFILES=$HOST_PROFILES"
+            echo "OLLAMA_MODELS=\"$OLLAMA_MODELS\""
+            echo "OLLAMA_MEM_LIMIT=$OLLAMA_MEM_LIMIT"
+            echo "NTFY_TOPIC_URL=$NTFY_TOPIC_URL"
+            echo "NTFY_TOKEN=$NTFY_TOKEN"
+            echo "WATCH_DISK_PCT=$WATCH_DISK_PCT"
+            echo "WATCH_MEM_PCT=$WATCH_MEM_PCT"
+            echo "WATCH_LOAD_PER_CPU=$WATCH_LOAD_PER_CPU"
+          } > infra/host/.env
+
+      - name: Ship and apply
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          ssh target "test -d /opt/ai-academy/host/bin" || {
+            echo "::error::Server not bootstrapped. Run infra/bootstrap.sh as root first (docs/operations/servers.md)."; exit 1; }
+          scp infra/host/compose.yml infra/host/Caddyfile infra/host/monitor.caddy infra/host/.env target:/opt/ai-academy/host/
+          scp infra/bin/host-up.sh infra/bin/watchdog.sh target:/opt/ai-academy/host/bin/
+          ssh target "chmod 600 /opt/ai-academy/host/.env && /opt/ai-academy/host/bin/host-up.sh"

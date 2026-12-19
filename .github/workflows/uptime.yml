@@ -1,0 +1,44 @@
+# Outside-in uptime check. Uptime Kuma runs on the server it watches, so it can't report the server itself being
+# down; this does. Repository variable UPTIME_URLS = space-separated health URLs (unset = no-op).
+# Scheduled runs can lag by several minutes and stop after 60 days without repo activity; good enough as a backstop.
+name: Uptime
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: vars.UPTIME_URLS != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - id: probe
+        env: { URLS: "${{ vars.UPTIME_URLS }}" }
+        run: |
+          down=()
+          for u in $URLS; do
+            # two tries 20 s apart, so a deploy restart doesn't page
+            curl -fsS -m 15 -o /dev/null "$u" || { sleep 20; curl -fsS -m 15 -o /dev/null "$u" || down+=("$u"); }
+          done
+          if [ ${#down[@]} -gt 0 ]; then
+            printf 'down=%s\n' "${down[*]}" >> "$GITHUB_OUTPUT"; echo "DOWN: ${down[*]}"
+          else echo "all up"; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.probe.outputs.down != ''
+        with: { persist-credentials: false, sparse-checkout: .github/actions }
+      - uses: ./.github/actions/ntfy
+        if: steps.probe.outputs.down != ''
+        with:
+          topic-url: ${{ secrets.NTFY_TOPIC_URL }}
+          token: ${{ secrets.NTFY_TOKEN }}
+          title: "🔴 Endpoint down"
+          message: "Unreachable from GitHub: ${{ steps.probe.outputs.down }}. Server may be off (Oracle reclaim, reboot) or Caddy/app crashed."
+          priority: "5"
+          tags: "rotating_light"
+          click: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/uptime.yml
+      - if: steps.probe.outputs.down != ''
+        run: exit 1

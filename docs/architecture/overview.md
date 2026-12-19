@@ -39,8 +39,8 @@ What runs, where it stores state, how it talks. Dashed = in an open PR, not on `
 ```mermaid
 flowchart TB
   browser[Browser]
-  subgraph edge[Public edge]
-    caddy[Caddy: TLS, reverse proxy]
+  subgraph edge[Public edge, one per host]
+    caddy[edge Caddy: TLS, reverse proxy<br/>infra/host]
   end
   subgraph app[Private Docker network]
     web["web (apps/web)<br/>Next.js 16 App Router<br/>UI + BFF, :3000"]
@@ -55,6 +55,7 @@ flowchart TB
   end
 
   browser --> caddy --> web
+  caddy -.->|HUB_DOMAIN, bearer| hub
   browser -->|session cookie, JWT| auth
   web -->|user JWT, RLS| rest --> pg
   web -->|HMAC-signed HTTP| notif
@@ -70,10 +71,11 @@ flowchart TB
 
 | Container | Tech | Exposure | State |
 |---|---|---|---|
-| `web` | Next.js 16 (App Router, Cache Components, `output: standalone`), Tailwind v4, shadcn/ui | public via Caddy | none of its own; reads/writes as the user through RLS |
+| `web` | Next.js 16 (App Router, Cache Components, `output: standalone`), Tailwind v4, shadcn/ui | public via edge Caddy | none of its own; reads/writes as the user through RLS |
 | `notifications` | Node 22, Hono, `pg` | internal only | `notify.outbox` |
-| `billing` | Hono, Razorpay, react-pdf | internal only; also embeddable in-process for the Vercel test | `billing.*` |
-| `llm-hub` (PR #11) | Hono, OpenAI-compatible passthrough + Anthropic adapter | internal only | `llm_hub.*` |
+| `billing` | Hono, Razorpay, react-pdf | internal only (runs with profile `web`); also embeddable in-process for the Vercel test | `billing.*` |
+| `llm-hub` (PR #11) | Hono, OpenAI-compatible passthrough + Anthropic adapter | internal; optionally public at `HUB_DOMAIN` (bearer keys) so Vercel web can call it | `llm_hub.*` |
+| host stack (`infra/host`) | Caddy, Uptime Kuma, Beszel, Ollama | Caddy public; monitoring UIs behind auth; Ollama internal | Docker volumes on the host |
 | Supabase | managed (free tier) now; self-hostable later | public API (anon/publishable key, RLS) | everything |
 
 Details per service: [Service catalog](../services/index.md).
@@ -90,10 +92,10 @@ flowchart LR
   approval --> prod_srv[production server]
   main -.->|Vercel Git integration, web only| vercel[Vercel Hobby test]
 ```
-- **Today:** test runs on Vercel Hobby (web only; `billing` embedded in-process) against Supabase test. The server
-  path (Compose + Caddy over SSH) is built and gated by `DEPLOY_SERVER=true`, waiting for a server and domain.
-- **Production target:** Rishi's own servers (MilesWeb Node hosting / VPS), Oracle free Arm VM for workers and small
-  models. Vercel Hobby forbids commercial use, so no real payments are taken there. See [Environments](../operations/environments.md).
+- **Today:** test web runs on Vercel Hobby (`billing` embedded in-process) against Supabase test. Services, Ollama and
+  monitoring go on an Oracle Always Free Arm VM built by `infra/` ([Servers](../operations/servers.md), ADR 0004);
+  server steps stay gated by `DEPLOY_SERVER=true` until that VM exists.
+- **Production target:** Rishi's own servers (MilesWeb Node hosting / VPS), same bootstrap and pipeline. Vercel Hobby forbids commercial use, so no real payments are taken there. See [Environments](../operations/environments.md).
 
 ## Principles and the trade-offs behind them
 | Principle | Why | Cost we accept |

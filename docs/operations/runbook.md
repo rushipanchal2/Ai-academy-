@@ -9,7 +9,10 @@ Short, action-first procedures. Alerts arrive on ntfy ([GitHub automation](../gi
    - **image push `denied`**: GHCR package lacks Actions access for this repo (package → Settings → Manage Actions
      access → add repo with Write).
    - **SSH / compose**: check `SSH_KNOWN_HOSTS` matches the server, the `deploy` user is in the `docker` group, disk space.
-   - **health check**: `docker compose -p ai-academy-<env> logs web --tail 200` on the server.
+   - **health check**: `docker compose -p ai-academy-<env> logs <service> --tail 200` on the server.
+   - **"No edge proxy on the server"**: the server wasn't bootstrapped; run `infra/bootstrap.sh` ([Servers](servers.md)).
+   - **`exec format error`**: image built for the wrong architecture. Service images are multi-arch; for `web` set the
+     repository variable `SERVER_ARCH=arm64` on Oracle.
 2. Production is only touched after test succeeds and you approve, so a failed test deploy needs no rollback.
 
 ## Roll back
@@ -43,3 +46,15 @@ Dashboard → project → Restore. Takes a few minutes; then re-run the last Dep
 Rotate at the source (Supabase DB password, Razorpay key, HMAC secret, SSH key), update the GitHub environment
 secret, re-run Deploy (renders a fresh `.env`). The repo is public: assume anything pushed is compromised, even if
 force-pushed away.
+
+## Server alerts (ntfy from the watchdog, Beszel or the Uptime workflow)
+| Alert | First move |
+|---|---|
+| `Disk NN%` | `docker system prune -af` (old image tags), `sudo journalctl --vacuum-size=200M`; Ollama models: `docker exec ai-academy-host-ollama-1 ollama rm <model>` |
+| `Memory NN%` | Beszel → containers tab: which one? Ollama with a 7B model loaded is the usual cause; lower `OLLAMA_MEM_LIMIT` or use the 4B model |
+| `Containers down` | `docker ps -a`, then `docker logs <name> --tail 100`; env stacks: `cd /opt/ai-academy/<env> && docker compose up -d` |
+| `Endpoint down` (GitHub uptime) and no watchdog alerts | the VM itself is gone or unreachable: Oracle console → instance state. **Stopped/terminated** (idle reclaim) → start it, or recreate it from cloud-init, then run Infra + Deploy. Check the security list still allows 80/443 |
+| TLS errors on `*.sslip.io` | Let's Encrypt rate limit or DNS. `docker logs edge`; move to a real domain by changing the `*_DOMAIN` variables |
+| Monitoring UI shows the 503/401 page | `MONITOR_PASSWORD` unset or wrong; re-run Infra after setting it |
+
+Host stack by hand: `ssh ubuntu@<ip>`, `sudo -iu deploy`, `/opt/ai-academy/host/bin/host-up.sh` (idempotent).

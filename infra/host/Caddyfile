@@ -1,0 +1,23 @@
+# Edge proxy for every hostname on this server. Env stacks add sites via /etc/caddy/sites/<env>.caddy
+# (rendered by .github/workflows/_deploy.yml) and reload with: docker exec edge caddy reload --config /etc/caddy/Caddyfile
+{
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+(secure_headers) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+# Monitoring UIs (Uptime Kuma, Beszel): infra/bin/host-up.sh copies monitor.caddy into ./enabled/ only when
+# MONITOR_PASSWORD_HASH is set, so the apps' first-run "create admin" pages are never open to the internet.
+import /etc/caddy/enabled/*.caddy
+
+import /etc/caddy/sites/*.caddy

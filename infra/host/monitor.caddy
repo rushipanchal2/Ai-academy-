@@ -1,0 +1,20 @@
+# Enabled by infra/bin/host-up.sh when MONITOR_PASSWORD_HASH is set.
+# Uptime Kuma: Caddy basic auth in front of Kuma's own login, so its first-run "create admin" page is never public.
+# Beszel: no basic auth (its UI sends its own Authorization header, which basic auth would reject); the first admin
+# is created from MONITOR_EMAIL / MONITOR_PASSWORD at first start (compose env), so there is no open setup page.
+(monitor_auth) {
+	basic_auth {
+		{$MONITOR_USER} {$MONITOR_PASSWORD_HASH}
+	}
+}
+
+{$STATUS_DOMAIN} {
+	import secure_headers
+	import monitor_auth
+	reverse_proxy uptime:3001
+}
+
+{$METRICS_DOMAIN} {
+	import secure_headers
+	reverse_proxy beszel:8090
+}
