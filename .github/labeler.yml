@@ -1,0 +1,19 @@
+# actions/labeler v5+ format. Labels are created on first use.
+"area:web":
+  - changed-files: [{ any-glob-to-any-file: ["apps/web/**"] }]
+"area:notifications":
+  - changed-files: [{ any-glob-to-any-file: ["services/notifications/**"] }]
+"area:shared":
+  - changed-files: [{ any-glob-to-any-file: ["packages/**"] }]
+"area:db":
+  - changed-files: [{ any-glob-to-any-file: ["supabase/**"] }]
+"area:ci":
+  - changed-files: [{ any-glob-to-any-file: [".github/**"] }]
+"area:deploy":
+  - changed-files: [{ any-glob-to-any-file: ["deploy/**", "**/Dockerfile", "docker-compose.yml"] }]
+"docs":
+  - changed-files: [{ any-glob-to-any-file: ["docs/**", "**/*.md"] }]
+"migration":
+  - changed-files: [{ any-glob-to-any-file: ["supabase/migrations/**"] }]
+"dependencies":
+  - changed-files: [{ any-glob-to-any-file: ["**/package.json", "pnpm-lock.yaml"] }]

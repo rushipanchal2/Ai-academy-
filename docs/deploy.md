@@ -69,4 +69,6 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `NOTIFICATIONS_DB_URL` | see above |
 | `RESEND_API_KEY` | optional; empty = emails are logged, not sent |
 
+**Repository secrets** (not per environment): `NTFY_TOPIC_URL` (+ optional `NTFY_TOKEN`) for phone alerts, see [github.md](github.md).
+
 Publishable keys are safe in variables (RLS is the boundary). Never put the service-role key anywhere in this pipeline.
