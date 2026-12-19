@@ -1,0 +1,74 @@
+# Data model & RLS
+
+The column-level truth is generated from the migrations: **[Schema reference](../reference/schema.md)**. This page
+explains ownership, the conceptual model and the rules every migration follows.
+
+## Ownership: schema per service
+| Schema | Owner | DB role (NOLOGIN) | Client access | Status |
+|---|---|---|---|---|
+| `public` (identity) | Supabase Auth + `web` | n/a (users via `authenticated` / `anon`) | PostgREST under RLS | main |
+| `public` (LMS catalog, progress, assignments, live sessions) | `web` for now; moves to `lms.*` when `services/lms` exists | n/a | PostgREST under RLS; writes via RPCs | main |
+| `notify` | `services/notifications` | `notifications_service` | none (no policies for users) | main |
+| `billing` | `services/billing` | `billing_service` | none; reads through `public.billing_*` definer helpers | PR #12 |
+| `llm_hub` | `services/llm-hub` | `llm_hub_service` | none | PR #11 |
+
+A LOGIN user per environment is granted the service role out of band
+(`create role billing_app login password '…' in role billing_service;`), so passwords never live in migrations.
+**No service reads another service's tables**: it calls the owner's API, consumes its events, or uses a narrow
+`SECURITY DEFINER` function the owner exports (e.g. `public.grant_purchase_enrollment` for billing → LMS).
+
+## Conceptual model
+```mermaid
+erDiagram
+  AUTH_USER ||--|| PROFILE : "1:1, trigger-created"
+  PROFILE ||--o{ USER_ROLE : "student | instructor | admin | affiliate"
+  PROFILE ||--o{ AUDIT_LOG : "actor (append-only)"
+  LEARNING_PATH }o--o{ COURSE : "learning_path_courses"
+  COURSE ||--o{ MODULE : has
+  MODULE ||--o{ LESSON : has
+  LESSON ||--o| LESSON_CONTENT : "gated body (video, markdown, lab, cards)"
+  LESSON ||--o{ QUIZ_QUESTION : "answer key never granted"
+  PROFILE ||--o{ ENROLLMENT : ""
+  COURSE ||--o{ ENROLLMENT : ""
+  ENROLLMENT ||--o{ LESSON_PROGRESS : ""
+  PROFILE ||--o{ QUIZ_ATTEMPT : "idempotent per attempt key"
+  COURSE ||--o{ ASSIGNMENT : ""
+  ASSIGNMENT ||--o{ SUBMISSION : "graded by staff"
+  COURSE ||--o{ LIVE_SESSION : "join link only for enrolled"
+  ORDER ||--o{ PAYMENT : "billing (PR 12)"
+  ORDER ||--o| INVOICE : "gapless per FY, immutable"
+  COUPON ||--o{ COUPON_REDEMPTION : ""
+  ORDER ||--o| ENROLLMENT : "fulfilment"
+```
+
+## RLS patterns in use
+| Pattern | Where | How |
+|---|---|---|
+| Owner-or-privileged read | `profiles`, `user_roles` (admin); `enrollments`, `lesson_progress`, `quiz_attempts` (staff) | `user_id = (select auth.uid()) or (select public.has_role('admin'))` / `(select public.is_staff())` |
+| Public catalog | `learning_paths`, `courses`, `course_modules`, `lessons` | `anon, authenticated` read where `status = 'published'`; staff see drafts |
+| Gated content | `lesson_content`, `quiz_questions`, `live_sessions.join_url` | `can_access_lesson()`: enrolled ∨ preview lesson ∨ staff; `live_session_links()` for URLs |
+| Column grants | `profiles` | `UPDATE` granted on safe columns only (not `email`, `is_suspended`) |
+| RPC-only writes | learner state, roles, suspension, quiz grading, reordering | no `INSERT/UPDATE` policy; `SECURITY DEFINER` function re-checks `auth.uid()` / `has_role()` and audits in the same txn |
+| Service-only | `notify.outbox`, `billing.*`, `llm_hub.*` | RLS on, no user policies; only the service role has grants |
+| Append-only | `audit_log` | no grants for writes + trigger that rejects `UPDATE/DELETE` |
+
+`has_role()`, `is_staff()`, `can_access_lesson()` are `SECURITY DEFINER`, `stable`, `search_path = ''`, so policies
+don't recurse through RLS on `user_roles`. Policies wrap them as `(select fn())` so Postgres evaluates them once per
+statement (initPlan) instead of once per row.
+
+## Migration rules (enforced in review and CI)
+- **Forward-only, idempotent** (`if not exists`, `create or replace`, `drop policy if exists` before `create policy`).
+  CI applies every migration **twice** to vanilla Postgres plus a Supabase stub (`pnpm test:db`).
+- **RLS on every table** in the same migration that creates it. `gen-schema.mjs --check` fails CI otherwise.
+- **Unique version prefix.** `supabase db push` keys on the version; two files with the same prefix break deploys.
+  CI fails on duplicates. Rebase and renumber before merging if another PR took your number.
+- **Every `SECURITY DEFINER` function** sets `search_path = ''` (or a fixed path), checks the caller, and revokes
+  `execute` from `public`/`anon` unless intended.
+- **Money in integer paise**, timestamps `timestamptz`, ids `uuid` (`gen_random_uuid()`), deterministic UUIDs in seeds.
+- **Tests:** add assertions to `supabase/tests/NN_*_test.sql` for every new policy or RPC (positive and negative cases).
+- Regenerate the reference after any migration change: `pnpm --filter @academy/docs schema`.
+
+## Seeds
+`supabase/seed.sql` (sample path) and `supabase/seeds/*.sql` (compiled course content from `content/courses/*`, `pnpm content:seed`) load on `supabase start` / `db reset` and, for test only, in the Deploy workflow
+when `SEED_SAMPLE_DATA=true`. The workflow refuses it for production. Seeds upsert on deterministic ids, so re-runs
+never touch learner progress.

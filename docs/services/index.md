@@ -1,0 +1,25 @@
+# Service catalog
+
+| Service | Path | Status | Port | Owns | DB role | Inbound | Outbound |
+|---|---|---|---|---|---|---|---|
+| web | `apps/web` | main | 3000 (public via Caddy) | nothing | user JWT (RLS) | browsers, Razorpay webhooks | Supabase, internal services |
+| notifications | `services/notifications` | main | 8081 (internal) | `notify.*` | `notifications_service` | `POST /v1/send` (HMAC), outbox | Resend, WhatsApp (stub) |
+| billing | `services/billing` | **PR #12** | 8082 (internal) | `billing.*` | `billing_service` | signed BFF calls, webhook pass-through | Razorpay, `notify.outbox` |
+| llm-hub | `services/llm-hub` | **PR #11** | internal | `llm_hub.*` | `llm_hub_service` | OpenAI-compatible API + `/v1/content/tasks` (virtual keys) | free-tier LLM providers, Ollama |
+| shared | `packages/shared` | main | library | n/a | n/a | n/a | n/a |
+| lms | `services/lms` | planned | | `lms.*` | `lms_service` | | |
+| exams (+ AI grading worker) | `services/exams` | planned (Phase 4) | | `exams.*` | | | |
+| certificates | `services/certificates` | planned (Phase 5) | | `certs.*` | | | |
+| referrals / payouts | `services/referrals` | planned (Phase 6) | | `referrals.*` | | | |
+| jobs worker | pg-boss on Postgres | proposed | | `pgboss.*` | | | |
+
+Pages: [web](web.md) · [notifications](notifications.md) · [shared contracts](shared.md). Pending services are
+documented in their PRs (`docs/billing.md` in #12, `services/llm-hub/README.md` + ADR 0002 in #11); their pages
+move here when they merge.
+
+## Adding a service (checklist)
+1. `services/<name>/` with `Dockerfile`, `.env.example`, `src/config.ts` (Zod-validated env), `/health` + `/ready`.
+2. Migration: `create schema <name>`, NOLOGIN role `<name>_service`, grants on that schema only, RLS on every table.
+3. Contracts in `packages/shared/src/<name>.ts` (Zod), HMAC via `@academy/shared/service-auth`.
+4. Add to `docker-compose.yml` and `deploy/compose.yml` with `expose` only (no `ports`), CI image matrix, Deploy workflow.
+5. Docs: a page here, a row in the table above, an ADR if it changes a decision, env/secrets in [deploy.md](../deploy.md).

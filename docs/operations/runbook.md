@@ -1,0 +1,45 @@
+# Runbook
+
+Short, action-first procedures. Alerts arrive on ntfy ([GitHub automation](../github.md)).
+
+## Deploy failed (ntfy priority 5)
+1. Open the failed Deploy run. Which job?
+   - **migrate**: read the `supabase db push` error. Duplicate or out-of-order version → renumber the migration in a
+     new PR. SQL error → fix forward with a new migration; never edit an applied one.
+   - **image push `denied`**: GHCR package lacks Actions access for this repo (package → Settings → Manage Actions
+     access → add repo with Write).
+   - **SSH / compose**: check `SSH_KNOWN_HOSTS` matches the server, the `deploy` user is in the `docker` group, disk space.
+   - **health check**: `docker compose -p ai-academy-<env> logs web --tail 200` on the server.
+2. Production is only touched after test succeeds and you approve, so a failed test deploy needs no rollback.
+
+## Roll back
+- **App:** re-run the Deploy workflow on the previous good commit (`workflow_dispatch`), or on the server set
+  `WEB_IMAGE` / `NOTIFICATIONS_IMAGE` in `/opt/ai-academy/<env>/.env` to the previous SHA tag and `docker compose up -d`.
+- **Vercel test:** Deployments → previous → Promote.
+- **Schema:** forward-only. Write a migration that undoes the change; keep it idempotent.
+
+## Sign-in broken
+| Symptom | Cause |
+|---|---|
+| `400 provider is not enabled` | Google provider off in that Supabase project |
+| Code email never arrives | built-in sender rate limit; wait or configure custom SMTP |
+| Link lands on wrong host | Site URL / redirect URLs in Auth → URL configuration, or stale `NEXT_PUBLIC_SITE_URL` (rebuild) |
+| Signed in but `/admin` → `/forbidden` | no `admin` row in `user_roles`: run `supabase/bootstrap_admin.sql` |
+
+## Emails not sent
+Check the outbox (see [notifications](../services/notifications.md#operating-it)). On the Vercel test the service
+is not running, so `pending` rows are expected.
+
+## Payment taken but no access (PR #12)
+1. Razorpay Dashboard → Webhooks: event delivered with 200? If not, re-send it (idempotent).
+2. `select status from billing.orders where razorpay_order_id = '…'`; `billing.webhook_events` for the event id.
+3. Fulfilment is one transaction: if the order is `paid`, enrolment and invoice exist. If it is `created` with a
+   captured payment, re-send the webhook; never insert rows by hand.
+
+## Supabase project paused (free tier)
+Dashboard → project → Restore. Takes a few minutes; then re-run the last Deploy if migrations were pending.
+
+## Secret leaked
+Rotate at the source (Supabase DB password, Razorpay key, HMAC secret, SSH key), update the GitHub environment
+secret, re-run Deploy (renders a fresh `.env`). The repo is public: assume anything pushed is compromised, even if
+force-pushed away.
