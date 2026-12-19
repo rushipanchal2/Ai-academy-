@@ -1,4 +1,4 @@
-# main -> notifications image (once) -> test (auto) -> production (manual approval on the `production` environment).
+# main -> service images (amd64 + arm64, once) -> test (auto) -> production (manual approval on `production`).
 # The web image is built inside each environment job: NEXT_PUBLIC_* are inlined at build time,
 # so it is the same commit with that environment's public config.
 name: Deploy
@@ -15,36 +15,66 @@ permissions:
 # a newer run waiting for production supersedes an older one still waiting.
 
 jobs:
-  notifications-image:
+  # Every services/<name>/Dockerfile becomes ghcr.io/<owner>/ai-academy-<name>:<sha> (multi-arch).
+  discover:
     runs-on: ubuntu-latest
-    permissions: { contents: read, packages: write }
-    timeout-minutes: 15
+    timeout-minutes: 3
     outputs:
-      image: ${{ steps.meta.outputs.image }}
-      billing_image: ${{ steps.meta.outputs.billing_image }}
+      services: ${{ steps.list.outputs.services }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: services }
+      - id: list
+        run: |
+          svcs=$(find services -mindepth 2 -maxdepth 2 -name Dockerfile -printf '%h\n' | cut -d/ -f2 | sort | jq -Rnc '[inputs]')
+          echo "services=$svcs" >> "$GITHUB_OUTPUT"; echo "$svcs"
+
+  # Native runners per arch (no QEMU): arm64 for Oracle Ampere, amd64 for MilesWeb/most VPSes.
+  service-image:
+    needs: [discover]
+    strategy:
+      matrix:
+        service: ${{ fromJSON(needs.discover.outputs.services) }}
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    permissions: { contents: read, packages: write }
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - id: meta
-        run: |
-          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-academy-notifications:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-          echo "billing_image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-academy-billing:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      - env: { IMAGE: "${{ steps.meta.outputs.image }}" }
-        run: docker build -f services/notifications/Dockerfile -t "$IMAGE" . && docker push "$IMAGE"
-      - env: { IMAGE: "${{ steps.meta.outputs.billing_image }}" }
-        run: docker build -f services/billing/Dockerfile -t "$IMAGE" . && docker push "$IMAGE"
+      - env: { SVC: "${{ matrix.service }}", ARCH: "${{ matrix.arch }}" }
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-academy-${SVC}:${GITHUB_SHA}-${ARCH}"
+          docker build -f "services/${SVC}/Dockerfile" -t "$image" . && docker push "$image"
+
+  service-manifests:
+    needs: [discover, service-image]
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ github.sha }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - env: { SERVICES: "${{ needs.discover.outputs.services }}" }
+        run: |
+          for svc in $(jq -r '.[]' <<<"$SERVICES"); do
+            base="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-academy-${svc}:${GITHUB_SHA}"
+            docker buildx imagetools create -t "$base" "$base-amd64" "$base-arm64"
+          done
 
   test:
-    needs: [notifications-image]
+    needs: [discover, service-manifests]
     permissions: { contents: read, packages: write }
     uses: ./.github/workflows/_deploy.yml
     secrets: inherit   # repo-level secrets (e.g. NTFY_TOPIC_URL); env secrets resolve in the callee
     with:
       environment: test
-      notifications_image: ${{ needs.notifications-image.outputs.image }}
-      billing_image: ${{ needs.notifications-image.outputs.billing_image }}
+      image_tag: ${{ needs.service-manifests.outputs.tag }}
+      services: ${{ needs.discover.outputs.services }}
 
   # Runs alongside the `production` job, which sits in "Waiting" until you approve it.
   approval-pending:
@@ -65,11 +95,11 @@ jobs:
           click: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
   production:
-    needs: [test, notifications-image]
+    needs: [test, discover, service-manifests]
     permissions: { contents: read, packages: write }
     uses: ./.github/workflows/_deploy.yml
     secrets: inherit   # repo-level secrets (e.g. NTFY_TOPIC_URL); env secrets resolve in the callee
     with:
       environment: production   # protected: requires your approval in the Actions UI
-      notifications_image: ${{ needs.notifications-image.outputs.image }}
-      billing_image: ${{ needs.notifications-image.outputs.billing_image }}
+      image_tag: ${{ needs.service-manifests.outputs.tag }}
+      services: ${{ needs.discover.outputs.services }}

@@ -1,0 +1,105 @@
+# Host stack: one copy per server, shared by every environment deployed to it.
+#   edge   Caddy on :80/:443 for all hostnames (env stacks drop a site.caddy file, see deploy/compose.yml)
+#   uptime Uptime Kuma (HTTP/TCP checks, status page)        -> https://$STATUS_DOMAIN  (basic auth + Kuma login)
+#   beszel Beszel hub + agent (CPU/RAM/disk/net per host and container, alert thresholds) -> https://$METRICS_DOMAIN
+#          (Beszel login; admin seeded from MONITOR_EMAIL/MONITOR_PASSWORD)
+#   ollama self-hosted SLM for llm-hub aliases tier-local / tier-private (profile "slm")
+# Installed to /opt/ai-academy/host by infra/bootstrap.sh and .github/workflows/infra.yml. Images pinned by digest:
+# bump tag + digest together (Dependabot "docker-compose" ecosystem watches this file).
+name: ai-academy-host
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  edge:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    container_name: edge
+    restart: unless-stopped
+    logging: *logging
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      STATUS_DOMAIN: ${STATUS_DOMAIN:-status.localhost}
+      METRICS_DOMAIN: ${METRICS_DOMAIN:-metrics.localhost}
+      MONITOR_USER: ${MONITOR_USER:-admin}
+      MONITOR_PASSWORD_HASH: ${MONITOR_PASSWORD_HASH:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./enabled:/etc/caddy/enabled:ro        # monitor.caddy when MONITOR_PASSWORD_HASH is set (host-up.sh)
+      - ../sites:/etc/caddy/sites:ro           # /opt/ai-academy/sites/<env>.caddy, written by env deploys
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  uptime:
+    image: louislam/uptime-kuma:2.5.13@sha256:d4cc60d8f4f2b103425ae4206ddbb2f2cc8f01b3280c7b9f9b4f1a5dc9eb279e
+    restart: unless-stopped
+    logging: *logging
+    volumes: [uptime_data:/app/data]
+    networks: [edge]            # can probe env services by alias (test-web:3000, test-llm-hub:4000/health)
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  beszel:
+    image: henrygd/beszel:0.21.2@sha256:b0be90bd4aee2993fde763032a5098ce4386fba43cfe5031ec017b8d9e8c97a2
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      APP_URL: https://${METRICS_DOMAIN:-metrics.localhost}
+      USER_EMAIL: ${MONITOR_EMAIL:-}          # first admin, new installs only
+      USER_PASSWORD: ${MONITOR_PASSWORD:-}
+      DISABLE_SSH: "true"                       # agents connect outbound over WebSocket only
+    ports: ["127.0.0.1:8090:8090"]   # local agent connects here; public access only through edge
+    volumes:
+      - beszel_data:/beszel_data
+      - ./beszel_socket:/beszel_socket
+    networks: [edge]
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  # Profile "metrics": host-up.sh enables it once it has the hub's key + a universal token, which it fetches from the
+  # local hub API with the seeded admin into ./beszel-agent.env (or set BESZEL_AGENT_TOKEN/KEY in .env by hand).
+  beszel-agent:
+    profiles: [metrics]
+    image: henrygd/beszel-agent:0.21.2@sha256:343254226ae57a5cc6f8c23c755b1464730aba2abc7043116a2e222711ec6e1a
+    restart: unless-stopped
+    logging: *logging
+    network_mode: host
+    env_file:
+      - path: beszel-agent.env               # TOKEN=, KEY= (written by host-up.sh, mode 600)
+        required: false
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      HUB_URL: http://127.0.0.1:8090
+    volumes:
+      - beszel_agent_data:/var/lib/beszel-agent
+      - ./beszel_socket:/beszel_socket
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    deploy: { resources: { limits: { memory: 128m } } }
+
+  # Self-hosted SLM. CPU-only on Ampere A1 (2 OCPU / 12 GB free): qwen3:4b q4 ~3 GB RAM, a few tokens/s.
+  # Not published; llm-hub reaches it as http://ollama:11434 on the edge network.
+  ollama:
+    profiles: [slm]
+    image: ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"          # keep the model resident (also keeps RAM use above Oracle's idle threshold)
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes: [ollama_models:/root/.ollama]
+    networks: [edge]
+    deploy: { resources: { limits: { memory: "${OLLAMA_MEM_LIMIT:-6g}" } } }
+
+networks:
+  edge:
+    external: true            # created by bootstrap.sh / deploy jobs: docker network create edge
+
+volumes:
+  caddy_data:
+  caddy_config:
+  uptime_data:
+  beszel_data:
+  beszel_agent_data:
+  ollama_models:

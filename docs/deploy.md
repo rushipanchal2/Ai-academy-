@@ -6,16 +6,20 @@ feature/<name> ──push──▶ CI (lint, typecheck, tests, RLS suite, image 
       │ PR
       ▼
      main ──▶ Deploy workflow
-                ├─ notifications image → ghcr.io/<owner>/ai-academy-notifications:<sha>   (built once)
-                ├─ test        : build web image (test public config) → supabase db push → SSH compose up → /api/health
+                ├─ service images: every services/*/Dockerfile → ghcr.io/<owner>/ai-academy-<svc>:<sha>
+                │                  (amd64 + arm64 on native runners, one multi-arch manifest, built once)
+                ├─ test        : supabase db push → [web image if profile web] → SSH: compose up --wait,
+                │                write sites/test.caddy, reload edge → health checks
                 └─ production  : ⏸ waits for your approval → same steps with prod config
+     main ──▶ Infra workflow (only when infra/** changes): host stack (edge Caddy, monitoring, Ollama)
 ```
+Servers are built once with `infra/bootstrap.sh`; see [Servers & monitoring](operations/servers.md).
 - Branches: `feature/*` for every change, PR into `main`, squash-merge. Protect `main` (require PR + CI green).
 - Queues: one per environment (`deploy-test`, `deploy-production` job concurrency). A run waiting for production
   approval never blocks the next test deploy; a newer run waiting for production replaces an older waiting one,
   so you always approve the latest commit.
 - Rollback: re-run the Deploy workflow for an older commit (`workflow_dispatch` on that SHA), or on the server set
-  `WEB_IMAGE`/`NOTIFICATIONS_IMAGE` in `/opt/ai-academy/<env>/.env` to the previous tag and `docker compose up -d`.
+  `WEB_IMAGE`/`NOTIFICATIONS_IMAGE`/`LLM_HUB_IMAGE` in `/opt/ai-academy/<env>/.env` to the previous tag and `docker compose up -d`.
   Migrations are forward-only: write a new migration to undo schema changes.
 
 ## One-time setup
@@ -33,19 +37,16 @@ Notifications DB user (run once per project in the SQL editor, after the first d
 ```sql
 create role notifications_app login password '<generate>' in role notifications_service;
 ```
-`NOTIFICATIONS_DB_URL` = `postgresql://notifications_app:<password>@db.<ref>.supabase.co:5432/postgres`.
+`NOTIFICATIONS_DB_URL` = `postgresql://notifications_app:<password>@db.<ref>.supabase.co:5432/postgres` on an
+IPv6-capable server. On IPv4-only servers (Oracle default) use the session pooler:
+`postgresql://notifications_app.<ref>:<password>@aws-<n>-<region>.pooler.supabase.com:5432/postgres`.
 
-### Servers (MilesWeb or any Linux VPS)
-```bash
-# as root, once per server
-curl -fsSL https://get.docker.com | sh
-adduser --disabled-password deploy && usermod -aG docker deploy
-mkdir -p /opt/ai-academy && chown deploy /opt/ai-academy
-# add the CI public key to /home/deploy/.ssh/authorized_keys
-```
-Open ports 80/443. Point `DOMAIN` DNS (A record) at the server; Caddy obtains TLS automatically.
-Test and production can share one server (different `DOMAIN`, and set `HTTP_PORT`/`HTTPS_PORT` only if you put a
-shared proxy in front); separate servers are simpler.
+### Servers (Oracle free Arm VM, MilesWeb or any Ubuntu VPS)
+Built once by [`infra/bootstrap.sh`](../infra/bootstrap.sh) (Oracle: paste `infra/oracle/cloud-init.yaml` when
+creating the instance). It installs Docker, a key-only `deploy` user, swap, firewall rules for 80/443, the host
+stack (edge Caddy on 80/443 + monitoring) and a watchdog timer. Step by step: [Servers & monitoring](operations/servers.md).
+Point DNS (or an sslip.io name) at the server; the edge Caddy gets TLS certificates automatically. Test and production
+can share one server: each environment adds its own `sites/<env>.caddy`. Set `MANAGE_HOST=true` on only one of them.
 
 ### Agents worker (compose profile `agents`)
 Secrets (`agents_app` DB URL, hub key `LLM_HUB_API_KEY`, `LLM_HUB_AGENT_SECRET`, `NTFY_TOPIC_URL`) live only in a
@@ -64,7 +65,10 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → Publishable key | `sb_publishable_3VxzOcYWJ6A5niegfK_gRg_1hK1BGjv` |
 | `EMAIL_FROM` | `AI Academy Test <noreply@yourdomain.in>` | `AI Academy <noreply@yourdomain.in>` |
 | `SSH_PORT` (optional) | 22 | 22 |
-| `DEPLOY_SERVER` | `true` once the server + DNS exist; unset = migrations only | same |
+| `DEPLOY_SERVER` | `true` once the server is bootstrapped; unset = migrations only | same |
+| `SERVER_PROFILES` | what runs on the server: `web`, `llm` (llm-hub), `agents` (worker), comma-separated; default `web`. Oracle test: `llm,agents` | e.g. `web,llm,agents` |
+| `HUB_DOMAIN` | public hostname for llm-hub (Vercel web calls it), e.g. `hub.<a-b-c-d>.sslip.io`; unset = internal only | same |
+| `SITE_URL` | optional, links in emails; default `https://DOMAIN`. Test: the Vercel URL | |
 | `SEED_SAMPLE_DATA` | `true` = also load `supabase/seed.sql` + `supabase/seeds/*.sql` (sample courses + the free card course) | never set (workflow refuses) |
 | `SELLER_LEGAL_NAME`, `SELLER_STATE_CODE`, `SELLER_ADDRESS` | seller details on GST invoices | same |
 | `ALLOW_LIVE_PAYMENTS` | unset (live keys refused) | `true` only at go-live ([billing.md](billing.md)) |
@@ -79,11 +83,30 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `INTERNAL_HMAC_SECRET` | `openssl rand -hex 32` (different per environment) |
 | `NOTIFICATIONS_DB_URL` | see above |
 | `RESEND_API_KEY` | optional; empty = emails are logged, not sent |
-| `BILLING_DB_URL` | `postgresql://billing_app:<password>@db.<ref>.supabase.co:5432/postgres` (role from [billing.md](billing.md) step 5) |
+| `BILLING_DB_URL` | `postgresql://billing_app:<password>@db.<ref>.supabase.co:5432/postgres` (role from [billing.md](billing.md) step 5); session pooler form on IPv4-only servers. Used only with profile `web` |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay test keys on `test`, live keys on `production` only after the go-live list in [billing.md](billing.md) |
 | `SELLER_GSTIN` | optional on test, required on production (billing refuses to start without it) |
 
 **Repository secrets** (not per environment): `NTFY_TOPIC_URL` (+ optional `NTFY_TOKEN`) for phone alerts, see [github.md](github.md).
+
+### Server and monitoring variables
+Used by the Infra workflow (host stack) and the Uptime workflow. Per environment unless noted.
+| Name | Kind | What |
+|---|---|---|
+| `MANAGE_HOST` | var | `true` = the Infra workflow manages this environment's server (one environment per physical server) |
+| `STATUS_DOMAIN`, `METRICS_DOMAIN` | var | hostnames for Uptime Kuma and Beszel |
+| `MONITOR_EMAIL` | var | Beszel admin, created on first start |
+| `MONITOR_USER` | var | basic-auth user for Kuma; default `admin` |
+| `MONITOR_PASSWORD` | secret | shared monitoring password (no single quotes). Unset = UIs not published |
+| `HOST_PROFILES` | var | `slm` = run Ollama |
+| `OLLAMA_MODELS`, `OLLAMA_MEM_LIMIT` | var | default `qwen3:4b nomic-embed-text`, `6g` |
+| `WATCH_DISK_PCT`, `WATCH_MEM_PCT`, `WATCH_LOAD_PER_CPU` | var | watchdog thresholds, default 85 / 90 / 2 |
+| `SERVER_ARCH` | **repo** var | `arm64` builds `web` on an arm runner (needed only when an arm server runs profile `web`) |
+| `UPTIME_URLS` | **repo** var | space-separated URLs probed every 15 min from GitHub; ntfy when down |
+
+`llm-hub` and `agents` secrets are not in GitHub: they live in `/opt/ai-academy/<env>/llm-hub.env` and `agents.env`
+on the server (mode 600); contracts in `services/<name>/.env.example`. Server-side database URLs must use the Supabase **session pooler**
+(the Oracle VM has no IPv6), with users like `llm_hub_app.<ref>` / `notifications_app.<ref>`.
 
 ### Set them all at once (gh CLI)
 Templates in [`docs/secrets/`](secrets/) (one file per environment and kind, because `gh ... -f` sets every key in a
@@ -97,6 +120,7 @@ gh secret set -f .secrets/test.secrets.env --env test
 gh secret set -f .secrets/production.secrets.env --env production
 gh secret set SSH_KEY --env test < ~/.ssh/academy_test_deploy           # multi-line: from the key file
 gh secret set SSH_KEY --env production < ~/.ssh/academy_production_deploy
+gh variable set -f docs/secrets/repo.vars.env                           # UPTIME_URLS, SERVER_ARCH
 gh secret set -f .secrets/repo.secrets.env                              # NTFY_TOPIC_URL etc. (Actions)
 gh secret set -f .secrets/repo.secrets.env --app dependabot             # same, for Dependabot runs
 rm -rf .secrets

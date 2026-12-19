@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Purpose | dev, RLS experiments | click-through of every merged phase, Razorpay **test mode** | real learners and money |
 | Web | `pnpm dev` (:3000) | Vercel Hobby: `ai-academy-sepia.vercel.app` (web only, billing embedded). Server path ready, off until `DEPLOY_SERVER=true` | own servers (MilesWeb / VPS) via Compose + Caddy |
-| Services | `docker compose up` (optional) | not running on Vercel (outbox rows stay `pending`) | containers on the server, internal network only |
+| Services | `docker compose up` (optional) | Oracle Always Free A1 VM (arm64): `notifications`, `llm-hub`, Ollama, monitoring ([Servers](servers.md)); until it exists, outbox rows stay `pending` | containers on the server, internal network only |
 | Supabase | `supabase start` (Docker) | `eavcyvnrwrgkcunjqaxx` (free, eu-west-1) | `svspqgjnfktwywpcgcta` `ai-academy-prod` (free for now) |
 | Migrations | applied by `supabase start` / `db reset` | Deploy workflow, `supabase db push` over the session pooler | same, after manual approval |
 | Seed data | `supabase/seed.sql` always | only when `SEED_SAMPLE_DATA=true` | refused by the workflow |
@@ -33,3 +33,5 @@ Full variable and secret tables: [Deploy pipeline](../deploy.md). Templates: `do
 | Vercel Hobby: non-commercial | cannot take real payments there | production on own servers |
 | Resend free ~100 emails/day | digest/news emails capped | listmonk / own SMTP later |
 | GitHub-hosted runners are IPv4-only | direct `db.<ref>` host (IPv6) unreachable | session pooler URL for migrations |
+| Oracle A1 free: 2 OCPU / 12 GB, idle reclamation | slow CPU inference; VM can be reclaimed if idle 7 days | memory budget + resident model, uptime workflow ([Servers](servers.md#risks-and-limits)) |
+| Oracle VCN has no IPv6 by default | services can't reach `db.<ref>` | session pooler URLs (`<user>.<ref>@…pooler.supabase.com`) |

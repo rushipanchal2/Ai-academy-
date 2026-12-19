@@ -18,6 +18,7 @@ const WATCH = [
   [/^packages\/shared\/src\//, () => "docs/services/shared.md (contracts, events)"],
   [/^apps\/web\/src\/(proxy\.ts|lib\/auth\/|lib\/action\.ts|app\/api\/)/, () => "docs/services/web.md, docs/architecture/security.md"],
   [/^(deploy\/|docker-compose\.yml|\.github\/workflows\/(deploy|_deploy)\.yml)/, () => "docs/deploy.md, docs/operations/environments.md, docs/operations/runbook.md"],
+  [/^(infra\/|\.github\/workflows\/(infra|uptime)\.yml)/, () => "docs/operations/servers.md, docs/deploy.md"],
   [/(^|\/)\.env\.example$|^docs\/secrets\//, () => "docs/deploy.md (env/secret tables)"],
 ];
 // Edits that count as "docs updated". The generated schema page does not count: it changes automatically.

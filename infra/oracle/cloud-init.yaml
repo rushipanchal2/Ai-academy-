@@ -1,0 +1,10 @@
+#cloud-config
+# Oracle Cloud: Compute -> Create instance -> Show advanced options -> Management -> "Paste cloud-init script".
+# Replace the one placeholder below with the CI deploy PUBLIC key (ssh-ed25519 ...). Public keys are safe here;
+# never paste a private key or password into cloud-init (it is readable from the instance metadata service).
+# Progress: ssh ubuntu@<ip> 'tail -f /var/log/cloud-init-output.log'
+package_update: true
+packages: [git]
+runcmd:
+  - git clone --depth 1 https://github.com/rushipanchal2/ai-academy-.git /opt/ai-academy-src
+  - DEPLOY_PUBKEY='REPLACE_WITH_CI_DEPLOY_PUBLIC_KEY' bash /opt/ai-academy-src/infra/bootstrap.sh

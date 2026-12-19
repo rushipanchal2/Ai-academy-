@@ -10,7 +10,7 @@
 "area:ci":
   - changed-files: [{ any-glob-to-any-file: [".github/**"] }]
 "area:deploy":
-  - changed-files: [{ any-glob-to-any-file: ["deploy/**", "**/Dockerfile", "docker-compose.yml"] }]
+  - changed-files: [{ any-glob-to-any-file: ["deploy/**", "infra/**", "**/Dockerfile", "docker-compose.yml"] }]
 "docs":
   - changed-files: [{ any-glob-to-any-file: ["docs/**", "**/*.md"] }]
 "migration":

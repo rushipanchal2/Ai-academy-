@@ -45,7 +45,10 @@ A bug in layer 1 or 2 must not leak data: layer 3 is the boundary. The publishab
 Multi-role per user. Source of truth: `public.user_roles`; constants in `packages/shared/src/roles.ts`.
 
 ## Service-to-service
-- Services never publish ports; only `web` is reachable (Caddy → web).
+- Services never publish ports; only the host's edge Caddy listens on 80/443. Public routes: `web`, and `llm-hub` at
+  `HUB_DOMAIN` (bearer virtual keys / `AGENT_SECRET`). Monitoring UIs are published only with `MONITOR_PASSWORD` set.
+- Servers: key-only SSH, no root login, CI uses a dedicated `deploy` key per environment with a pinned host key;
+  service secrets that never need GitHub (`llm-hub.env`) live only on the server, mode 600.
 - HMAC-SHA256 request signing with a per-environment `INTERNAL_HMAC_SECRET` (≥ 32 chars), 300 s replay window,
   constant-time compare; idempotency keys on the receiver make retries safe.
 - Each service connects as its own LOGIN user inside a NOLOGIN role with grants on its schema only.
