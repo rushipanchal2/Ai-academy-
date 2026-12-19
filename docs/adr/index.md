@@ -8,11 +8,11 @@ new ADR plus a "Superseded by" line in the old one; never rewrite history.
 |---|---|---|
 | [0001](0001-microservices.md) | Microservices on a shared Supabase Postgres (schema + role per service, outbox, HMAC) | accepted 2026-12-18 |
 | 0002 | In-house LLM hub instead of LiteLLM or Bifrost | accepted ([PR #11](https://github.com/rushipanchal2/ai-academy-/pull/11)) |
+| [0003](0003-agents-worker.md) | Agents worker on pg-boss; review gate enforced in Postgres | accepted (PR pending) |
 
 ## Decisions recorded elsewhere (candidates for ADRs)
 | Decision | Where today |
 |---|---|
-| pg-boss on Postgres for jobs (not Trigger.dev / Inngest) | agent-ops design doc (proposal) |
 | VitePress for these docs | [Keeping docs current](../contributing/docs.md#why-vitepress) |
 | Tag + generated release notes (not release-please) | [GitHub automation](../github.md) |
 | Billing as a service that can also run embedded in `web` (Vercel test) | `docs/billing.md` in PR #12 |

@@ -111,3 +111,20 @@ Agent or batch CLI → `POST /v1/content/tasks` (`card_deck`, `quiz`, `short_car
 (`tier-content`, …) → candidate providers filtered by privacy class, eval-terms flag, budget, open circuits and quota
 headroom → structured output validated against `@academy/shared/cards` → human review gate → seed/import. See
 [ADR 0002 on the PR branch](https://github.com/rushipanchal2/ai-academy-/pull/11).
+
+## Agents: draft → review → publish (PR pending)
+```mermaid
+sequenceDiagram
+  participant C as pg-boss cron
+  participant A as agents worker
+  participant H as llm-hub
+  participant DB as Postgres
+  actor R as Admin
+  C->>A: news-draft / content-factory tick
+  A->>DB: claim items (FOR UPDATE SKIP LOCKED), check caps + pause
+  A->>H: content task (short_card / card_deck / quiz), then critic on tier-fast
+  A->>DB: insert review_items (idempotency_key unique) with checks
+  R->>DB: review_decide(id, approve) via /admin/agents
+  DB->>DB: lock row → status → agents_publish() → ai_shorts / lesson_content / quiz_questions → audit_log
+```
+Re-running a tick or re-clicking approve is a no-op (unique idempotency key; decided rows return their status).

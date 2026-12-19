@@ -43,3 +43,11 @@ Dashboard → project → Restore. Takes a few minutes; then re-run the last Dep
 Rotate at the source (Supabase DB password, Razorpay key, HMAC secret, SSH key), update the GitHub environment
 secret, re-run Deploy (renders a fresh `.env`). The repo is public: assume anything pushed is compromised, even if
 force-pushed away.
+
+## Agents not drafting (ntfy "[agents] …")
+1. `/admin/agents` → Runs: `skipped` with `paused`, `daily cap reached` or `no healthy route` is expected behaviour.
+2. `no healthy route` / "No free LLM route": every free quota for `tier-content` is spent or cooling down; check
+   `/admin/llm-hub`. It recovers at the provider's daily reset; add a provider key to widen the pool.
+3. "LLM hub not ready": on the VM `docker compose -f deploy/agents-vm/compose.yml ps` and `logs llm-hub`.
+4. `news-fetch failing`: a feed moved or blocks bots; disable it under News sources, fix the URL in a migration.
+5. Plans stuck in `generating` are re-queued after 30 min by `ops`; `failed` plans have a Retry button.

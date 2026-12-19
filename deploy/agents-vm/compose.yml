@@ -1,0 +1,43 @@
+# Always-on AI stack for the Oracle Cloud free Arm VM (Ampere A1, 4 OCPU / 24 GB max on the free tier).
+# Runs the LLM hub + the agents worker. No inbound ports: the worker only makes outbound calls
+# (Supabase, LLM providers, feeds, ntfy). The hub listens on 127.0.0.1 for operator scripts only.
+#
+#   git clone https://github.com/rushipanchal2/ai-academy- /opt/ai-academy && cd /opt/ai-academy
+#   git checkout <release tag>
+#   docker compose -f deploy/agents-vm/compose.yml up -d --build
+#
+# Images build natively on the VM (arm64). Secrets live in services/*/.env (git-ignored), never here.
+# Full steps: docs/operations/agents-vm.md
+name: academy-agents
+services:
+  llm-hub:
+    build:
+      context: ../..
+      dockerfile: services/llm-hub/Dockerfile
+    env_file: ../../services/llm-hub/.env
+    ports: ["127.0.0.1:4000:4000"]
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 30s
+      retries: 5
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+  agents:
+    build:
+      context: ../..
+      dockerfile: services/agents/Dockerfile
+    env_file: ../../services/agents/.env
+    environment:
+      LLM_HUB_URL: http://llm-hub:4000
+    expose: ["8083"]
+    depends_on:
+      llm-hub: { condition: service_healthy }
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
