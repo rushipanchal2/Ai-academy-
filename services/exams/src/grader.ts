@@ -19,7 +19,8 @@ const SYSTEM = [
 ].join(" ");
 
 /** Neutralises tag-breaking in untrusted text so the answer can't close its own fence. */
-const fence = (s: string) => s.replace(/<\/?(answer|question|rubric|reference)>/gi, (m) => m.replace("<", "&lt;"));
+const fence = (s: string) =>
+  s.replace(/<(\s*\/?\s*(?:answer|question|rubric|reference)\b[^>]*)>/gi, (_m, inner: string) => `&lt;${inner}>`);
 
 export function buildMessages(job: GradingJob): ChatMessage[] {
   const parts = [
