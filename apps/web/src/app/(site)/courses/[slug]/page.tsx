@@ -30,6 +30,7 @@ async function EnrollPanel({ course }: { course: CourseDetail }) {
 
   let body: React.ReactNode;
   let completedIds = new Set<string>();
+  let enrolled = false;
   if (!user) {
     body = (
       <>
@@ -41,6 +42,7 @@ async function EnrollPanel({ course }: { course: CourseDetail }) {
     );
   } else {
     const prog = await getCourseProgress(course.id);
+    enrolled = !!prog.enrollment;
     completedIds = new Set([...prog.progress.values()].filter((p) => p.completed_at).map((p) => p.lesson_id));
     if (prog.enrollment) {
       const p = pct(prog.completed, course.lesson_count);
@@ -81,7 +83,7 @@ async function EnrollPanel({ course }: { course: CourseDetail }) {
     }
   }
 
-  return { body, completedIds, signedIn: !!user };
+  return { body, completedIds, signedIn: !!user, enrolled };
 }
 
 async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">["params"] }) {
@@ -142,7 +144,7 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
               <h2 className="text-lg font-semibold tracking-tight">Curriculum</h2>
               <span className="text-sm text-muted-foreground">{course.lesson_count} lessons · {formatMinutes(course.total_minutes)}</span>
             </div>
-            <Curriculum course={course} completed={panel.completedIds} canOpen={enrolledOrFree} />
+            <Curriculum course={course} completed={panel.completedIds} canOpen={enrolledOrFree} tracking={panel.enrolled} />
           </section>
         </div>
       </div>
