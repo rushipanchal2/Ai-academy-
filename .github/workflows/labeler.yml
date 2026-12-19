@@ -1,0 +1,18 @@
+# Labels PRs by path (drives release-note categories). pull_request_target so it can label fork PRs;
+# it only reads the changed-file list via the API and never checks out PR code.
+name: Labeler
+on:
+  pull_request_target:   # zizmor: ignore[dangerous-triggers] labels fork PRs; never checks out PR code
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        with: { sync-labels: true }

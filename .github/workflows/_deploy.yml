@@ -13,6 +13,7 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: ${{ inputs.environment }}
       url: https://${{ vars.DOMAIN }}
@@ -20,35 +21,44 @@ jobs:
       group: deploy-${{ inputs.environment }}
       cancel-in-progress: false
     env:
+      APP_ENVIRONMENT: ${{ inputs.environment }}
       APP_DIR: /opt/ai-academy/${{ inputs.environment }}
+      NOTIFICATIONS_IMAGE: ${{ inputs.notifications_image }}
+      DOMAIN: ${{ vars.DOMAIN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
 
       - name: Build and push web image for this environment
         id: web
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-academy-web:${GITHUB_SHA}-${{ inputs.environment }}"
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-academy-web:${GITHUB_SHA}-${APP_ENVIRONMENT}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker build -f apps/web/Dockerfile -t "$image" \
             --build-arg NEXT_PUBLIC_SUPABASE_URL="${{ vars.NEXT_PUBLIC_SUPABASE_URL }}" \
             --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}" \
-            --build-arg NEXT_PUBLIC_SITE_URL="https://${{ vars.DOMAIN }}" .
+            --build-arg NEXT_PUBLIC_SITE_URL="https://$DOMAIN" .
           docker push "$image"
           echo "image=$image" >> "$GITHUB_OUTPUT"
 
       - name: Migrate database (supabase db push)
-        uses: supabase/setup-cli@v1
-        with: { version: latest }
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with: { version: 3.7.0 }
       - run: supabase db push --remote=${{ vars.SUPABASE_PROJECT_REF }} --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
 
       - name: Configure SSH (pinned host key, no TOFU)
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
-          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           cat > ~/.ssh/config <<CFG
           Host target
             HostName ${{ secrets.SSH_HOST }}
@@ -66,30 +76,32 @@ jobs:
         run: |
           umask 077
           {
-            echo "APP_ENV=${{ inputs.environment }}"
-            echo "DOMAIN=${{ vars.DOMAIN }}"
+            echo "APP_ENV=$APP_ENVIRONMENT"
+            echo "DOMAIN=$DOMAIN"
             echo "HTTP_PORT=${{ vars.HTTP_PORT || 80 }}"
             echo "HTTPS_PORT=${{ vars.HTTPS_PORT || 443 }}"
             echo "EMAIL_FROM=${{ vars.EMAIL_FROM }}"
             echo "WEB_IMAGE=${{ steps.web.outputs.image }}"
-            echo "NOTIFICATIONS_IMAGE=${{ inputs.notifications_image }}"
+            echo "NOTIFICATIONS_IMAGE=$NOTIFICATIONS_IMAGE"
             echo "INTERNAL_HMAC_SECRET=$INTERNAL_HMAC_SECRET"
             echo "NOTIFICATIONS_DB_URL=$NOTIFICATIONS_DB_URL"
             echo "RESEND_API_KEY=$RESEND_API_KEY"
           } > deploy/.env
 
       - name: Ship and roll
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ssh target "mkdir -p $APP_DIR"
           scp deploy/compose.yml deploy/Caddyfile deploy/.env target:$APP_DIR/
           # Short-lived registry login with this job's GITHUB_TOKEN; logged out after pull.
-          echo "${{ secrets.GITHUB_TOKEN }}" | ssh target "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
+          echo "$GH_TOKEN" | ssh target "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin"
           ssh target "cd $APP_DIR && docker compose pull && docker compose up -d --remove-orphans && docker logout ghcr.io && docker image prune -f"
 
       - name: Smoke test
         run: |
           for i in $(seq 1 30); do
-            curl -fsS "https://${{ vars.DOMAIN }}/api/health" && exit 0
+            curl -fsS "https://$DOMAIN/api/health" && exit 0
             sleep 5
           done
           echo "health check failed"; exit 1

@@ -1,0 +1,66 @@
+# Daily 09:00 IST ntfy digest of NEW security alerts (opened in the last 24h).
+# GitHub has no Actions trigger for alert events, so this polls the REST API.
+#  - Code scanning + Dependabot alerts: readable with GITHUB_TOKEN (security-events: read).
+#  - Secret scanning alerts: GITHUB_TOKEN can't read them; add an optional fine-grained PAT
+#    SECURITY_ALERTS_TOKEN (this repo only, "Secret scanning alerts: read") to include them.
+name: Security alerts
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: read
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Collect new alerts
+        id: collect
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SS_TOKEN: ${{ secrets.SECURITY_ALERTS_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          q() { # $1 = token, $2 = path; prints [] when the feature is off or the token can't read it
+            local out
+            out=$(GH_TOKEN="$1" gh api -X GET "$2" -f state=open -f per_page=100 2>/dev/null) || out='[]'
+            jq 'if type == "array" then . else [] end' <<<"$out"
+          }
+          cs=$(q "$GH_TOKEN" "repos/$REPO/code-scanning/alerts" | jq --arg s "$since" '[.[] | select(.created_at >= $s)
+               | {sev: (.rule.security_severity_level // .rule.severity), what: .rule.description, url: .html_url}]')
+          da=$(q "$GH_TOKEN" "repos/$REPO/dependabot/alerts" | jq --arg s "$since" '[.[] | select(.created_at >= $s)
+               | {sev: .security_advisory.severity, what: "\(.dependency.package.name): \(.security_advisory.summary)", url: .html_url}]')
+          ss='[]'
+          if [[ -n "$SS_TOKEN" ]]; then
+            ss=$(q "$SS_TOKEN" "repos/$REPO/secret-scanning/alerts" | jq --arg s "$since" '[.[] | select(.created_at >= $s)
+                 | {sev: "critical", what: "Leaked \(.secret_type_display_name)", url: .html_url}]')
+          fi
+          all=$(jq -n --argjson a "$cs" --argjson b "$da" --argjson c "$ss" '$a + $b + $c')
+          n=$(jq length <<<"$all")
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          [[ "$n" == "0" ]] && { echo "No new alerts"; exit 0; }
+          prio=$(jq 'if any(.[]; .sev == "critical") then 5 elif any(.[]; .sev == "high" or .sev == "error") then 4 else 3 end' <<<"$all")
+          body=$(jq -r '.[:15][] | "- **\(.sev)** [\(.what)](\(.url))"' <<<"$all")
+          eot="EOT_$(openssl rand -hex 16)"
+          {
+            echo "priority=$prio"
+            echo "body<<$eot"; printf '%s\n' "$body"; echo "$eot"
+          } >> "$GITHUB_OUTPUT"
+      - if: steps.collect.outputs.count != '0'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: .github/actions }
+      - if: steps.collect.outputs.count != '0'
+        uses: ./.github/actions/ntfy
+        with:
+          topic-url: ${{ secrets.NTFY_TOPIC_URL }}
+          token: ${{ secrets.NTFY_TOKEN }}
+          title: "🛡️ ${{ steps.collect.outputs.count }} new security alert(s)"
+          message: ${{ steps.collect.outputs.body }}
+          priority: ${{ steps.collect.outputs.priority }}
+          tags: "shield"
+          click: ${{ github.server_url }}/${{ github.repository }}/security

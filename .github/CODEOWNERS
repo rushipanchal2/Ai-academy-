@@ -1,0 +1,6 @@
+# Default owner for everything. Split by path when more people join, e.g.:
+# /supabase/migrations/ @rushipanchal2 @db-reviewer
+*                       @rushipanchal2
+/.github/               @rushipanchal2
+/supabase/migrations/   @rushipanchal2
+/deploy/                @rushipanchal2
