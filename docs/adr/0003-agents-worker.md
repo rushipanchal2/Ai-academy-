@@ -1,5 +1,5 @@
 # ADR 0003: Agents worker on pg-boss with a database-enforced review gate
-- Status: accepted (Rishi asked for 24/7 content + marketing agents on free servers, 2026-12-19); PR pending
+- Status: accepted (Rishi asked for 24/7 content + marketing agents on free servers, 2026-12-19); PR #17
 - Context: one operator, free tiers only, portable to own servers. Agents must run around the clock but must not
   publish wrong content or spend money. The design doc fixed "LLM advises, code decides" and gates G0-G4.
 
@@ -21,7 +21,7 @@
 | n8n flows | another stateful service to run; code + tests are easier to review than flow JSON |
 
 ## Consequences
-- \+ No new infrastructure; runs on the Oracle free VM or anywhere Docker runs. Jobs survive restarts.
+- \+ No new infrastructure; one more compose profile on the free server. Jobs survive restarts.
 - \+ An injected feed item can at most produce a draft; it cannot publish or reach users.
 - − pg-boss polls Postgres (5 queues × 15 s); fine on the free tier, revisit if connections get tight.
 - − Single-replica assumption for stranded-work recovery; add a lease column before running two workers.

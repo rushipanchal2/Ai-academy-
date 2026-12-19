@@ -8,7 +8,7 @@ new ADR plus a "Superseded by" line in the old one; never rewrite history.
 |---|---|---|
 | [0001](0001-microservices.md) | Microservices on a shared Supabase Postgres (schema + role per service, outbox, HMAC) | accepted 2026-12-18 |
 | 0002 | In-house LLM hub instead of LiteLLM or Bifrost | accepted ([PR #11](https://github.com/rushipanchal2/ai-academy-/pull/11)) |
-| [0003](0003-agents-worker.md) | Agents worker on pg-boss; review gate enforced in Postgres | accepted (PR pending) |
+| [0003](0003-agents-worker.md) | Agents worker on pg-boss; review gate enforced in Postgres | accepted (PR #17) |
 
 ## Decisions recorded elsewhere (candidates for ADRs)
 | Decision | Where today |

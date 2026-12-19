@@ -20,6 +20,8 @@ const schema = z.object({
   CRON_NEWS_DIGEST: z.string().default("30 7 * * *"),
   CRON_CONTENT: z.string().default("*/10 * * * *"),
   CRON_OPS: z.string().default("*/15 * * * *"),
+  CRON_MARKETING_PLAN: z.string().default("0 8 * * *"),
+  CRON_MARKETING_DRAFT: z.string().default("20 * * * *"),
   FETCH_USER_AGENT: z.string().default("AIAcademyNewsBot/0.1 (+https://github.com/rushipanchal2/ai-academy-)"),
 });
 export type Config = z.infer<typeof schema>;

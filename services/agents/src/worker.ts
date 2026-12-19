@@ -2,6 +2,7 @@ import { PgBoss } from "pg-boss";
 import { buildDigest, draftNews, fetchNews } from "./pipelines/news.js";
 import { runContent } from "./pipelines/content.js";
 import { runOps } from "./pipelines/ops.js";
+import { draftMarketing, planMarketing } from "./pipelines/marketing.js";
 import { runLogged, type Deps, type Pipeline } from "./runner.js";
 import type { Config } from "./config.js";
 
@@ -12,6 +13,8 @@ export const jobs = (cfg: Config): Job[] => [
   { name: "news-draft", cron: cfg.CRON_NEWS_DRAFT, fn: draftNews, expireInSeconds: 1800 },
   { name: "news-digest", cron: cfg.CRON_NEWS_DIGEST, fn: buildDigest, expireInSeconds: 300 },
   { name: "content-factory", cron: cfg.CRON_CONTENT, fn: runContent, expireInSeconds: 1800 },
+  { name: "marketing-plan", cron: cfg.CRON_MARKETING_PLAN, fn: planMarketing, expireInSeconds: 300 },
+  { name: "marketing-draft", cron: cfg.CRON_MARKETING_DRAFT, fn: draftMarketing, expireInSeconds: 1800 },
   { name: "ops", cron: cfg.CRON_OPS, fn: (d) => runOps(d), expireInSeconds: 300 },
 ];
 

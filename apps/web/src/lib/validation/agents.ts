@@ -38,3 +38,46 @@ export const settingsSchema = z.object({
 });
 
 export const sourceToggleSchema = z.object({ id: z.uuid(), enabled: z.enum(["true", "false"]).transform((v) => v === "true") });
+
+// ---------------------------------------------------------------- marketing
+const CHANNELS = ["linkedin", "x", "instagram", "blog", "email"] as const;
+const list = z.string().transform((s) => s.split(/[\n,]/).map((l) => l.trim()).filter(Boolean));
+const channelsField = z.preprocess((v) => (typeof v === "string" ? v.split(",").filter(Boolean) : v), z.array(z.enum(CHANNELS)).min(1, "Pick at least one channel"));
+
+export const brandSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  tagline: z.string().trim().max(160),
+  audience: z.string().trim().min(1).max(400),
+  voice: list.pipe(z.array(z.string().max(120)).max(10)),
+  avoid: list.pipe(z.array(z.string().max(60)).max(60)),
+  hashtags: list.pipe(z.array(z.string().regex(/^#[A-Za-z0-9_]{2,40}$/, "Hashtags look like #AIEngineering")).max(10)),
+  cta_url: z.url().refine((u) => u.startsWith("https://"), "Use an https URL").or(z.literal("")),
+  emoji: z.enum(["none", "sparing"]),
+  marketingDailyCap: z.coerce.number().int().min(0).max(100),
+  autoBriefs: z.literal("on").optional().transform((v) => v === "on"),
+});
+
+export const campaignSchema = z.object({
+  name: z.string().trim().min(1, "Name it").max(120),
+  goal: z.string().trim().min(1, "What should it achieve?").max(1000),
+  keyMessage: z.string().trim().max(1000).optional().transform((s) => s || undefined),
+  channels: channelsField,
+  startsOn: z.iso.date(),
+  endsOn: z.iso.date(),
+  postsPerWeek: z.coerce.number().int().min(1).max(14).catch(3),
+}).refine((c) => c.endsOn >= c.startsOn, { message: "End date is before the start", path: ["endsOn"] });
+
+export const campaignStatusSchema = z.object({ id: z.uuid(), status: z.enum(["active", "paused", "done"]) });
+
+export const briefSchema = z.object({
+  kind: z.enum(["social_pack", "blog_post", "newsletter"]),
+  topic: z.string().trim().min(1, "Topic is required").max(300),
+  facts: z.string().trim().min(1, "Give the facts the post may use").max(20_000),
+  links: list.pipe(z.array(z.url().refine((u) => u.startsWith("https://"), "https links only")).max(10)),
+  channels: channelsField.optional(),
+});
+
+export const markPostedSchema = z.object({
+  id: z.uuid(),
+  url: z.url().refine((u) => u.startsWith("https://"), "Use the https link of the live post").optional().or(z.literal("").transform(() => undefined)),
+});

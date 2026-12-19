@@ -7,11 +7,13 @@ export type ContentKind = "card_deck" | "quiz" | "short_card";
 export type ContentResult =
   | { ok: true; output: unknown; model: string | null; jobId: string; reused: boolean }
   | { ok: false; retryable: boolean; status: number; error: string };
+export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 export type ChatOutcome = { ok: true; content: string; model: string | null } | { ok: false; retryable: boolean; status: number; error: string };
 
 export interface Hub {
   content(kind: ContentKind, input: unknown, idempotencyKey: string): Promise<ContentResult>;
   chat(alias: string, system: string, user: string, maxTokens: number): Promise<ChatOutcome>;
+  chatMessages(alias: string, messages: ChatMessage[], maxTokens: number, temperature?: number): Promise<ChatOutcome>;
   /** null = unknown (no agent secret); otherwise whether the alias has at least one usable route. */
   aliasUsable(alias: string): Promise<boolean | null>;
   health(): Promise<boolean>;
@@ -57,10 +59,14 @@ export class HttpHub implements Hub {
     return { ok: false, retryable: retryable(r.status), status: r.status, error: errText(j, r.status) };
   }
 
-  async chat(alias: string, system: string, user: string, maxTokens: number): Promise<ChatOutcome> {
+  chat(alias: string, system: string, user: string, maxTokens: number): Promise<ChatOutcome> {
+    return this.chatMessages(alias, [{ role: "system", content: system }, { role: "user", content: user }], maxTokens, 0);
+  }
+
+  async chatMessages(alias: string, messages: ChatMessage[], maxTokens: number, temperature = 0.4): Promise<ChatOutcome> {
     const r = await this.call("/v1/chat/completions", {
-      method: "POST", auth: this.o.apiKey, timeoutMs: 120_000,
-      body: { model: alias, temperature: 0, max_tokens: maxTokens, response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, { role: "user", content: user }] },
+      method: "POST", auth: this.o.apiKey, timeoutMs: 180_000,
+      body: { model: alias, temperature, max_tokens: maxTokens, response_format: { type: "json_object" }, messages },
     });
     const j = r.json as { choices?: Array<{ message?: { content?: unknown } }>; model?: string } | null;
     const content = j?.choices?.[0]?.message?.content;

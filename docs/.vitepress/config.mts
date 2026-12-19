@@ -84,7 +84,7 @@ export default defineConfig({
         { text: "Environments", link: "/operations/environments" },
         { text: "Deploy pipeline", link: "/deploy" },
         { text: "Runbook", link: "/operations/runbook" },
-        { text: "Oracle VM (hub + agents)", link: "/operations/agents-vm" },
+        { text: "Agents worker on the server", link: "/operations/agents-vm" },
         { text: "GitHub automation & alerts", link: "/github" },
       ] },
       { text: "Reference", items: [

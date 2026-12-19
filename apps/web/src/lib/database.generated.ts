@@ -25,6 +25,98 @@ export type Database = {
   };
   public: {
     Tables: {
+      marketing_briefs: {
+        Row: {
+          attempts: number;
+          campaign_id: string | null;
+          channels: string[];
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          input: NonNullable<Json>;
+          kind: string;
+          last_error: string | null;
+          source_ref: string | null;
+          status: string;
+          topic: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          campaign_id?: string | null;
+          channels?: string[];
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          input?: NonNullable<Json>;
+          kind: string;
+          last_error?: string | null;
+          source_ref?: string | null;
+          status?: string;
+          topic: string;
+          updated_at?: string;
+        };
+        Update: {
+          attempts?: number;
+          campaign_id?: string | null;
+          channels?: string[];
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          input?: NonNullable<Json>;
+          kind?: string;
+          last_error?: string | null;
+          source_ref?: string | null;
+          status?: string;
+          topic?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      marketing_campaigns: {
+        Row: {
+          channels: string[];
+          created_at: string;
+          created_by: string | null;
+          ends_on: string;
+          goal: string;
+          id: string;
+          key_message: string | null;
+          name: string;
+          posts_per_week: number;
+          starts_on: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channels?: string[];
+          created_at?: string;
+          created_by?: string | null;
+          ends_on: string;
+          goal: string;
+          id?: string;
+          key_message?: string | null;
+          name: string;
+          posts_per_week?: number;
+          starts_on: string;
+          status?: string;
+        };
+        Update: {
+          channels?: string[];
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string;
+          goal?: string;
+          id?: string;
+          key_message?: string | null;
+          name?: string;
+          posts_per_week?: number;
+          starts_on?: string;
+          status?: string;
+        };
+        Relationships: [];
+      };
       agent_runs: {
         Row: {
           error: string | null;
@@ -264,6 +356,7 @@ export type Database = {
       };
       review_items: {
         Row: {
+          channel: string | null;
           checks: NonNullable<Json>;
           created_at: string;
           decided_at: string | null;
@@ -277,11 +370,13 @@ export type Database = {
           origin_id: string | null;
           payload: NonNullable<Json>;
           published_ref: string | null;
+          scheduled_for: string | null;
           status: string;
           title: string;
         };
         ComputedFields: never;
         Insert: {
+          channel?: string | null;
           checks?: NonNullable<Json>;
           created_at?: string;
           decided_at?: string | null;
@@ -295,10 +390,12 @@ export type Database = {
           origin_id?: string | null;
           payload: NonNullable<Json>;
           published_ref?: string | null;
+          scheduled_for?: string | null;
           status?: string;
           title: string;
         };
         Update: {
+          channel?: string | null;
           checks?: NonNullable<Json>;
           created_at?: string;
           decided_at?: string | null;
@@ -312,6 +409,7 @@ export type Database = {
           origin_id?: string | null;
           payload?: NonNullable<Json>;
           published_ref?: string | null;
+          scheduled_for?: string | null;
           status?: string;
           title?: string;
         };
@@ -952,6 +1050,10 @@ export type Database = {
       };
     };
     Functions: {
+      marketing_mark_posted: {
+        Args: { _id: string; _url?: string };
+        Returns: string;
+      };
       review_decide: {
         Args: { _approve: boolean; _id: string; _note?: string };
         Returns: string;

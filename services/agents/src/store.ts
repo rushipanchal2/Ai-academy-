@@ -8,7 +8,15 @@ export type Settings = {
   newsDailyCap: number;
   contentDailyCap: number;
   digestEnabled: boolean;
+  brand: unknown;
+  marketingDailyCap: number;
+  autoBriefs: boolean;
 };
+export type BriefKind = "social_pack" | "blog_post" | "newsletter";
+export type Brief = { id: string; kind: BriefKind; topic: string; input: Record<string, unknown>; channels: string[]; campaign_id: string | null; attempts: number };
+export type BriefInsert = { kind: BriefKind; topic: string; input: Record<string, unknown>; channels: string[]; campaignId: string | null; sourceRef: string };
+export type Campaign = { id: string; name: string; goal: string; key_message: string | null; channels: string[]; posts_per_week: number; briefs_this_week: number };
+export type PublishedShort = Short & { id: string };
 export type Source = { id: string; name: string; kind: "rss" | "hf_daily_papers"; url: string; source_type: string; max_items: number };
 export type NewsRow = { source_id: string; url: string; url_hash: string; title: string; title_key: string; abstract: string; source_type: string; published_at: Date | null; score: number };
 export type NewsItem = NewsRow & { id: string };
@@ -17,6 +25,7 @@ export type ReviewInsert = {
   kind: "card_deck" | "quiz" | "short_card" | "newsletter" | "social_post" | "blog_post";
   title: string; payload: Record<string, unknown>; origin: "content_plan" | "news" | "digest" | "marketing";
   originId: string | null; checks: Record<string, unknown>; model: string | null; idempotencyKey: string;
+  channel?: string | null; scheduledFor?: Date | null;
 };
 export type Short = { headline: string; summary: string; takeaway: string | null; tags: string[]; source_url: string; slug: string; published_at: Date };
 
@@ -39,6 +48,13 @@ export interface Store {
   pendingReviews(): Promise<number>;
   housekeeping(startup: boolean): Promise<Record<string, number>>;
   ping(): Promise<boolean>;
+  // marketing
+  shortsWithoutBrief(hours: number, limit: number): Promise<PublishedShort[]>;
+  activeCampaigns(weekStartIso: string): Promise<Campaign[]>;
+  insertBrief(b: BriefInsert): Promise<boolean>;
+  claimBriefs(limit: number): Promise<Brief[]>;
+  finishBrief(id: string, status: "drafted" | "failed" | "pending", error?: string): Promise<void>;
+  takenSlots(channel: string): Promise<number[]>;
 }
 
 const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
@@ -56,6 +72,9 @@ export class PgStore implements Store {
       newsDailyCap: num(m.get("news.daily_cap"), 20),
       contentDailyCap: num(m.get("content.daily_cap"), 10),
       digestEnabled: m.get("digest.enabled") !== false,
+      brand: m.get("brand.profile") ?? {},
+      marketingDailyCap: num(m.get("marketing.daily_cap"), 12),
+      autoBriefs: m.get("marketing.auto_briefs") !== false,
     };
   }
 
@@ -130,9 +149,9 @@ export class PgStore implements Store {
 
   async insertReview(r: ReviewInsert) {
     const { rows } = await this.pool.query<{ id: string }>(
-      `insert into public.review_items (kind, title, payload, origin, origin_id, checks, model, idempotency_key)
-       values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict (idempotency_key) do nothing returning id`,
-      [r.kind, r.title.slice(0, 300), JSON.stringify(r.payload), r.origin, r.originId, JSON.stringify(r.checks), r.model, r.idempotencyKey]);
+      `insert into public.review_items (kind, title, payload, origin, origin_id, checks, model, idempotency_key, channel, scheduled_for)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict (idempotency_key) do nothing returning id`,
+      [r.kind, r.title.slice(0, 300), JSON.stringify(r.payload), r.origin, r.originId, JSON.stringify(r.checks), r.model, r.idempotencyKey, r.channel ?? null, r.scheduledFor ?? null]);
     return rows[0]?.id ?? null;
   }
 
@@ -171,6 +190,7 @@ export class PgStore implements Store {
     const q = async (sql: string) => (await this.pool.query(sql)).rowCount ?? 0;
     return {
       plansRequeued: await q("update public.content_plans set status = 'pending' where status = 'generating' and updated_at < now() - interval '30 minutes'"),
+      briefsRequeued: await q("update public.marketing_briefs set status = 'pending' where status = 'generating' and updated_at < now() - interval '30 minutes'"),
       // Single worker replica: anything still "queued" at startup was stranded by the previous process.
       newsRequeued: startup ? await q("update public.news_items set status = 'new' where status = 'queued'") : 0,
       runsPruned: await q("delete from public.agent_runs where started_at < now() - interval '30 days'"),
@@ -180,5 +200,50 @@ export class PgStore implements Store {
 
   async ping() {
     return this.pool.query("select 1").then(() => true, () => false);
+  }
+
+  async shortsWithoutBrief(hours: number, limit: number) {
+    const { rows } = await this.pool.query<PublishedShort>(
+      `select s.id, s.headline, s.summary, s.takeaway, s.tags, s.source_url, s.slug, s.published_at from public.ai_shorts s
+        where s.published_at > now() - make_interval(hours => $1)
+          and not exists (select 1 from public.marketing_briefs b where b.source_ref = 'short:' || s.id::text)
+        order by s.published_at desc limit $2`, [hours, limit]);
+    return rows;
+  }
+
+  async activeCampaigns(weekStartIso: string) {
+    const { rows } = await this.pool.query<Campaign>(
+      `select c.id, c.name, c.goal, c.key_message, c.channels, c.posts_per_week,
+              (select count(*)::int from public.marketing_briefs b where b.campaign_id = c.id and b.created_at >= $1::timestamptz) as briefs_this_week
+         from public.marketing_campaigns c
+        where c.status = 'active' and current_date between c.starts_on and c.ends_on
+        order by c.created_at`, [weekStartIso]);
+    return rows;
+  }
+
+  async insertBrief(b: BriefInsert) {
+    const r = await this.pool.query(
+      `insert into public.marketing_briefs (kind, topic, input, channels, campaign_id, source_ref) values ($1, $2, $3, $4, $5, $6)
+       on conflict (source_ref) do nothing`,
+      [b.kind, b.topic.slice(0, 300), JSON.stringify(b.input), b.channels, b.campaignId, b.sourceRef]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async claimBriefs(limit: number) {
+    const { rows } = await this.pool.query<Brief>(
+      `update public.marketing_briefs set status = 'generating', attempts = attempts + 1
+        where id in (select id from public.marketing_briefs where status = 'pending' order by created_at limit $1 for update skip locked)
+        returning id, kind, topic, input, channels, campaign_id, attempts`, [limit]);
+    return rows;
+  }
+
+  async finishBrief(id: string, status: string, error?: string) {
+    await this.pool.query("update public.marketing_briefs set status = $2, last_error = $3 where id = $1", [id, status, error?.slice(0, 2000) ?? null]);
+  }
+
+  async takenSlots(channel: string) {
+    const { rows } = await this.pool.query<{ t: Date }>(
+      "select scheduled_for as t from public.review_items where channel = $1 and scheduled_for > now() and status in ('pending', 'approved', 'published')", [channel]);
+    return rows.map((r) => r.t.getTime());
   }
 }

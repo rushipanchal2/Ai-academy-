@@ -16,3 +16,21 @@ describe("agents validation", () => {
     expect(settingsSchema.parse({ newsGate: "review", newsDailyCap: "20", newsAutoMinScore: "0.8", contentDailyCap: "5", paused: "on" }).paused).toBe(true);
   });
 });
+
+import { brandSchema, campaignSchema, markPostedSchema } from "@/lib/validation/agents";
+
+describe("marketing validation", () => {
+  it("parses the brand form and rejects bad hashtags / http links", () => {
+    const b = brandSchema.parse({ name: "AI Academy", tagline: "", audience: "engineers", voice: "plain\nprecise", avoid: "game-changer, 10x", hashtags: "#LLM, #AIEngineering", cta_url: "https://academy.test", emoji: "none", marketingDailyCap: "12" });
+    expect(b).toMatchObject({ voice: ["plain", "precise"], avoid: ["game-changer", "10x"], hashtags: ["#LLM", "#AIEngineering"], autoBriefs: false });
+    expect(brandSchema.safeParse({ ...b, voice: "", avoid: "", hashtags: "LLM", marketingDailyCap: "1" }).success).toBe(false);
+    expect(brandSchema.safeParse({ ...b, voice: "", avoid: "", hashtags: "", cta_url: "http://x.test", marketingDailyCap: "1" }).success).toBe(false);
+  });
+  it("validates campaign dates and channels", () => {
+    const base = { name: "Launch", goal: "g", startsOn: "2026-12-20", endsOn: "2026-12-31", channels: "linkedin,email" };
+    expect(campaignSchema.parse(base).channels).toEqual(["linkedin", "email"]);
+    expect(campaignSchema.safeParse({ ...base, endsOn: "2026-12-01" }).success).toBe(false);
+    expect(campaignSchema.safeParse({ ...base, channels: "tiktok" }).success).toBe(false);
+    expect(markPostedSchema.safeParse({ id: "7f9c1b0e-2a7b-4c1e-9d2a-6c3e1f0a9b11", url: "http://insecure.test" }).success).toBe(false);
+  });
+});

@@ -112,7 +112,7 @@ Agent or batch CLI → `POST /v1/content/tasks` (`card_deck`, `quiz`, `short_car
 headroom → structured output validated against `@academy/shared/cards` → human review gate → seed/import. See
 [ADR 0002 on the PR branch](https://github.com/rushipanchal2/ai-academy-/pull/11).
 
-## Agents: draft → review → publish (PR pending)
+## Agents: draft → review → publish (PR #17)
 ```mermaid
 sequenceDiagram
   participant C as pg-boss cron

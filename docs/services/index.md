@@ -11,7 +11,7 @@
 | exams (+ AI grading worker) | `services/exams` | planned (Phase 4) | | `exams.*` | | | |
 | certificates | `services/certificates` | planned (Phase 5) | | `certs.*` | | | |
 | referrals / payouts | `services/referrals` | planned (Phase 6) | | `referrals.*` | | | |
-| agents | `services/agents` | **PR pending** (on #11) | 8083 (health only) | `public.agent_*`, `news_items`, `content_plans`, `review_items` (insert only), `pgboss.*` | `agents_service` | pg-boss cron | llm-hub, RSS/arXiv/HF feeds, ntfy |
+| agents | `services/agents` | **PR #17** (on #11) | 8083 (health only) | `public.agent_*`, `news_items`, `content_plans`, `review_items` (insert only), `pgboss.*` | `agents_service` | pg-boss cron | llm-hub, RSS/arXiv/HF feeds, ntfy |
 
 Pages: [web](web.md) · [notifications](notifications.md) · [llm-hub](llm-hub.md) · [agents](agents.md) · [shared contracts](shared.md).
 Pending services are documented in their PRs (`docs/billing.md` in #12); their pages move here when they merge.

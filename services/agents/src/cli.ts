@@ -1,6 +1,6 @@
 /**
  * Run one pipeline now, outside the schedule (operator / smoke test):
- *   pnpm --filter @academy/agents run-once news-fetch|news-draft|news-digest|content-factory|ops
+ *   pnpm --filter @academy/agents run-once news-fetch|news-draft|news-digest|content-factory|marketing-plan|marketing-draft|ops
  */
 import { loadConfig } from "./config.js";
 import { buildDeps } from "./deps.js";

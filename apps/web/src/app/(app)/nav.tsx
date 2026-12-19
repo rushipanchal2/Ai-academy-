@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookOpen, Compass, LayoutDashboard, LibraryBig, Menu, ScrollText, ShieldCheck, UserRound, Users, X, Cpu, Bot, Newspaper } from "lucide-react";
+import { BookOpen, Compass, LayoutDashboard, LibraryBig, Menu, ScrollText, ShieldCheck, UserRound, Users, X, Cpu, Bot, Newspaper, Megaphone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -27,6 +27,7 @@ const SECTIONS = [
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },
       { href: "/admin/llm-hub", label: "LLM hub", icon: Cpu },
       { href: "/admin/agents", label: "Agents", icon: Bot },
+      { href: "/admin/marketing", label: "Marketing", icon: Megaphone },
     ],
   },
 ] as const;

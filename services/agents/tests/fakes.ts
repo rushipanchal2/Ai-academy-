@@ -1,8 +1,9 @@
 import type { Hub, ContentResult, ChatOutcome } from "../src/hub.js";
 import type { Deps } from "../src/runner.js";
-import type { NewsItem, NewsRow, Plan, ReviewInsert, Settings, Short, Source, Store } from "../src/store.js";
+import type { Brief, BriefInsert, Campaign, NewsItem, NewsRow, Plan, PublishedShort, ReviewInsert, Settings, Short, Source, Store } from "../src/store.js";
+import type { ChatMessage } from "../src/hub.js";
 
-export const defaultSettings: Settings = { paused: false, newsGate: "review", newsDailyCap: 20, contentDailyCap: 10, digestEnabled: true };
+export const defaultSettings: Settings = { paused: false, newsGate: "review", newsDailyCap: 20, contentDailyCap: 10, digestEnabled: true, brand: { name: "AI Academy", avoid: ["game-changer"], hashtags: ["#LLM"], cta_url: "https://academy.test" }, marketingDailyCap: 12, autoBriefs: true };
 
 export class FakeStore implements Store {
   settingsV: Settings = { ...defaultSettings };
@@ -59,6 +60,24 @@ export class FakeStore implements Store {
   async pendingReviews() { return this.reviews.filter((r) => r.status === "pending").length; }
   async housekeeping() { return { plansRequeued: 0, newsRequeued: 0, runsPruned: 0, newsPruned: 0 }; }
   async ping() { return true; }
+  publishedShorts: PublishedShort[] = [];
+  campaigns: Campaign[] = [];
+  briefs: Array<BriefInsert & { id: string; status: string; attempts: number; last_error?: string }> = [];
+  slots = new Map<string, number[]>();
+  async shortsWithoutBrief(_h: number, limit: number) { return this.publishedShorts.filter((s) => !this.briefs.some((b) => b.sourceRef === `short:${s.id}`)).slice(0, limit); }
+  async activeCampaigns() { return this.campaigns; }
+  async insertBrief(b: BriefInsert) {
+    if (this.briefs.some((x) => x.sourceRef === b.sourceRef)) return false;
+    this.briefs.push({ ...b, id: `b${this.briefs.length + 1}`, status: "pending", attempts: 0 });
+    return true;
+  }
+  async claimBriefs(limit: number): Promise<Brief[]> {
+    const picked = this.briefs.filter((b) => b.status === "pending").slice(0, limit);
+    picked.forEach((b) => { b.status = "generating"; b.attempts++; });
+    return picked.map((b) => ({ id: b.id, kind: b.kind, topic: b.topic, input: b.input, channels: b.channels, campaign_id: b.campaignId, attempts: b.attempts }));
+  }
+  async finishBrief(id: string, status: string, error?: string) { Object.assign(this.briefs.find((b) => b.id === id)!, { status, last_error: error }); }
+  async takenSlots(channel: string) { return this.slots.get(channel) ?? []; }
 }
 
 export class FakeHub implements Hub {
@@ -72,6 +91,12 @@ export class FakeHub implements Hub {
     return this.contentQueue.shift() ?? { ok: false, retryable: true, status: 503, error: "no healthy route" };
   }
   async chat() { return this.chatReply; }
+  writerQueue: ChatOutcome[] = [];
+  writerCalls: ChatMessage[][] = [];
+  async chatMessages(_alias: string, messages: ChatMessage[]) {
+    this.writerCalls.push(messages);
+    return this.writerQueue.shift() ?? { ok: false as const, retryable: true, status: 503, error: "no healthy route" };
+  }
   async aliasUsable() { return this.usable; }
   async health() { return this.ready; }
 }

@@ -47,7 +47,7 @@ flowchart TB
     notif["notifications (services/notifications)<br/>Hono API + outbox worker, :8081"]
     billing["billing (services/billing)<br/>Hono, Razorpay, GST invoices, :8082<br/>PR #12"]:::pending
     hub["llm-hub (services/llm-hub)<br/>LLM gateway + content tasks<br/>PR #11"]:::pending
-    agents["agents (services/agents)<br/>pg-boss cron: content, AI news<br/>drafts → review queue · PR pending"]:::pending
+    agents["agents (services/agents)<br/>pg-boss cron: content, AI news<br/>drafts → review queue · PR #17"]:::pending
   end
   subgraph supabase[Supabase project per environment]
     auth[Auth: email OTP, Google]
@@ -78,7 +78,7 @@ flowchart TB
 | `notifications` | Node 22, Hono, `pg` | internal only | `notify.outbox` |
 | `billing` (PR #12) | Hono, Razorpay, react-pdf | internal only; also embeddable in-process for the Vercel test | `billing.*` |
 | `llm-hub` (PR #11) | Hono, OpenAI-compatible passthrough + Anthropic adapter | internal only | `llm_hub.*` |
-| `agents` (PR pending) | Node 22, pg-boss 12, fast-xml-parser | no inbound (health on :8083) | `agent_*`, `news_items`, `content_plans`, `review_items`, `ai_shorts`, `pgboss.*` |
+| `agents` (PR #17) | Node 22, pg-boss 12, fast-xml-parser | no inbound (health on :8083) | `agent_*`, `news_items`, `content_plans`, `review_items`, `ai_shorts`, `pgboss.*` |
 | Supabase | managed (free tier) now; self-hostable later | public API (anon/publishable key, RLS) | everything |
 
 Details per service: [Service catalog](../services/index.md).

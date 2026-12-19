@@ -44,10 +44,10 @@ Open ports 80/443. Point `DOMAIN` DNS (A record) at the server; Caddy obtains TL
 Test and production can share one server (different `DOMAIN`, and set `HTTP_PORT`/`HTTPS_PORT` only if you put a
 shared proxy in front); separate servers are simpler.
 
-### Oracle free VM: LLM hub + agents (not deployed by this workflow)
-The always-on AI stack (`services/llm-hub`, `services/agents`) runs on its own VM with `deploy/agents-vm/compose.yml`.
-Its secrets (provider keys, `AGENT_SECRET`, `agents_app` DB URL, hub key `LLM_HUB_API_KEY`) live only in
-`services/*/.env` on that VM, never in GitHub. Steps: [Oracle VM](operations/agents-vm.md).
+### Agents worker (compose profile `agents`)
+Secrets (`agents_app` DB URL, hub key `LLM_HUB_API_KEY`, `LLM_HUB_AGENT_SECRET`, `NTFY_TOPIC_URL`) live only in a
+server-side `agents.env`, never in GitHub. Server wiring comes with PR #18; worker setup:
+[Agents worker on the server](operations/agents-vm.md).
 
 ### GitHub → Settings → Environments
 Create `test` and `production`. On `production`: Required reviewers = you; Deployment branches = `main` only.

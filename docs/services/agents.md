@@ -3,7 +3,7 @@
 The 24/7 worker that drafts academy content through the [LLM hub](llm-hub.md) and puts every draft in a human
 review queue. **Rule: LLM advises, code decides.** The worker can only insert drafts; publishing happens inside
 `review_decide()` (admin) or, for AI news only, `agents_auto_publish()` once the admin turns the news gate to `auto`.
-Nothing is sent or posted outside the platform. Status: **PR pending** (stacked on llm-hub #11). Decision record:
+Nothing is sent or posted outside the platform. Status: **PR #17** (stacked on llm-hub #11). Decision record:
 [ADR 0003](../adr/0003-agents-worker.md).
 
 ## Pipelines (pg-boss cron, `Asia/Kolkata`)
@@ -13,6 +13,8 @@ Nothing is sent or posted outside the platform. Status: **PR pending** (stacked 
 | `news-draft` | `10,40 * * * *` | yes | top items with score ≥ 0.6 → hub `short_card` → checks → `review_items` (auto-publish only if gate = auto) |
 | `news-digest` | `30 7 * * *` | no | ≥ 3 shorts in 24 h → one newsletter draft per day (`digest:<date>`) |
 | `content-factory` | `*/10 * * * *` | yes | admin-queued `content_plans` → hub `card_deck` / `quiz` → contract + critic checks → `review_items` |
+| `marketing-plan` | `0 8 * * *` | no | briefs from new AI shorts (top 2/day), a Monday blog brief from the week's shorts, and active campaigns (posts spread over the week, rotating angles) |
+| `marketing-draft` | `20 * * * *` | yes | briefs → `tier-content` (own Zod contract, 1 repair turn) → brand checks + critic → one review item per channel with a calendar slot |
 | `ops` | `*/15 * * * *` | no | recover stranded work, prune logs (30/45 days), ntfy on hub outage / no free route / backlog ≥ 40 |
 
 Queues use the `exclusive` policy (a slow run never overlaps the next tick), one retry, 7-day job retention.
@@ -39,25 +41,41 @@ it only blocks auto-publish (`news.auto_min_score`, default 0.8).
 | `quiz` | appended to `quiz_questions` of the target lesson (must be kind `quiz`) |
 | `newsletter`, `social_post`, `blog_post` | status `approved` only: a human sends/posts (no outbound connectors yet) |
 
+## Marketing (brand voice → briefs → drafts → calendar)
+- **Brand profile** (`agent_settings` key `brand.profile`, edited in `/admin/marketing`): name, tagline, audience,
+  voice traits, "never say" list, hashtags, CTA URL, emoji policy. Injected into every marketing prompt.
+- **Briefs** (`marketing_briefs`): `social_pack` (LinkedIn post, X thread, Instagram carousel slides + caption),
+  `blog_post` (title/slug/meta/keywords/markdown, SEO structure checks), `newsletter`. Sources: admin form, fresh
+  AI shorts, weekly blog, campaigns. `source_ref` makes auto-briefs idempotent.
+- **Brand checks** (deterministic, decide `passed`): banned phrases, emoji, links not in the brief, numbers not in
+  the brief, channel length limits, blog word count / H2 structure / keyword in title. Failing drafts get one repair
+  turn with the exact issues, then go to review flagged rather than dropped.
+- **Calendar**: each draft gets the next free IST slot for its channel (LinkedIn Tue to Thu 09:30, X weekdays 18:30 + Sat
+  11:00, Instagram Wed/Sat 19:00, blog Mon 10:00, email Fri 08:00).
+- **Posting is manual**: approve in the review queue → `/admin/marketing` "Ready to post" → copy, post, then
+  `marketing_mark_posted(id, url)` (admin, audited). A social/email connector can replace that step later behind
+  the same approval.
+
 ## Budgets and quotas
-- Daily caps in `agent_settings` (`news.daily_cap` 20, `content.daily_cap` 10), counted from `review_items` per IST day.
+- Daily caps in `agent_settings` (`news.daily_cap` 20, `content.daily_cap` 10, `marketing.daily_cap` 12), counted from `review_items` per IST day.
 - Before an LLM run the worker asks the hub (`/internal/state`, needs `LLM_HUB_AGENT_SECRET`) whether `tier-content`
   has a usable route; if not the run is `skipped`, not failed. A retryable hub error (429/5xx/timeout) stops the batch
   and returns items to the queue.
 - Hub virtual key: `keys create agents tier-content,tier-free,tier-fast --content` (budget 0 = free routes only).
 
-## Data (migration `20261219000500_agents.sql`)
-`agent_settings`, `agent_sources`, `agent_runs`, `news_items`, `content_plans`, `review_items`, `ai_shorts` in
-`public` (admin-only RLS; `ai_shorts` public read). Worker role `agents_service`: insert/update drafts and logs, no
+## Data (migrations `20261219000500_agents.sql`, `20261219000600_marketing.sql`)
+`agent_settings`, `agent_sources`, `agent_runs`, `news_items`, `content_plans`, `review_items` (+ `channel`,
+`scheduled_for`), `ai_shorts`, `marketing_campaigns`, `marketing_briefs` in `public` (admin-only RLS; `ai_shorts` public read). Worker role `agents_service`: insert/update drafts and logs, no
 `update` on `review_items`, no write on `ai_shorts`/`lesson_content`. pg-boss tables live in schema `pgboss`
 (created by the migration; the worker installs its tables with `createSchema: false`).
 
 ## Admin UI
 `/admin/agents`: review queue with live previews (real card renderer), approve/reject with note, content plan form
-(target lesson picker), gates and caps, sources on/off, last 25 runs. Public: `/news`.
+(target lesson picker), gates and caps, sources on/off, last 25 runs. `/admin/marketing`: 14-day calendar, ready-to-post
+(copy + mark posted), briefs, campaigns, brand voice. Public: `/news`.
 
 ## Config
 `services/agents/.env.example`. Required: `DATABASE_URL` (member of `agents_service`), `LLM_HUB_URL`,
 `LLM_HUB_API_KEY`. Optional: `LLM_HUB_AGENT_SECRET`, `NTFY_TOPIC_URL`, `SITE_URL`, `CRON_*`, `TZ_SCHEDULE`.
-Run one pipeline by hand: `pnpm --filter @academy/agents run-once news-fetch`.
-Deploy: [Oracle VM](../operations/agents-vm.md).
+Run one pipeline by hand: `pnpm --filter @academy/agents run-once news-fetch` (in the image: `node dist/cli.js <queue>`).
+Deploy: compose profile `agents` on the free server ([setup](../operations/agents-vm.md)).

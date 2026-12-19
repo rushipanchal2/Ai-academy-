@@ -11,7 +11,7 @@ explains ownership, the conceptual model and the rules every migration follows.
 | `notify` | `services/notifications` | `notifications_service` | none (no policies for users) | main |
 | `billing` | `services/billing` | `billing_service` | none; reads through `public.billing_*` definer helpers | PR #12 |
 | `llm_hub` | `services/llm-hub` | `llm_hub_service` | none (keys minted by CLI as owner) | main |
-| `public` (agents: `agent_*`, `news_items`, `content_plans`, `review_items`, `ai_shorts`) + `pgboss` | `services/agents` | `agents_service` (insert drafts, never decide) | admins read/configure under RLS; decisions via `review_decide()`; `ai_shorts` anon read | PR pending |
+| `public` (agents: `agent_*`, `news_items`, `content_plans`, `review_items`, `ai_shorts`, `marketing_*`) + `pgboss` | `services/agents` | `agents_service` (insert drafts, never decide) | admins read/configure under RLS; decisions via `review_decide()` / `marketing_mark_posted()`; `ai_shorts` anon read | PR #17 |
 
 A LOGIN user per environment is granted the service role out of band
 (`create role billing_app login password '…' in role billing_service;`), so passwords never live in migrations.
