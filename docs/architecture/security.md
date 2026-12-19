@@ -51,7 +51,7 @@ Multi-role per user. Source of truth: `public.user_roles`; constants in `package
 - Each service connects as its own LOGIN user inside a NOLOGIN role with grants on its schema only.
 - When a service needs the end user, `web` forwards the Supabase JWT and the service verifies it via JWKS.
 
-## External webhooks (Razorpay, PR #12)
+## External webhooks (Razorpay)
 Verify HMAC over the **raw** body before parsing; dedupe on `x-razorpay-event-id`; never trust the client callback
 alone (fetch the payment and compare order and amount); fulfil in one transaction with a row lock; ack permanent
 mismatches with 200 + `rejected` so the provider stops retrying. Live keys are refused unless
@@ -83,4 +83,4 @@ zizmor/actionlint. Container images pinned to exact versions. Tools with recent 
 - Trigger functions `handle_new_user`, `handle_user_email_change`, `audit_profile_update` are still executable by
   `authenticated` (Supabase advisor 0029; calling them errors, so nothing is exposed). Revoke in a follow-up migration.
 - No rate limiting yet beyond Supabase Auth's own (Phase 7).
-- Coupon global cap can overrun by the number of concurrent checkouts (PR #12, accepted for launch codes).
+- Coupon global cap can overrun by the number of concurrent checkouts (accepted for launch codes).

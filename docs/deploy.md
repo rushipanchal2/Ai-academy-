@@ -61,6 +61,8 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `SSH_PORT` (optional) | 22 | 22 |
 | `DEPLOY_SERVER` | `true` once the server + DNS exist; unset = migrations only | same |
 | `SEED_SAMPLE_DATA` | `true` = also load `supabase/seed.sql` + `supabase/seeds/*.sql` (sample courses + the free card course) | never set (workflow refuses) |
+| `SELLER_LEGAL_NAME`, `SELLER_STATE_CODE`, `SELLER_ADDRESS` | seller details on GST invoices | same |
+| `ALLOW_LIVE_PAYMENTS` | unset (live keys refused) | `true` only at go-live ([billing.md](billing.md)) |
 
 **Secrets** (per environment):
 | Name | What |
@@ -72,6 +74,9 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `INTERNAL_HMAC_SECRET` | `openssl rand -hex 32` (different per environment) |
 | `NOTIFICATIONS_DB_URL` | see above |
 | `RESEND_API_KEY` | optional; empty = emails are logged, not sent |
+| `BILLING_DB_URL` | `postgresql://billing_app:<password>@db.<ref>.supabase.co:5432/postgres` (role from [billing.md](billing.md) step 5) |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay test keys on `test`, live keys on `production` only after the go-live list in [billing.md](billing.md) |
+| `SELLER_GSTIN` | optional on test, required on production (billing refuses to start without it) |
 
 **Repository secrets** (not per environment): `NTFY_TOPIC_URL` (+ optional `NTFY_TOKEN`) for phone alerts, see [github.md](github.md).
 

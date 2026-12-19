@@ -76,6 +76,7 @@ export default defineConfig({
         { text: "Catalog", link: "/services/" },
         { text: "web (UI + BFF)", link: "/services/web" },
         { text: "notifications", link: "/services/notifications" },
+        { text: "billing", link: "/services/billing" },
         { text: "shared contracts", link: "/services/shared" },
       ] },
       { text: "Operations", items: [

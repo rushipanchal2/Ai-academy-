@@ -45,7 +45,7 @@ flowchart TB
   subgraph app[Private Docker network]
     web["web (apps/web)<br/>Next.js 16 App Router<br/>UI + BFF, :3000"]
     notif["notifications (services/notifications)<br/>Hono API + outbox worker, :8081"]
-    billing["billing (services/billing)<br/>Hono, Razorpay, GST invoices, :8082<br/>PR #12"]:::pending
+    billing["billing (services/billing)<br/>Hono, Razorpay, GST invoices, :8082"]
     hub["llm-hub (services/llm-hub)<br/>LLM gateway + content tasks<br/>PR #11"]:::pending
   end
   subgraph supabase[Supabase project per environment]
@@ -72,7 +72,7 @@ flowchart TB
 |---|---|---|---|
 | `web` | Next.js 16 (App Router, Cache Components, `output: standalone`), Tailwind v4, shadcn/ui | public via Caddy | none of its own; reads/writes as the user through RLS |
 | `notifications` | Node 22, Hono, `pg` | internal only | `notify.outbox` |
-| `billing` (PR #12) | Hono, Razorpay, react-pdf | internal only; also embeddable in-process for the Vercel test | `billing.*` |
+| `billing` | Hono, Razorpay, react-pdf | internal only; also embeddable in-process for the Vercel test | `billing.*` |
 | `llm-hub` (PR #11) | Hono, OpenAI-compatible passthrough + Anthropic adapter | internal only | `llm_hub.*` |
 | Supabase | managed (free tier) now; self-hostable later | public API (anon/publishable key, RLS) | everything |
 
