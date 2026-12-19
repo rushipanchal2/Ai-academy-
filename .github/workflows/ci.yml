@@ -43,7 +43,7 @@ jobs:
 
   database:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -57,6 +57,17 @@ jobs:
         with: { persist-credentials: false }
       - name: Migrations (applied twice) + RLS assertions
         run: bash supabase/tests/run.sh
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - name: Billing service against real Postgres (fulfilment race, invoice PDF)
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "create role billing_app login password 'ci' in role billing_service"
+          pnpm install --frozen-lockfile --filter @academy/billing...
+          pnpm --filter @academy/shared build
+          pnpm --filter @academy/billing test
+        env:
+          BILLING_TEST_DATABASE_URL: postgresql://billing_app:ci@localhost:5432/academy  # ephemeral CI container
 
   images:
     runs-on: ubuntu-latest
@@ -66,6 +77,7 @@ jobs:
         include:
           - { name: web, dockerfile: apps/web/Dockerfile }
           - { name: notifications, dockerfile: services/notifications/Dockerfile }
+          - { name: billing, dockerfile: services/billing/Dockerfile }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

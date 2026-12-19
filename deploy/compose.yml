@@ -19,6 +19,7 @@ services:
     restart: unless-stopped
     environment:
       NOTIFICATIONS_URL: http://notifications:8081
+      BILLING_URL: http://billing:8082
       INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
     expose: ["3000"]
     healthcheck:
@@ -35,6 +36,22 @@ services:
       EMAIL_FROM: ${EMAIL_FROM:-AI Academy <noreply@example.com>}
       SITE_URL: https://${DOMAIN}
     expose: ["8081"]   # internal only
+  billing:
+    image: ${BILLING_IMAGE}
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV}
+      BILLING_DATABASE_URL: ${BILLING_DB_URL}
+      INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET}
+      ALLOW_LIVE_PAYMENTS: ${ALLOW_LIVE_PAYMENTS:-false}
+      SELLER_LEGAL_NAME: ${SELLER_LEGAL_NAME}
+      SELLER_STATE_CODE: ${SELLER_STATE_CODE}
+      SELLER_ADDRESS: ${SELLER_ADDRESS}
+      SELLER_GSTIN: ${SELLER_GSTIN:-}
+    expose: ["8082"]   # internal only; Razorpay webhooks reach it via web /api/webhooks/razorpay
 volumes:
   caddy_data:
   caddy_config:

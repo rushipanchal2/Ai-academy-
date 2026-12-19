@@ -7,7 +7,8 @@
     "./rbac": { "types": "./dist/rbac.d.ts", "default": "./dist/rbac.js" },
     "./roles": { "types": "./dist/roles.d.ts", "default": "./dist/roles.js" },
     "./events": { "types": "./dist/events.d.ts", "default": "./dist/events.js" },
-    "./service-auth": { "types": "./dist/service-auth.d.ts", "default": "./dist/service-auth.js" }
+    "./service-auth": { "types": "./dist/service-auth.d.ts", "default": "./dist/service-auth.js" },
+    "./billing": { "types": "./dist/billing.d.ts", "default": "./dist/billing.js" }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

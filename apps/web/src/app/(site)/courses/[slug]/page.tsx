@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { ArrowRight, Check, Clock, GraduationCap, Layers, PlayCircle, UserRound } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CourseCover } from "@/components/lms/course-cover";
@@ -16,6 +16,7 @@ import { getCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
 import { getCourseProgress } from "@/lib/lms/learner";
 import { LEVEL_LABEL, formatMinutes, pct } from "@/lib/lms/format";
 import { formatINR } from "@/lib/utils";
+import { quote } from "@academy/shared/billing";
 import { enrollCourse } from "@/app/learn/actions";
 
 export async function generateMetadata({ params }: PageProps<"/courses/[slug]">): Promise<Metadata> {
@@ -25,8 +26,9 @@ export async function generateMetadata({ params }: PageProps<"/courses/[slug]">)
 
 async function EnrollPanel({ course }: { course: CourseDetail }) {
   const user = await getSessionUser();
+  // Indicative (intra-state split); exact CGST/SGST vs IGST is computed at checkout from the buyer's state.
+  const gst = quote({ listPaise: course.price_paise, sellerState: "00" }).totalPaise - course.price_paise;
   const firstPreview = lessonOrder(course).find((l) => l.is_preview);
-  const gst = Math.round(course.price_paise * 0.18);
 
   let body: React.ReactNode;
   let completedIds = new Set<string>();
@@ -70,7 +72,10 @@ async function EnrollPanel({ course }: { course: CourseDetail }) {
             <dt className="text-muted-foreground">GST (18%)</dt><dd className="text-right tabular-nums">{formatINR(gst)}</dd>
             <dt className="font-medium">Total</dt><dd className="text-right font-semibold tabular-nums">{formatINR(course.price_paise + gst)}</dd>
           </dl>
-          <Button size="lg" className="w-full" disabled title="Razorpay checkout ships in Phase 3">Buy now · coming soon</Button>
+          <Link href={`/checkout/${course.slug}`} className={buttonVariants({ size: "lg", className: "w-full" })}>
+            Buy now <ArrowRight />
+          </Link>
+          <p className="text-center text-xs text-muted-foreground">UPI, cards, netbanking via Razorpay · GST invoice included</p>
           {firstPreview && (
             <Link href={`/learn/${course.slug}/${firstPreview.slug}`} className={buttonVariants({ variant: "outline", className: "w-full" })}>
               <PlayCircle /> Watch free preview

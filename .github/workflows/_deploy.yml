@@ -5,6 +5,7 @@ on:
     inputs:
       environment: { type: string, required: true }   # test | production
       notifications_image: { type: string, required: true }
+      billing_image: { type: string, required: true }
 
 permissions:
   contents: read
@@ -24,6 +25,7 @@ jobs:
       APP_ENVIRONMENT: ${{ inputs.environment }}
       APP_DIR: /opt/ai-academy/${{ inputs.environment }}
       NOTIFICATIONS_IMAGE: ${{ inputs.notifications_image }}
+      BILLING_IMAGE: ${{ inputs.billing_image }}
       DOMAIN: ${{ vars.DOMAIN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -94,6 +96,11 @@ jobs:
           INTERNAL_HMAC_SECRET: ${{ secrets.INTERNAL_HMAC_SECRET }}
           NOTIFICATIONS_DB_URL: ${{ secrets.NOTIFICATIONS_DB_URL }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          BILLING_DB_URL: ${{ secrets.BILLING_DB_URL }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          RAZORPAY_WEBHOOK_SECRET: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
+          SELLER_GSTIN: ${{ secrets.SELLER_GSTIN }}
         run: |
           umask 077
           {
@@ -107,6 +114,16 @@ jobs:
             echo "INTERNAL_HMAC_SECRET=$INTERNAL_HMAC_SECRET"
             echo "NOTIFICATIONS_DB_URL=$NOTIFICATIONS_DB_URL"
             echo "RESEND_API_KEY=$RESEND_API_KEY"
+            echo "BILLING_IMAGE=$BILLING_IMAGE"
+            echo "BILLING_DB_URL=$BILLING_DB_URL"
+            echo "RAZORPAY_KEY_ID=$RAZORPAY_KEY_ID"
+            echo "RAZORPAY_KEY_SECRET=$RAZORPAY_KEY_SECRET"
+            echo "RAZORPAY_WEBHOOK_SECRET=$RAZORPAY_WEBHOOK_SECRET"
+            echo "ALLOW_LIVE_PAYMENTS=${{ vars.ALLOW_LIVE_PAYMENTS || 'false' }}"
+            echo "SELLER_LEGAL_NAME=${{ vars.SELLER_LEGAL_NAME }}"
+            echo "SELLER_STATE_CODE=${{ vars.SELLER_STATE_CODE }}"
+            echo "SELLER_ADDRESS=${{ vars.SELLER_ADDRESS }}"
+            echo "SELLER_GSTIN=$SELLER_GSTIN"
           } > deploy/.env
 
       - name: Ship and roll
