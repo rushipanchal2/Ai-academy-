@@ -20,10 +20,8 @@ const refresh: NodeJS.Timeout = setInterval(() => {
 
 const app = createApp({ router, store, agentSecret: cfg.AGENT_SECRET, cacheTtlSec: cfg.CACHE_TTL_SECONDS, retentionDays: cfg.TELEMETRY_RETENTION_DAYS });
 const server = serve({ fetch: app.fetch, port: cfg.PORT, hostname: cfg.HOST });
-console.log(JSON.stringify({
-  level: "info", msg: "llm-hub listening", host: cfg.HOST, port: cfg.PORT,
-  providers: catalog.envVars().map((p) => `${p.provider}:${p.configured ? "on" : "off"}`).join(" "),
-}));
+// Provider on/off state is env-derived: not logged (CodeQL clear-text logging); see GET /internal/state or `pnpm providers`.
+console.log(JSON.stringify({ level: "info", msg: "llm-hub listening", host: cfg.HOST, port: cfg.PORT }));
 
 // SRE agents on timers. Alerts only when the set of unhealthy aliases changes (no alert storms).
 let lastUnhealthy = "";
