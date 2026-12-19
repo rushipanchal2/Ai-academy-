@@ -21,11 +21,18 @@ const text = (v: unknown): string => {
 };
 const arr = <T,>(v: T | T[] | undefined): T[] => (v == null ? [] : Array.isArray(v) ? v : [v]);
 
+const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+
+/**
+ * Feed HTML -> plain text (stored and fed to LLM prompts; never rendered as HTML).
+ * Script/style end tags tolerate whitespace and junk (`</script >`, `</script foo>`); entities are decoded in ONE
+ * pass so `&amp;lt;` becomes `&lt;`, not `<` (no double unescaping).
+ */
 export function stripHtml(s: string): string {
   return s
-    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/<(script|style)\b[\s\S]*?<\/\1\b[^>]*>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, e: string) => ENTITIES[e] ?? "")
     .replace(/\s+/g, " ")
     .trim();
 }

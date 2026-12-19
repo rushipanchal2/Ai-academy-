@@ -17,6 +17,9 @@ Nothing is sent or posted outside the platform. Status: **PR #17** (stacked on l
 | `marketing-draft` | `20 * * * *` | yes | briefs → `tier-content` (own Zod contract, 1 repair turn) → brand checks + critic → one review item per channel with a calendar slot |
 | `ops` | `*/15 * * * *` | no | recover stranded work, prune logs (30/45 days), ntfy on hub outage / no free route / backlog ≥ 40 |
 
+Feed text is untrusted: `stripHtml` drops script/style blocks (tolerant end tags) and tags, and decodes entities in one
+pass (no double unescaping). Output is plain text for prompts and storage, never rendered as HTML.
+
 Queues use the `exclusive` policy (a slow run never overlaps the next tick), one retry, 7-day job retention.
 Any replica may fire a tick; pg-boss guarantees one job per tick. Designed for one replica (stranded-item recovery at
 startup assumes it).
