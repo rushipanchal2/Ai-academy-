@@ -20,7 +20,7 @@ feature/<name> ──push──▶ CI (lint, typecheck, tests, RLS suite, image 
 ### Supabase (free tier, region ap-south-1)
 | Environment | Project | Ref | URL |
 |---|---|---|---|
-| test | ai-academy-dev | `dcqwtkahhvyiguhbsack` | https://dcqwtkahhvyiguhbsack.supabase.co |
+| test | ai-academy-test (was ai-academy-dev) | `dcqwtkahhvyiguhbsack` | https://dcqwtkahhvyiguhbsack.supabase.co |
 | production | ai-academy-prod | `svspqgjnfktwywpcgcta` | https://svspqgjnfktwywpcgcta.supabase.co |
 
 Per project: Auth → providers (Email OTP, Google), URL configuration (`https://<DOMAIN>`, `/auth/callback`, `/auth/confirm`),
