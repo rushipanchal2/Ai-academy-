@@ -4,10 +4,26 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./rbac": { "types": "./dist/rbac.d.ts", "default": "./dist/rbac.js" },
-    "./roles": { "types": "./dist/roles.d.ts", "default": "./dist/roles.js" },
-    "./events": { "types": "./dist/events.d.ts", "default": "./dist/events.js" },
-    "./service-auth": { "types": "./dist/service-auth.d.ts", "default": "./dist/service-auth.js" }
+    "./rbac": {
+      "types": "./dist/rbac.d.ts",
+      "default": "./dist/rbac.js"
+    },
+    "./roles": {
+      "types": "./dist/roles.d.ts",
+      "default": "./dist/roles.js"
+    },
+    "./events": {
+      "types": "./dist/events.d.ts",
+      "default": "./dist/events.js"
+    },
+    "./service-auth": {
+      "types": "./dist/service-auth.d.ts",
+      "default": "./dist/service-auth.js"
+    },
+    "./cards": {
+      "types": "./dist/cards.d.ts",
+      "default": "./dist/cards.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -15,6 +31,12 @@
     "test": "vitest run",
     "lint": "tsc -p tsconfig.json --noEmit"
   },
-  "dependencies": { "zod": "4.6.7" },
-  "devDependencies": { "vitest": "5.1.2", "@types/node": "^22", "typescript": "^5" }
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2",
+    "@types/node": "^22",
+    "typescript": "^5"
+  }
 }
