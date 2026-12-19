@@ -18,8 +18,9 @@ const HMAC = "i".repeat(48), KEY = "key_secret_it", WH = "webhook_secret_it";
 const PAID_COURSE = "20000000-0000-4000-8000-000000000002";
 
 describe.skipIf(!url)("billing against Postgres", () => {
+  // Collected even when skipped, so nothing here may assume `url` is set.
   const pool = new pg.Pool({ connectionString: url, max: 4 });
-  const admin = new pg.Pool({ connectionString: url!.replace(/\/\/[^@]+@/, "//postgres@"), max: 1 });
+  const admin = new pg.Pool({ connectionString: (url ?? "").replace(/\/\/[^@]+@/, "//postgres@"), max: 1 });
   afterAll(async () => { await pool.end(); await admin.end(); });
   const payments: Record<string, RzpPayment> = {};
   let n = 0;
