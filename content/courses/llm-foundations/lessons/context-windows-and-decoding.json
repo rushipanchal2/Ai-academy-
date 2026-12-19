@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "window-is-a-budget",
+      "eyebrow": "Module 1 · Context",
+      "title": "The context window is a shared budget",
+      "body": "The limit covers **input + output** tokens in a single call. System prompt, chat history, retrieved documents and the reply all compete for the same space. If you leave too little headroom, the answer gets cut off.",
+      "visual": {
+        "type": "stack",
+        "total": 128000,
+        "unit": "tokens",
+        "segments": [
+          { "label": "System prompt", "value": 2500, "tone": "violet" },
+          { "label": "Chat history", "value": 9000, "tone": "sky" },
+          { "label": "Retrieved docs", "value": 60000, "tone": "emerald" },
+          { "label": "User question", "value": 500, "tone": "amber" },
+          { "label": "Output reserve", "value": 4000, "tone": "rose" }
+        ],
+        "caption": "Example allocation for a 128k-token model. Budget each slice explicitly in code."
+      },
+      "takeaway": "Reserve output tokens first, then fill the rest with context in priority order.",
+      "tone": "sky"
+    },
+    {
+      "id": "bigger-isnt-free",
+      "eyebrow": "Long context",
+      "title": "A bigger window is not a free lunch",
+      "bullets": [
+        "**Cost** grows linearly with input tokens on every single call.",
+        "**Latency** to the first token grows with prompt length (prefill time).",
+        "**Recall** drops for facts buried in the middle of very long prompts.",
+        "**Noise:** irrelevant context can distract the model and lower answer quality."
+      ],
+      "visual": {
+        "type": "bars",
+        "unit": "%",
+        "items": [
+          { "label": "Fact at start", "value": 75, "highlight": true },
+          { "label": "Fact in middle", "value": 55 },
+          { "label": "Fact at end", "value": 72, "highlight": true }
+        ],
+        "caption": "The U-shape reported in “Lost in the Middle” (Liu et al., 2023). Numbers are illustrative; the shape is the point."
+      },
+      "takeaway": "Put the most important context at the start or end, and send less of it.",
+      "tone": "amber"
+    },
+    {
+      "id": "logits-to-probabilities",
+      "eyebrow": "Decoding · Try it",
+      "title": "Temperature reshapes the next-token distribution",
+      "body": "The model emits a raw score (**logit**) per token. Dividing by temperature T before softmax sharpens the distribution (T < 1) or flattens it (T > 1). T = 0 always takes the top token. **Top-p** then keeps only the smallest set of tokens whose probability adds up to p.",
+      "visual": {
+        "type": "sampling",
+        "context": "The capital of France is",
+        "candidates": [
+          { "token": " Paris", "logit": 9 },
+          { "token": " a", "logit": 6.2 },
+          { "token": " located", "logit": 5.6 },
+          { "token": " the", "logit": 5.1 },
+          { "token": " Lyon", "logit": 3.4 }
+        ],
+        "temperature": 1,
+        "topP": 1
+      },
+      "takeaway": "Drag the slider to 0 and then to 2. That is the whole “creativity” knob.",
+      "tone": "violet"
+    },
+    {
+      "id": "pick-settings-per-task",
+      "eyebrow": "Settings",
+      "title": "Pick decoding settings per task, not per app",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Low temperature (0 to 0.3)",
+          "tone": "neutral",
+          "items": ["Extraction and classification", "JSON and tool calls", "Grounded Q&A over your documents", "Code edits and SQL"]
+        },
+        "right": {
+          "title": "Higher temperature (0.7 to 1.2)",
+          "tone": "neutral",
+          "items": ["Brainstorming and naming", "Marketing copy variations", "Diverse synthetic test data", "Several candidates to rank later"]
+        }
+      },
+      "takeaway": "Change one of temperature or top-p at a time, never both blindly.",
+      "tone": "emerald"
+    },
+    {
+      "id": "zero-is-not-deterministic",
+      "eyebrow": "Production reality",
+      "title": "Temperature 0 does not guarantee identical outputs",
+      "bullets": [
+        "Batching and floating-point maths on GPUs can change tiny logit differences between runs.",
+        "Providers update models behind the same alias; **pin a dated model ID**.",
+        "A single different early token sends the rest of the answer down a new path.",
+        "Some APIs accept a `seed`; treat it as best effort, not a contract."
+      ],
+      "takeaway": "Design for variation: validate outputs and cache answers instead of assuming determinism.",
+      "tone": "rose"
+    },
+    {
+      "id": "check-randomness",
+      "eyebrow": "Quick check",
+      "title": "Reduce randomness the right way",
+      "visual": {
+        "type": "check",
+        "question": "Your JSON extractor sometimes returns different field values for the same input. What should you change first?",
+        "options": [
+          { "id": "a", "text": "Raise temperature so the model explores more" },
+          { "id": "b", "text": "Lower temperature toward 0 and validate the output against a schema" },
+          { "id": "c", "text": "Make the context window larger" },
+          { "id": "d", "text": "Set top-p to 1.0" }
+        ],
+        "answer": "b",
+        "explain": "Extraction wants the most likely answer, so lower the temperature. Because even T = 0 is not perfectly deterministic, add schema validation as the real guarantee."
+      }
+    }
+  ]
+}

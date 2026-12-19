@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "why-ground",
+      "eyebrow": "Module 4 · Grounding",
+      "title": "The model's memory is frozen, fuzzy and unsourced",
+      "body": "Weights hold a compressed snapshot of training data up to a cutoff date. They know nothing about your syllabus, your refund policy or yesterday's release, and they can't say where a fact came from. **Retrieval** puts the right source text into the context at question time.",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Closed-book answer",
+          "tone": "bad",
+          "items": ["Plausible but possibly outdated", "No source to check", "Can't see private or new documents"]
+        },
+        "right": {
+          "title": "Grounded answer",
+          "tone": "good",
+          "items": ["Built from retrieved passages", "Cites [S1], [S2] that can be verified", "Updates when the documents change"]
+        }
+      },
+      "takeaway": "Retrieval is how you give a model knowledge without retraining it.",
+      "tone": "emerald"
+    },
+    {
+      "id": "indexing-pipeline",
+      "eyebrow": "Indexing",
+      "title": "Offline: turn documents into searchable vectors",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          { "id": "docs", "label": "Documents", "detail": "PDF, HTML, Markdown", "icon": "files" },
+          { "id": "parse", "label": "Parse and clean", "detail": "keep headings and tables", "icon": "file" },
+          { "id": "chunk", "label": "Chunk", "detail": "sized pieces + metadata", "icon": "scissors" },
+          { "id": "embed", "label": "Embed", "detail": "text → vector", "icon": "sparkles" },
+          { "id": "index", "label": "Vector index", "detail": "e.g. pgvector in Postgres", "icon": "database" }
+        ],
+        "caption": "Run it again whenever a document changes. Store a content hash per chunk so you only re-embed what changed."
+      },
+      "tone": "sky"
+    },
+    {
+      "id": "embeddings",
+      "eyebrow": "Embeddings",
+      "title": "Similar meaning ends up close together",
+      "body": "An embedding model maps text to a vector, typically 384 to 3,072 numbers. Texts with similar meaning point in similar directions, so **cosine similarity** between the question's vector and each chunk's vector ranks candidates.\n\nSmall open models such as `bge-small` or `e5-small` run on a CPU and are often good enough to start with.",
+      "visual": {
+        "type": "bars",
+        "unit": "cos",
+        "items": [
+          { "label": "“How do I get a refund?”", "value": 0.86, "note": "refund policy", "highlight": true },
+          { "label": "“Cancel my subscription”", "value": 0.71, "note": "refund policy" },
+          { "label": "“Certificate QR not loading”", "value": 0.18, "note": "refund policy" }
+        ],
+        "caption": "Illustrative similarity of three questions to a refund-policy chunk."
+      },
+      "takeaway": "Use the same embedding model for indexing and querying, and pin its version.",
+      "tone": "violet"
+    },
+    {
+      "id": "chunk-size",
+      "eyebrow": "Chunking trade-off",
+      "title": "Chunk size is a precision versus context trade-off",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Small chunks (~100 to 200 tokens)",
+          "tone": "neutral",
+          "items": ["Precise matches", "Lose surrounding context", "More chunks to retrieve and rank"]
+        },
+        "right": {
+          "title": "Large chunks (~800+ tokens)",
+          "tone": "neutral",
+          "items": ["Keep full explanations together", "Embeddings get blurry across several topics", "Fill the context window fast"]
+        }
+      },
+      "takeaway": "Start around 300 to 500 tokens with 10 to 15% overlap, then tune with a retrieval eval.",
+      "tone": "amber"
+    },
+    {
+      "id": "chunk-strategy",
+      "eyebrow": "Recipe",
+      "title": "A chunking recipe that works on real documents",
+      "visual": {
+        "type": "steps",
+        "items": [
+          { "title": "Split by structure first", "detail": "Headings, sections, list items. Never cut a table in half.", "icon": "layers" },
+          { "title": "Cap the size", "detail": "Split large sections on paragraph, then sentence boundaries.", "icon": "scissors" },
+          { "title": "Overlap a little", "detail": "Repeat 1 or 2 sentences so answers that cross a boundary survive.", "icon": "link" },
+          { "title": "Attach metadata", "detail": "doc_id, section title, URL, updated_at; prefix the title to the text you embed.", "icon": "hash" }
+        ]
+      },
+      "tone": "rose"
+    },
+    {
+      "id": "chunker-code",
+      "eyebrow": "Hands on",
+      "title": "A structure-aware chunker, minimal version",
+      "visual": {
+        "type": "code",
+        "lang": "python",
+        "code": "def chunk(doc_id: str, title: str, sections, max_tokens=400, overlap=1):\n    for heading, paragraphs in sections:\n        buf, size = [], 0\n        for p in paragraphs:\n            n = count_tokens(p)\n            if buf and size + n > max_tokens:\n                yield make(doc_id, title, heading, buf)\n                buf = buf[-overlap:]  # carry overlap\n                size = sum(count_tokens(x) for x in buf)\n            buf.append(p)\n            size += n\n        if buf:\n            yield make(doc_id, title, heading, buf)\n\ndef make(doc_id, title, heading, paras):\n    text = \"\\n\\n\".join(paras)\n    return {\"doc_id\": doc_id, \"section\": heading,\n            \"embed_text\": f\"{title} > {heading}\\n{text}\",\n            \"text\": text}",
+        "highlight": [8, 18],
+        "caption": "Embedding the title and heading with the text helps short chunks match the right questions."
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "check-chunking",
+      "eyebrow": "Quick check",
+      "title": "Diagnose a retrieval miss",
+      "visual": {
+        "type": "check",
+        "question": "Answers about fee tables are often wrong. Retrieved chunks show half a table with no header row. What's the most likely fix?",
+        "options": [
+          { "id": "a", "text": "Use a bigger LLM" },
+          { "id": "b", "text": "Chunk by document structure so tables stay whole, with their headers" },
+          { "id": "c", "text": "Lower the temperature" },
+          { "id": "d", "text": "Retrieve 50 chunks instead of 5" }
+        ],
+        "answer": "b",
+        "explain": "The generator can only be as good as what it's given. Fix the chunking so tables keep their headers, then confirm with a retrieval eval."
+      }
+    }
+  ]
+}

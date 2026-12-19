@@ -138,3 +138,32 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------------------------------------------------------------- card-deck lessons
+   Animations run once a card has been seen ([data-seen]); `--i` staggers children.
+   The global prefers-reduced-motion rule above disables all of them. */
+.cv-deck { scrollbar-width: none; }
+.cv-deck::-webkit-scrollbar { display: none; }
+.cover-dots {
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in oklch, var(--foreground) 7%, transparent) 1px, transparent 0);
+  background-size: 16px 16px;
+  mask-image: linear-gradient(to bottom, black, transparent 45%);
+}
+[data-seen] .cv-rise { animation: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+[data-seen] .cv-pop { animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; animation-delay: calc(var(--i, 0) * 45ms); }
+[data-seen] .cv-grow-x { transform-origin: left; animation: cv-grow-x 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(150ms + var(--i, 0) * 90ms); }
+[data-seen] .cv-grow-y { transform-origin: top; animation: cv-grow-y 1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+[data-seen] .cv-hl { animation: cv-hl 1.2s ease-out both; animation-delay: calc(300ms + var(--i, 0) * 40ms); }
+.cv-dash-x, .cv-dash-y { --dash: color-mix(in oklch, var(--primary) 70%, transparent); }
+.cv-dash-x { background: repeating-linear-gradient(to right, var(--dash) 0 6px, transparent 6px 11px); background-size: 22px 100%; animation: cv-march-x 0.9s linear infinite; }
+.cv-dash-y { background: repeating-linear-gradient(to bottom, var(--dash) 0 6px, transparent 6px 11px); background-size: 100% 22px; animation: cv-march-y 0.9s linear infinite; }
+.cv-caret { animation: cv-blink 1s steps(1) infinite; }
+.cv-spin-slow { animation: spin 4s linear infinite; }
+.cv-hatch { background: repeating-linear-gradient(135deg, color-mix(in oklch, var(--foreground) 9%, transparent) 0 4px, transparent 4px 9px); }
+@keyframes cv-grow-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes cv-grow-y { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes cv-march-x { to { background-position: 22px 0; } }
+@keyframes cv-march-y { to { background-position: 0 22px; } }
+@keyframes cv-blink { 50% { opacity: 0; } }
+@keyframes cv-hl { from { background-color: color-mix(in oklch, oklch(0.75 0.15 230) 40%, transparent); } }
+[data-index]:not([data-seen]) :is(.cv-rise, .cv-pop) { opacity: 0; }

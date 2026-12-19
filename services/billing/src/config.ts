@@ -3,7 +3,7 @@ import { z } from "zod";
 const schema = z.object({
   PORT: z.coerce.number().int().default(8082),
   APP_ENV: z.enum(["development", "test", "production"]).default("development"),
-  // LOGIN user that is a member of `billing_service` (see migration 20261219000100). Serverless: use the
+  // LOGIN user that is a member of `billing_service` (see migration 20261219000200). Serverless: use the
   // Supavisor transaction pooler (port 6543) with user `billing_app.<project-ref>`.
   BILLING_DATABASE_URL: z.string().startsWith("postgres"),
   INTERNAL_HMAC_SECRET: z.string().min(32),

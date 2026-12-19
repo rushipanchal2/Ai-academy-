@@ -57,7 +57,7 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `EMAIL_FROM` | `AI Academy Test <noreply@yourdomain.in>` | `AI Academy <noreply@yourdomain.in>` |
 | `SSH_PORT` (optional) | 22 | 22 |
 | `DEPLOY_SERVER` | `true` once the server + DNS exist; unset = migrations only | same |
-| `SEED_SAMPLE_DATA` | `true` = also load `supabase/seed.sql` (sample courses) | never set (workflow refuses) |
+| `SEED_SAMPLE_DATA` | `true` = also load `supabase/seed.sql` + `supabase/seeds/*.sql` (sample courses + the free card course) | never set (workflow refuses) |
 
 **Secrets** (per environment):
 | Name | What |

@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "free-text-breaks",
+      "eyebrow": "Module 3 · Structured output",
+      "title": "Free text breaks pipelines",
+      "body": "When an LLM's answer feeds into code, a database or another model, “mostly the right format” means a runtime error some fraction of the time. At 100,000 calls a day, even a 1% format failure rate is 1,000 broken requests.",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Parse prose with regex",
+          "tone": "bad",
+          "items": ["“Sure! Here's the JSON you asked for:” before the payload", "Trailing commas and markdown fences", "Field names that drift: `prio` vs `priority`", "Silent failures you only see in logs"]
+        },
+        "right": {
+          "title": "Schema-first",
+          "tone": "good",
+          "items": ["One schema shared by prompt, validator and types", "Enums instead of free strings", "Invalid output is caught and repaired", "Typed objects all the way into your code"]
+        }
+      },
+      "takeaway": "Define the schema first and generate everything else from it.",
+      "tone": "indigo"
+    },
+    {
+      "id": "pydantic-schema",
+      "eyebrow": "Python",
+      "title": "One model is the prompt spec, the validator and the type",
+      "visual": {
+        "type": "code",
+        "lang": "python",
+        "code": "from typing import Literal\nfrom pydantic import BaseModel, Field\n\nclass Triage(BaseModel):\n    summary: str = Field(max_length=300)\n    priority: Literal[\"low\", \"normal\", \"urgent\"]\n    product: Literal[\"courses\", \"payments\", \"certificates\", \"other\"]\n    needs_human: bool\n    reason: str | None = None\n\n# 1. send to the model as JSON Schema\nschema = Triage.model_json_schema()\n\n# 2. validate whatever comes back\ntriage = Triage.model_validate_json(raw_output)",
+        "highlight": [6, 7, 12, 15],
+        "caption": "Literal types become enums in the JSON Schema, which constrains the model and the validator."
+      },
+      "tone": "sky"
+    },
+    {
+      "id": "reliability-ladder",
+      "eyebrow": "Options",
+      "title": "Four levels of output reliability",
+      "visual": {
+        "type": "steps",
+        "items": [
+          { "title": "Ask nicely", "detail": "“Return JSON.” Works in demos, fails at scale.", "icon": "message" },
+          { "title": "JSON mode", "detail": "Guarantees valid JSON syntax, but not your fields or types.", "icon": "braces" },
+          { "title": "Schema-constrained decoding", "detail": "Provider or local engine (e.g. llama.cpp grammars, vLLM guided decoding) only allows tokens that fit the schema.", "icon": "shield" },
+          { "title": "Always validate anyway", "detail": "Constraints cover shape, not meaning. Your validator stays the final gate.", "icon": "check" }
+        ]
+      },
+      "takeaway": "Use the strongest constraint your model supports, and validate anyway.",
+      "tone": "violet"
+    },
+    {
+      "id": "schema-design",
+      "eyebrow": "Design tips",
+      "title": "Schemas that models fill in well",
+      "bullets": [
+        "Prefer **enums** over free text for anything your code branches on.",
+        "Keep it **flat and small**; deep nesting raises error rates.",
+        "Use descriptive field names and add descriptions; the model reads them.",
+        "Add an escape hatch such as `needs_human` or a nullable `reason`.",
+        "Put a short `reasoning` field **before** the answer field only if you need it; it costs tokens."
+      ],
+      "tone": "emerald"
+    },
+    {
+      "id": "zod-ts",
+      "eyebrow": "TypeScript",
+      "title": "The same idea in TypeScript with Zod",
+      "visual": {
+        "type": "code",
+        "lang": "ts",
+        "code": "import { z } from \"zod\";\n\nexport const Triage = z.object({\n  summary: z.string().max(300),\n  priority: z.enum([\"low\", \"normal\", \"urgent\"]),\n  needs_human: z.boolean(),\n});\nexport type Triage = z.infer<typeof Triage>;\n\nconst jsonSchema = z.toJSONSchema(Triage); // send to the model\nconst parsed = Triage.safeParse(JSON.parse(raw)); // gate the result\nif (!parsed.success) throw new RepairNeeded(parsed.error);",
+        "highlight": [10, 11, 12],
+        "caption": "This course's own cards are validated by a Zod schema exactly like this before they are published."
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "check-json-mode",
+      "eyebrow": "Quick check",
+      "title": "What does JSON mode guarantee?",
+      "visual": {
+        "type": "check",
+        "question": "You enabled JSON mode. Which failure can still happen?",
+        "options": [
+          { "id": "a", "text": "Unbalanced braces" },
+          { "id": "b", "text": "A missing required field or a wrong enum value" },
+          { "id": "c", "text": "Markdown text before the JSON" },
+          { "id": "d", "text": "None; JSON mode guarantees the schema" }
+        ],
+        "answer": "b",
+        "explain": "JSON mode guarantees syntax, not your schema. Fields, types and enums still need schema-constrained decoding and a validator."
+      }
+    }
+  ]
+}
