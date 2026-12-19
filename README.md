@@ -7,10 +7,42 @@ Microservices monorepo (pnpm + Turborepo). See [ADR 0001](docs/adr/0001-microser
 | `apps/web` | Next.js 16 UI + BFF (App Router, Cache Components, Tailwind v4) |
 | `services/notifications` | Hono service: outbox worker (Resend email, WhatsApp stub) + signed internal `/v1/send` |
 | `packages/shared` | Zod event/API contracts, RBAC, service-to-service HMAC |
-| `supabase/migrations` | identity (`public`) + `notify` schemas, RLS; `supabase/tests` RLS suite |
+| `supabase/migrations` | identity + LMS (`public`) and `notify` schemas, RLS; `supabase/tests` RLS suite; `supabase/seed.sql` sample learning path |
 | `docker-compose.yml` | local container stack (web + notifications); DB/Auth on Supabase |
 | `deploy/`, `.github/workflows/deploy.yml` | test + production deploys (GHCR, Supabase CLI migrations, SSH + Compose + Caddy): see [docs/deploy.md](docs/deploy.md) |
 | `.github/` | CI, CodeQL, Dependabot, ntfy phone alerts, labeler, releases: see [docs/github.md](docs/github.md) |
+
+## Try it locally (free, ~5 minutes)
+Needs Docker, Node 22, pnpm. Runs a local Supabase stack, so nothing touches a hosted project.
+```bash
+pnpm install
+npx supabase start            # Postgres + Auth + REST + Mailpit; applies migrations + supabase/seed.sql
+cp apps/web/.env.example apps/web/.env.local
+#   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+#   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<"Publishable" key printed by supabase start>
+pnpm --filter @academy/shared build && pnpm --filter @academy/web dev   # http://localhost:3000
+```
+Sign in with any email; the 6-digit code arrives in Mailpit (http://127.0.0.1:54324). Then
+**Learning paths → Applied LLM Engineering → Start this path free**. For the admin views, edit the email in
+`supabase/bootstrap_admin.sql` and run it with `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f …`.
+`npx supabase db reset` wipes and re-seeds. Behind a proxy that blocks `public.ecr.aws`, export
+`SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io` first.
+
+**Sample content** (`supabase/seed.sql`, deterministic UUIDs + upserts, re-runnable without touching progress):
+path *Applied LLM Engineering* → *Intro to LLM Engineering* (free; 4 modules, 13 lessons: video, reading, lab, 5
+auto-graded quizzes) → *Shipping RAG to Production* (₹4,999 + GST; 2 free previews, rest locked until Phase 3 checkout).
+
+## Phase 2 (LMS v1) scope
+- Catalog: learning paths, courses, modules, lessons. Published metadata is public (anon) and read through a bare
+  PostgREST client inside `"use cache"`; publishing calls `updateTag("catalog")`.
+- Gated content: `lesson_content` and `quiz_questions` readable only when enrolled, on a preview lesson, or staff
+  (`can_access_lesson()` in RLS). Quiz answer keys are never column-granted to clients; `submit_quiz()` grades
+  server-side (SECURITY DEFINER), idempotent on a client-generated key, and completes the lesson on a pass.
+- Learner state (`enrollments`, `lesson_progress`, `quiz_attempts`) is written only via RPCs; course completion is
+  recomputed in-transaction and audited. Free self-enrollment only; paid enrollment will come from the Razorpay webhook.
+- UI: landing, catalog, path and course pages; lesson player (YouTube-nocookie or file video with resume, markdown with
+  code highlighting, labs, quizzes with explanations, ←/→ navigation); dashboard with progress and stats; admin course
+  publishing; mobile nav; dark/light.
 
 ## Phase 1 scope
 Supabase Auth (Google OAuth + email OTP), RBAC (`student`, `instructor`, `admin`, `affiliate`; multi-role),
@@ -47,11 +79,11 @@ Supabase dashboard:
 |---|---|
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm build` | all workspaces via Turborepo |
 | `docker compose up --build` | run web + notifications as containers |
-| `DATABASE_URL=… pnpm test:db` | applies a Supabase platform stub + migrations **twice** (idempotency) to vanilla Postgres, then runs RLS assertions. Never point it at a real Supabase project. |
+| `DATABASE_URL=… pnpm test:db` | applies a Supabase platform stub + migrations **twice** (idempotency) to vanilla Postgres, plus the seed, then every `supabase/tests/NN_*_test.sql` (RBAC, notify, LMS access/grading). Never point it at a real Supabase project. |
 
 ## Phase 1 verification checklist
 - [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm build` green; CI green on PR.
-- [ ] `pnpm test:db` prints `ALL RLS TESTS PASSED`.
+- [ ] `pnpm test:db` prints `PHASE 1 RLS TESTS PASSED` and `LMS TESTS PASSED`.
 - [ ] `supabase db push` applies cleanly; re-running the migration is a no-op.
 - [ ] Email OTP: code arrives, wrong code rejected, correct code lands on `/dashboard`; magic link also works.
 - [ ] Google sign-in creates a profile with name/avatar and a `student` role (check `audit_log` for `user.signed_up`).
@@ -62,3 +94,13 @@ Supabase dashboard:
 - [ ] Dark/light toggle persists across reloads.
 - [ ] Notifications: create a LOGIN user `in role notifications_service`; new signup produces a `welcome` row in
       `notify.outbox` that flips to `sent`; signed `POST /v1/send` → 202, replay → 200, unsigned → 401.
+
+## Phase 2 (LMS v1) verification checklist
+- [ ] Anonymous: `/`, `/courses`, `/courses/<slug>`, `/paths/<slug>` render; `/learn/...` → `/login?next=…`.
+- [ ] Signed in, not enrolled: only preview lessons open; other lessons show the locked state.
+- [ ] "Start this path free" enrolls only the free course and lands in its first lesson; paid course stays locked.
+- [ ] Complete & continue advances and ticks the sidebar; dashboard shows progress, time learned, quiz stats.
+- [ ] Quiz: answers hidden until submit; pass marks the lesson complete; Retake creates a new attempt; double submit
+      of the same attempt does not create two rows.
+- [ ] `/learn/<course>` resumes at the last viewed incomplete lesson.
+- [ ] Admin → Courses: unpublish hides the course from the catalog immediately; publish restores it; both audited.

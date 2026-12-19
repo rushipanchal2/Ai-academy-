@@ -44,5 +44,9 @@ next-env.d.ts
 dist
 services/*/.env
 
+# local Supabase CLI state
+supabase/.branches
+supabase/.temp
+
 # Filled secret files (templates live in docs/secrets/)
 .secrets/

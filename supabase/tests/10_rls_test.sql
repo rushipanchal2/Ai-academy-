@@ -117,4 +117,4 @@ select pg_temp.expect(
   'access token hook injects app_roles');
 
 rollback;
-\echo 'ALL RLS TESTS PASSED'
+\echo 'PHASE 1 RLS TESTS PASSED'
