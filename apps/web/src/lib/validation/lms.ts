@@ -5,6 +5,8 @@ export const pathIdSchema = z.object({ pathId: z.uuid() });
 export const lessonCompleteSchema = z.object({
   lessonId: z.uuid(),
   completed: z.enum(["true", "false"]).transform((v) => v === "true"),
+  /** Set by the player when the learner isn't enrolled yet: free courses enroll on first completion. */
+  courseId: z.uuid().optional(),
 });
 export const lessonViewSchema = z.object({
   lessonId: z.uuid(),
