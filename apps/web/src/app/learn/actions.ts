@@ -15,11 +15,11 @@ import {
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 
 /** Free self-enrollment, then straight into the course. Paid courses are rejected by the RPC (Phase 3 checkout). */
-export const enrollCourse = action({ schema: z.object({ courseId: z.uuid(), courseSlug: slug }) }, async (input) => {
+export const enrollCourse = action({ schema: z.object({ courseId: z.uuid(), courseSlug: slug, lessonSlug: slug.optional() }) }, async (input) => {
   const supabase = await createClient();
   const { error } = await supabase.rpc("enroll_free", { _course_id: input.courseId });
   if (error) return { status: "error", message: error.message === "payment required" ? "This course needs a purchase (checkout ships in Phase 3)." : dbErrorMessage(error) };
-  redirect(`/learn/${input.courseSlug}`);
+  redirect(input.lessonSlug ? `/learn/${input.courseSlug}/${input.lessonSlug}` : `/learn/${input.courseSlug}`);
 });
 
 export const enrollPath = action({ schema: z.object({ pathId: z.uuid(), firstCourseSlug: slug }) }, async (input) => {
@@ -31,7 +31,14 @@ export const enrollPath = action({ schema: z.object({ pathId: z.uuid(), firstCou
 
 export const setLessonComplete = action({ schema: lessonCompleteSchema }, async (input) => {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_lesson_complete", { _lesson_id: input.lessonId, _completed: input.completed });
+  const complete = () => supabase.rpc("set_lesson_complete", { _lesson_id: input.lessonId, _completed: input.completed });
+  let { error } = await complete();
+  // Not enrolled yet: enroll_free (the RPC rejects paid courses and drafts), then retry once.
+  if (error?.code === "42501" && input.courseId && input.completed) {
+    const { error: enrollError } = await supabase.rpc("enroll_free", { _course_id: input.courseId });
+    if (enrollError) return { status: "error", message: enrollError.message === "payment required" ? "Buy the course to track progress." : dbErrorMessage(enrollError) };
+    ({ error } = await complete());
+  }
   if (error) return { status: "error", message: error.code === "42501" ? error.message : dbErrorMessage(error) };
   refresh();
   return { status: "ok", message: input.completed ? "Marked complete" : "Marked incomplete" };
