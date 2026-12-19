@@ -24,7 +24,7 @@ feature/<name> ──push──▶ CI (lint, typecheck, tests, RLS suite, image 
 | production | ai-academy-prod | `svspqgjnfktwywpcgcta` | https://svspqgjnfktwywpcgcta.supabase.co |
 
 Per project: Auth → providers (Email OTP, Google), URL configuration (`https://<DOMAIN>`, `/auth/callback`, `/auth/confirm`),
-Magic Link template (see README). Create a personal access token (Account → Access Tokens) for CI.
+Magic Link template (see README). CI connects with the session pooler URI (`SUPABASE_DB_URL`), no access token needed.
 
 Notifications DB user (run once per project in the SQL editor, after the first deploy has run migrations):
 ```sql
@@ -64,8 +64,7 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `SSH_HOST`, `SSH_USER` | server address, `deploy` |
 | `SSH_KEY` | private key for `deploy` (generate a dedicated ed25519 pair per environment) |
 | `SSH_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <host>` (pins the host key) |
-| `SUPABASE_ACCESS_TOKEN` | Supabase personal access token |
-| `SUPABASE_DB_PASSWORD` | that project's database password |
+| `SUPABASE_DB_URL` | Session pooler URI from Supabase → Connect, password filled in (runners are IPv4-only; the direct `db.<ref>` host is IPv6) |
 | `INTERNAL_HMAC_SECRET` | `openssl rand -hex 32` (different per environment) |
 | `NOTIFICATIONS_DB_URL` | see above |
 | `RESEND_API_KEY` | optional; empty = emails are logged, not sent |

@@ -32,10 +32,16 @@ jobs:
       - name: Migrate database (supabase db push)
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with: { version: 3.7.0 }
-      - run: supabase db push --remote=${{ vars.SUPABASE_PROJECT_REF }} --yes
+      # GitHub runners have no IPv6 and db.<ref>.supabase.co is IPv6-only, so connect through the
+      # Supavisor session pooler (IPv4): Dashboard -> Connect -> Session pooler URI, password filled in.
+      - run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Secret SUPABASE_DB_URL is not set for environment '$APP_ENVIRONMENT' (session pooler URI)."
+            exit 1
+          fi
+          supabase db push --remote="$SUPABASE_DB_URL" --yes
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
 
       # Server steps below run only when the environment variable DEPLOY_SERVER is 'true' (set it once a server
       # and DNS exist). Until then this job just migrates the environment's Supabase project.
