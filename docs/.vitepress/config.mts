@@ -76,6 +76,7 @@ export default defineConfig({
         { text: "Catalog", link: "/services/" },
         { text: "web (UI + BFF)", link: "/services/web" },
         { text: "notifications", link: "/services/notifications" },
+        { text: "billing", link: "/services/billing" },
         { text: "llm-hub", link: "/services/llm-hub" },
         { text: "agents (24/7 drafting)", link: "/services/agents" },
         { text: "shared contracts", link: "/services/shared" },

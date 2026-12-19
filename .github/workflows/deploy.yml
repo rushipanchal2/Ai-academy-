@@ -10,7 +10,9 @@ on:
 permissions:
   contents: read
 
-concurrency: { group: deploy-main, cancel-in-progress: false }
+# No workflow-level concurrency: a run parked on production approval must not block the next
+# test deploy. Serialisation is per environment (job-level `deploy-<env>` group in _deploy.yml);
+# a newer run waiting for production supersedes an older one still waiting.
 
 jobs:
   notifications-image:
@@ -19,15 +21,20 @@ jobs:
     timeout-minutes: 15
     outputs:
       image: ${{ steps.meta.outputs.image }}
+      billing_image: ${{ steps.meta.outputs.billing_image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - id: meta
-        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-academy-notifications:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-academy-notifications:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "billing_image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-academy-billing:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - env: { IMAGE: "${{ steps.meta.outputs.image }}" }
         run: docker build -f services/notifications/Dockerfile -t "$IMAGE" . && docker push "$IMAGE"
+      - env: { IMAGE: "${{ steps.meta.outputs.billing_image }}" }
+        run: docker build -f services/billing/Dockerfile -t "$IMAGE" . && docker push "$IMAGE"
 
   test:
     needs: [notifications-image]
@@ -37,6 +44,7 @@ jobs:
     with:
       environment: test
       notifications_image: ${{ needs.notifications-image.outputs.image }}
+      billing_image: ${{ needs.notifications-image.outputs.billing_image }}
 
   # Runs alongside the `production` job, which sits in "Waiting" until you approve it.
   approval-pending:
@@ -64,3 +72,4 @@ jobs:
     with:
       environment: production   # protected: requires your approval in the Actions UI
       notifications_image: ${{ needs.notifications-image.outputs.image }}
+      billing_image: ${{ needs.notifications-image.outputs.billing_image }}

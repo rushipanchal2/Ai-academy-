@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|---|
 | web | `apps/web` | main | 3000 (public via Caddy) | nothing | user JWT (RLS) | browsers, Razorpay webhooks | Supabase, internal services |
 | notifications | `services/notifications` | main | 8081 (internal) | `notify.*` | `notifications_service` | `POST /v1/send` (HMAC), outbox | Resend, WhatsApp (stub) |
-| billing | `services/billing` | **PR #12** | 8082 (internal) | `billing.*` | `billing_service` | signed BFF calls, webhook pass-through | Razorpay, `notify.outbox` |
+| billing | `services/billing` | main | 8082 (internal) | `billing.*` | `billing_service` | signed BFF calls, webhook pass-through | Razorpay, `notify.outbox` |
 | llm-hub | `services/llm-hub` | main | 4000 (internal) | `llm_hub.*` | `llm_hub_service` | OpenAI-compatible API + `/v1/content/tasks` (virtual keys) | free-tier LLM providers, Ollama |
 | shared | `packages/shared` | main | library | n/a | n/a | n/a | n/a |
 | lms | `services/lms` | planned | | `lms.*` | `lms_service` | | |
@@ -13,8 +13,7 @@
 | referrals / payouts | `services/referrals` | planned (Phase 6) | | `referrals.*` | | | |
 | agents | `services/agents` | **PR #17** (on #11) | 8083 (health only) | `public.agent_*`, `news_items`, `content_plans`, `review_items` (insert only), `pgboss.*` | `agents_service` | pg-boss cron | llm-hub, RSS/arXiv/HF feeds, ntfy |
 
-Pages: [web](web.md) · [notifications](notifications.md) · [llm-hub](llm-hub.md) · [agents](agents.md) · [shared contracts](shared.md).
-Pending services are documented in their PRs (`docs/billing.md` in #12); their pages move here when they merge.
+Pages: [web](web.md) · [notifications](notifications.md) · [billing](billing.md) · [llm-hub](llm-hub.md) · [agents](agents.md) · [shared contracts](shared.md).
 
 ## Adding a service (checklist)
 1. `services/<name>/` with `Dockerfile`, `.env.example`, `src/config.ts` (Zod-validated env), `/health` + `/ready`.

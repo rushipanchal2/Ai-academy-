@@ -8,9 +8,9 @@ _Last updated: 2026-12-19. Update this page in the PR that changes a phase, envi
 | 1 | Supabase Auth (email OTP, Google), RBAC, profiles (GSTIN/state), admin shell, audit log, notifications outbox | **Merged** (#1, #2) |
 | 2 | LMS v1: catalog, paths, player, quizzes, progress; course builder, live sessions, assignments | **Merged** (#3) |
 | 2.x | Free card-deck course "LLM Foundations for Builders" (`cards` lesson kind, content pipeline) | **Merged** (#13) |
-| 3 | Razorpay checkout, HMAC webhooks, coupons, 18% GST invoice PDFs (`services/billing`) | **PR #12 open** |
+| 3 | Razorpay checkout, HMAC webhooks, coupons, 18% GST invoice PDFs (`services/billing`) | **Merged** (#12); Razorpay test keys pending (Rishi) |
 | Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`) | **Merged** (#11) |
-| Agent ops | 24/7 agents worker: course content factory, AI news + digest, marketing (brand voice, social/blog/newsletter drafts, campaign calendar), review queue, `/news` (`services/agents`) | **PR #17 open** |
+| Agent ops | 24/7 agents worker: course content factory, AI news + digest, marketing (brand voice, social/blog/newsletter drafts, campaign calendar), review queue, `/news` (`services/agents`) | **Merged** (#17, lands on main with #11) |
 | 4 | Exam engine: timed MCQ, coding/AI assessments, auto-scoring | not started |
 | 5 | Scoring dashboard, leaderboards, QR-verifiable certificates | not started |
 | 6 | Referrals, commission ledger, withdrawals, payout approvals | not started |

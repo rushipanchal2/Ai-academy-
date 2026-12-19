@@ -23,6 +23,10 @@
     "./cards": {
       "types": "./dist/cards.d.ts",
       "default": "./dist/cards.js"
+    },
+    "./billing": {
+      "types": "./dist/billing.d.ts",
+      "default": "./dist/billing.js"
     }
   },
   "scripts": {

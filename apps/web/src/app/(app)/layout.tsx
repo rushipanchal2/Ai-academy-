@@ -52,12 +52,15 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <Logo href="/dashboard" />
         <div className="flex items-center gap-1">
           <ThemeToggle />
-          <MobileNavToggle>
-            <div className="flex flex-col gap-6">
-              <Suspense fallback={<NavFallback />}><NavForUser /></Suspense>
-              <Suspense fallback={<Skeleton className="h-28" />}><UserPanel /></Suspense>
-            </div>
-          </MobileNavToggle>
+          {/* usePathname() inside: needs a Suspense boundary on dynamic routes (/checkout/[slug]) under Cache Components */}
+          <Suspense fallback={<Skeleton className="size-9" />}>
+            <MobileNavToggle>
+              <div className="flex flex-col gap-6">
+                <Suspense fallback={<NavFallback />}><NavForUser /></Suspense>
+                <Suspense fallback={<Skeleton className="h-28" />}><UserPanel /></Suspense>
+              </div>
+            </MobileNavToggle>
+          </Suspense>
         </div>
       </header>
 

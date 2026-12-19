@@ -22,7 +22,7 @@ public container. Built as `output: "standalone"` for Docker (`node server.js`);
 | `src/app/auth/{callback,confirm,signout}` | OAuth code exchange, OTP link confirm, sign-out |
 | `src/app/api/health`, `src/app/api/me` | liveness, current user JSON |
 
-PR #12 adds `/checkout/[slug]`, `/billing`, `/admin/billing`, `/api/webhooks/razorpay`, `/api/invoices/[id]`, and
+Billing (Phase 3) adds `/checkout/[slug]`, `/billing`, `/admin/billing`, `/api/webhooks/razorpay`, `/api/invoices/[id]`, and
 `src/lib/billing/client.ts` (signed calls, or the embedded billing app when `BILLING_URL` is unset).
 `src/components/cards/*` renders card-deck lessons (`lesson_kind = 'cards'`) from `@academy/shared/cards`;
 course content source lives in `content/courses/*` and compiles to `supabase/seeds/*.sql` (`pnpm content:seed`).
@@ -37,7 +37,7 @@ publishing calls `updateTag("catalog")`. Anything user-specific is uncached and 
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | build arg | inlined at build; RLS is the boundary |
 | `NEXT_PUBLIC_SITE_URL` | build arg | canonical origin for auth redirects |
 | `NOTIFICATIONS_URL`, `INTERNAL_HMAC_SECRET` | runtime | internal calls |
-| `BILLING_URL` + Razorpay/seller vars | runtime | PR #12 |
+| `BILLING_URL` (self-hosted) or, when unset, the billing service env (`BILLING_DATABASE_URL`, `RAZORPAY_*`, `SELLER_*`, `APP_ENV`) for the embedded app | runtime | see [billing](billing.md) |
 | `LLM_HUB_URL`, `LLM_HUB_API_KEY`, `LLM_HUB_AGENT_SECRET` | runtime, server only | `/admin/llm-hub` (playground, health, content runner); page shows setup steps when unset |
 
 ## Tests

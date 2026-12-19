@@ -45,7 +45,7 @@ flowchart TB
   subgraph app[Private Docker network]
     web["web (apps/web)<br/>Next.js 16 App Router<br/>UI + BFF, :3000"]
     notif["notifications (services/notifications)<br/>Hono API + outbox worker, :8081"]
-    billing["billing (services/billing)<br/>Hono, Razorpay, GST invoices, :8082<br/>PR #12"]:::pending
+    billing["billing (services/billing)<br/>Hono, Razorpay, GST invoices, :8082"]
     hub["llm-hub (services/llm-hub)<br/>LLM gateway + content tasks<br/>PR #11"]:::pending
     agents["agents (services/agents)<br/>pg-boss cron: content, AI news<br/>drafts → review queue · PR #17"]:::pending
   end
@@ -76,7 +76,7 @@ flowchart TB
 |---|---|---|---|
 | `web` | Next.js 16 (App Router, Cache Components, `output: standalone`), Tailwind v4, shadcn/ui | public via Caddy | none of its own; reads/writes as the user through RLS |
 | `notifications` | Node 22, Hono, `pg` | internal only | `notify.outbox` |
-| `billing` (PR #12) | Hono, Razorpay, react-pdf | internal only; also embeddable in-process for the Vercel test | `billing.*` |
+| `billing` | Hono, Razorpay, react-pdf | internal only; also embeddable in-process for the Vercel test | `billing.*` |
 | `llm-hub` (PR #11) | Hono, OpenAI-compatible passthrough + Anthropic adapter | internal only | `llm_hub.*` |
 | `agents` (PR #17) | Node 22, pg-boss 12, fast-xml-parser | no inbound (health on :8083) | `agent_*`, `news_items`, `content_plans`, `review_items`, `ai_shorts`, `pgboss.*` |
 | Supabase | managed (free tier) now; self-hostable later | public API (anon/publishable key, RLS) | everything |

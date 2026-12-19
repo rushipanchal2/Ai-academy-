@@ -86,7 +86,7 @@ sequenceDiagram
   DB-->>W: score, explanations
 ```
 
-## Payment and fulfilment (PR #12, pending)
+## Payment and fulfilment
 ```mermaid
 sequenceDiagram
   actor B as Buyer
@@ -104,7 +104,7 @@ sequenceDiagram
   R->>W: webhook (raw body) → S verifies HMAC, dedupes on x-razorpay-event-id
   S->>DB: billing.mark_order_paid(): one txn, row lock → payment, order paid, coupon redemption,<br/>gapless invoice no. per FY, enrollment, receipt in notify.outbox, audit_log
 ```
-Callback and webhook race safely; whichever arrives second is a no-op. Full design: `docs/billing.md` on the PR #12 branch.
+Callback and webhook race safely; whichever arrives second is a no-op. Full design: [billing.md](../billing.md).
 
 ## Content generation via the LLM hub (PR #11, pending)
 Agent or batch CLI → `POST /v1/content/tasks` (`card_deck`, `quiz`, `short_card`) with a virtual key → alias

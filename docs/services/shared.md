@@ -8,7 +8,7 @@ Imported as `@academy/shared/<module>`. Build it first (`pnpm --filter @academy/
 | `rbac` | `hasAnyRole`, role helpers | web DAL, `action()` |
 | `events` | `domainEvent` (`identity.user_signed_up.v1`, `identity.role_changed.v1`), `sendRequest` | producers, notifications |
 | `service-auth` | `signRequest`, `verifyRequest`, `SIGNATURE_HEADER` | every internal call |
-| `billing` (PR #12) | GST maths, order/coupon contracts | web, billing |
+| `billing` | GST maths, order/coupon contracts | web, billing |
 | `cards` | `CardDeck`, 10 visual types, `cardDeckJsonSchema()`, `QuizSpec`, `CourseManifest` | web renderer, llm-hub, content CLI |
 
 ## Versioning rules

@@ -30,7 +30,7 @@ Short, action-first procedures. Alerts arrive on ntfy ([GitHub automation](../gi
 Check the outbox (see [notifications](../services/notifications.md#operating-it)). On the Vercel test the service
 is not running, so `pending` rows are expected.
 
-## Payment taken but no access (PR #12)
+## Payment taken but no access
 1. Razorpay Dashboard → Webhooks: event delivered with 200? If not, re-send it (idempotent).
 2. `select status from billing.orders where razorpay_order_id = '…'`; `billing.webhook_events` for the event id.
 3. Fulfilment is one transaction: if the order is `paid`, enrolment and invoice exist. If it is `created` with a
