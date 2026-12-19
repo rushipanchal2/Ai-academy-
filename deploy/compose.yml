@@ -1,40 +1,75 @@
-# Server-side stack, one copy per environment (test / production).
-# Written to /opt/ai-academy/<env>/ by .github/workflows/_deploy.yml; .env next to it is
-# rendered from GitHub environment secrets on every deploy (never committed).
+# Per-environment app stack (test / production), one copy per environment on a server bootstrapped with
+# infra/bootstrap.sh. Written to /opt/ai-academy/<env>/ by .github/workflows/_deploy.yml; .env next to it is rendered
+# from GitHub environment vars/secrets on every deploy (never committed).
+# TLS + routing live in the host stack's edge Caddy (infra/host); this stack only joins the external `edge`
+# network under env-prefixed aliases and drops /opt/ai-academy/sites/<env>.caddy. Nothing here publishes a port.
+# Profiles (COMPOSE_PROFILES, from the env var SERVER_PROFILES): web (Next on this server; off while test web is on
+# Vercel), llm (llm-hub). notifications always runs.
 name: ai-academy-${APP_ENV}
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
 services:
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
-    environment:
-      DOMAIN: ${DOMAIN}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on: [web]
   web:
-    image: ${WEB_IMAGE}
+    profiles: [web]
+    image: ${WEB_IMAGE:-}
     restart: unless-stopped
+    logging: *logging
     environment:
       NOTIFICATIONS_URL: http://notifications:8081
       INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
     expose: ["3000"]
+    networks:
+      default: {}
+      edge: { aliases: ["${APP_ENV}-web"] }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 15s
       retries: 5
+    deploy: { resources: { limits: { memory: 1g } } }
+
   notifications:
     image: ${NOTIFICATIONS_IMAGE}
     restart: unless-stopped
+    logging: *logging
     environment:
       DATABASE_URL: ${NOTIFICATIONS_DB_URL}
       INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-AI Academy <noreply@example.com>}
-      SITE_URL: https://${DOMAIN}
-    expose: ["8081"]   # internal only
-volumes:
-  caddy_data:
-  caddy_config:
+      SITE_URL: ${SITE_URL}
+    expose: ["8081"]   # never published; on `edge` only so Uptime Kuma can probe /health (API is HMAC-gated)
+    networks:
+      default: {}
+      edge: { aliases: ["${APP_ENV}-notifications"] }
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  # Code, Dockerfile and env contract: services/llm-hub (PR #11). Secrets (DATABASE_URL, AGENT_SECRET, KEY_STORE_KEY,
+  # provider keys) live only in /opt/ai-academy/<env>/llm-hub.env on the server (mode 600), never in GitHub.
+  llm-hub:
+    profiles: [llm]
+    image: ${LLM_HUB_IMAGE:-}
+    restart: unless-stopped
+    logging: *logging
+    env_file:
+      - path: llm-hub.env
+        required: false
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+    expose: ["4000"]
+    read_only: true                    # all state is in Postgres schema llm_hub
+    tmpfs: [/tmp]
+    networks:
+      default: {}
+      edge: { aliases: ["${APP_ENV}-llm-hub"] }
+    healthcheck:                       # liveness only; /ready (DB) is watched by Uptime Kuma, not used to restart
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 30s
+      retries: 3
+    deploy: { resources: { limits: { memory: 512m } } }
+
+networks:
+  edge:
+    external: true

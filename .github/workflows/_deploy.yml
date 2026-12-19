@@ -4,7 +4,8 @@ on:
   workflow_call:
     inputs:
       environment: { type: string, required: true }   # test | production
-      notifications_image: { type: string, required: true }
+      image_tag: { type: string, required: true }      # service images: ghcr.io/<owner>/ai-academy-<svc>:<tag>
+      services: { type: string, required: true }       # JSON array of service names that have an image
 
 permissions:
   contents: read
@@ -12,19 +13,23 @@ permissions:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    # Build the web image on the server's architecture: SERVER_ARCH (repository variable; runs-on is resolved before
+    # environment variables load) = amd64 (default) or arm64 (Oracle Ampere).
+    runs-on: ${{ vars.SERVER_ARCH == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     environment:
       name: ${{ inputs.environment }}
-      url: https://${{ vars.DOMAIN }}
+      url: https://${{ vars.DOMAIN || vars.HUB_DOMAIN }}
     concurrency:
       group: deploy-${{ inputs.environment }}
       cancel-in-progress: false
     env:
       APP_ENVIRONMENT: ${{ inputs.environment }}
       APP_DIR: /opt/ai-academy/${{ inputs.environment }}
-      NOTIFICATIONS_IMAGE: ${{ inputs.notifications_image }}
+      IMAGE_TAG: ${{ inputs.image_tag }}
+      SERVICES: ${{ inputs.services }}
       DOMAIN: ${{ vars.DOMAIN }}
+      HUB_DOMAIN: ${{ vars.HUB_DOMAIN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -54,8 +59,39 @@ jobs:
 
       # Server steps below run only when the environment variable DEPLOY_SERVER is 'true' (set it once a server
       # and DNS exist). Until then this job just migrates the environment's Supabase project.
-      - name: Build and push web image for this environment
+      # Server steps below run only when the environment variable DEPLOY_SERVER is 'true' (server bootstrapped with
+      # infra/bootstrap.sh). SERVER_PROFILES picks what runs there: "web" (default), "llm", or both ("web,llm").
+      - name: Resolve profiles and images
         if: vars.DEPLOY_SERVER == 'true'
+        id: plan
+        env:
+          SERVER_PROFILES: ${{ vars.SERVER_PROFILES || 'web' }}
+        run: |
+          owner=${GITHUB_REPOSITORY_OWNER,,}
+          profiles=()
+          for p in ${SERVER_PROFILES//,/ }; do
+            case "$p" in
+              web) profiles+=(web) ;;
+              llm)
+                if jq -e 'index("llm-hub")' <<<"$SERVICES" >/dev/null; then profiles+=(llm)
+                else echo "::warning::SERVER_PROFILES has llm but services/llm-hub has no image on this commit; skipping"; fi ;;
+              *) echo "::error::unknown profile '$p' (web, llm)"; exit 1 ;;
+            esac
+          done
+          joined=$(IFS=,; echo "${profiles[*]}")
+          has() { [[ ",$joined," == *",$1,"* ]]; }
+          if has web && [ -z "$DOMAIN" ]; then echo "::error::profile web needs env var DOMAIN"; exit 1; fi
+          {
+            echo "profiles=$joined"
+            echo "web=$(has web && echo true || echo false)"
+            echo "llm=$(has llm && echo true || echo false)"
+            echo "notifications_image=ghcr.io/$owner/ai-academy-notifications:$IMAGE_TAG"
+            echo "llm_hub_image=$(has llm && echo "ghcr.io/$owner/ai-academy-llm-hub:$IMAGE_TAG")"
+          } >> "$GITHUB_OUTPUT"
+          echo "profiles: ${joined:-<none>}"
+
+      - name: Build and push web image for this environment
+        if: vars.DEPLOY_SERVER == 'true' && steps.plan.outputs.web == 'true'
         id: web
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -68,7 +104,6 @@ jobs:
             --build-arg NEXT_PUBLIC_SITE_URL="https://$DOMAIN" .
           docker push "$image"
           echo "image=$image" >> "$GITHUB_OUTPUT"
-
 
       - name: Configure SSH (pinned host key, no TOFU)
         if: vars.DEPLOY_SERVER == 'true'
@@ -88,43 +123,75 @@ jobs:
             StrictHostKeyChecking yes
           CFG
 
-      - name: Render .env
+      - name: Render .env and edge site
         if: vars.DEPLOY_SERVER == 'true'
         env:
           INTERNAL_HMAC_SECRET: ${{ secrets.INTERNAL_HMAC_SECRET }}
           NOTIFICATIONS_DB_URL: ${{ secrets.NOTIFICATIONS_DB_URL }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          PROFILES: ${{ steps.plan.outputs.profiles }}
+          WEB: ${{ steps.plan.outputs.web }}
+          LLM: ${{ steps.plan.outputs.llm }}
+          WEB_IMAGE: ${{ steps.web.outputs.image }}
+          NOTIFICATIONS_IMAGE: ${{ steps.plan.outputs.notifications_image }}
+          LLM_HUB_IMAGE: ${{ steps.plan.outputs.llm_hub_image }}
         run: |
           umask 077
           {
             echo "APP_ENV=$APP_ENVIRONMENT"
-            echo "DOMAIN=$DOMAIN"
-            echo "HTTP_PORT=${{ vars.HTTP_PORT || 80 }}"
-            echo "HTTPS_PORT=${{ vars.HTTPS_PORT || 443 }}"
-            echo "EMAIL_FROM=${{ vars.EMAIL_FROM }}"
-            echo "WEB_IMAGE=${{ steps.web.outputs.image }}"
+            echo "COMPOSE_PROFILES=$PROFILES"
+            echo "SITE_URL=${SITE_URL:-https://$DOMAIN}"
+            echo "EMAIL_FROM=$EMAIL_FROM"
+            echo "WEB_IMAGE=$WEB_IMAGE"
             echo "NOTIFICATIONS_IMAGE=$NOTIFICATIONS_IMAGE"
+            echo "LLM_HUB_IMAGE=$LLM_HUB_IMAGE"
             echo "INTERNAL_HMAC_SECRET=$INTERNAL_HMAC_SECRET"
             echo "NOTIFICATIONS_DB_URL=$NOTIFICATIONS_DB_URL"
             echo "RESEND_API_KEY=$RESEND_API_KEY"
           } > deploy/.env
+          # Sites for the host edge Caddy (infra/host/Caddyfile imports /etc/caddy/sites/*.caddy).
+          {
+            echo "# $APP_ENVIRONMENT, rendered by _deploy.yml for $GITHUB_SHA"
+            if [ "$WEB" = true ]; then
+              printf '%s {\n\timport secure_headers\n\treverse_proxy %s-web:3000\n}\n' "$DOMAIN" "$APP_ENVIRONMENT"
+            fi
+            if [ "$LLM" = true ] && [ -n "$HUB_DOMAIN" ]; then
+              # Bearer-protected by the hub itself. Content tasks run minutes; SSE must not be buffered.
+              printf '%s {\n\timport secure_headers\n\treverse_proxy %s-llm-hub:4000 {\n\t\tflush_interval -1\n\t\ttransport http {\n\t\t\tresponse_header_timeout 300s\n\t\t}\n\t}\n}\n' \
+                "$HUB_DOMAIN" "$APP_ENVIRONMENT"
+            fi
+          } > deploy/site.caddy
+          cat deploy/site.caddy
 
       - name: Ship and roll
         if: vars.DEPLOY_SERVER == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          ssh target "docker inspect edge >/dev/null 2>&1" || {
+            echo "::error::No edge proxy on the server. Run infra/bootstrap.sh there first (docs/operations/servers.md)."; exit 1; }
           ssh target "mkdir -p $APP_DIR"
-          scp deploy/compose.yml deploy/Caddyfile deploy/.env target:$APP_DIR/
+          scp deploy/compose.yml deploy/.env target:$APP_DIR/
+          scp deploy/site.caddy target:/opt/ai-academy/sites/$APP_ENVIRONMENT.caddy
           # Short-lived registry login with this job's GITHUB_TOKEN; logged out after pull.
           echo "$GH_TOKEN" | ssh target "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin"
-          ssh target "cd $APP_DIR && docker compose pull && docker compose up -d --remove-orphans && docker logout ghcr.io && docker image prune -f"
+          ssh target "cd $APP_DIR && docker compose pull && docker compose up -d --remove-orphans --wait --wait-timeout 180; rc=\$?; docker logout ghcr.io; docker image prune -f >/dev/null; exit \$rc"
+          ssh target "docker exec edge caddy reload --config /etc/caddy/Caddyfile"
 
       - name: Smoke test
         if: vars.DEPLOY_SERVER == 'true'
+        env:
+          WEB: ${{ steps.plan.outputs.web }}
+          LLM: ${{ steps.plan.outputs.llm }}
         run: |
-          for i in $(seq 1 30); do
-            curl -fsS "https://$DOMAIN/api/health" && exit 0
-            sleep 5
+          urls=()
+          [ "$WEB" = true ] && urls+=("https://$DOMAIN/api/health")
+          [ "$LLM" = true ] && [ -n "$HUB_DOMAIN" ] && urls+=("https://$HUB_DOMAIN/health")
+          for u in "${urls[@]}"; do
+            ok=
+            for _ in $(seq 1 30); do curl -fsS "$u" >/dev/null && { ok=1; break; }; sleep 5; done
+            [ -n "$ok" ] || { echo "health check failed: $u"; exit 1; }
+            echo "ok: $u"
           done
-          echo "health check failed"; exit 1

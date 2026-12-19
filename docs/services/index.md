@@ -21,5 +21,7 @@ move here when they merge.
 1. `services/<name>/` with `Dockerfile`, `.env.example`, `src/config.ts` (Zod-validated env), `/health` + `/ready`.
 2. Migration: `create schema <name>`, NOLOGIN role `<name>_service`, grants on that schema only, RLS on every table.
 3. Contracts in `packages/shared/src/<name>.ts` (Zod), HMAC via `@academy/shared/service-auth`.
-4. Add to `docker-compose.yml` and `deploy/compose.yml` with `expose` only (no `ports`), CI image matrix, Deploy workflow.
+4. Add to `docker-compose.yml` and `deploy/compose.yml` with `expose` only (no `ports`), on the `edge` network as
+   `${APP_ENV}-<name>` if it needs a public hostname or a Kuma probe; CI image matrix. The Deploy workflow builds
+   every `services/*/Dockerfile` (amd64 + arm64) automatically. Public route: add it to the site rendering in `_deploy.yml`.
 5. Docs: a page here, a row in the table above, an ADR if it changes a decision, env/secrets in [deploy.md](../deploy.md).

@@ -6,7 +6,7 @@ Docs change in the **same PR** as the code they describe. Three mechanisms keep 
 |---|---|---|
 | Schema check | `node docs/scripts/gen-schema.mjs --check` in CI (`database` job, part of `ci-ok`) | `reference/schema.md` is stale, a table has RLS off, or two migrations share a version |
 | Site build | `pnpm turbo run build` in CI builds `@academy/docs` | a link between doc pages is dead, or a page breaks the Markdown/Vue build |
-| Drift check | `.github/workflows/docs.yml` → `docs/scripts/docs-drift.mjs` | the PR touches `services/`, `supabase/migrations/`, `packages/shared/src/`, web auth/API code, deploy config or `.env.example` files and no doc page; prints which pages to update |
+| Drift check | `.github/workflows/docs.yml` → `docs/scripts/docs-drift.mjs` | the PR touches `services/`, `supabase/migrations/`, `packages/shared/src/`, web auth/API code, deploy config, `infra/` or `.env.example` files and no doc page; prints which pages to update |
 
 Escape hatch for the drift check: add the label **`docs-not-needed`** and say why in the PR body (e.g. a pure refactor).
 Agents follow the same rules via `AGENTS.md` / `CLAUDE.md` at the repo root.
@@ -21,6 +21,7 @@ Agents follow the same rules via `AGENTS.md` / `CLAUDE.md` at the repo root.
 | Expensive-to-reverse choice | new [ADR](../adr/index.md) |
 | Phase / PR state change | [Roadmap & status](../status.md) |
 | New failure mode you debugged | [Runbook](../operations/runbook.md) entry |
+| Server bootstrap, host stack, monitoring (`infra/`) | [Servers & monitoring](../operations/servers.md) |
 
 ## Style
 - Audience: experienced engineers. Lead with the decision and the trade-off; link code instead of pasting it.
