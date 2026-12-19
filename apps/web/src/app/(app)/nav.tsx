@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookOpen, Compass, LayoutDashboard, LibraryBig, Menu, ScrollText, ShieldCheck, UserRound, Users, X } from "lucide-react";
+import { BookOpen, Compass, IndianRupee, LayoutDashboard, LibraryBig, Menu, Receipt, ScrollText, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -16,12 +16,13 @@ const SECTIONS = [
       { href: "/paths/applied-llm-engineering", label: "Learning path", icon: BookOpen },
     ],
   },
-  { label: "Account", items: [{ href: "/profile", label: "Profile", icon: UserRound }] },
+  { label: "Account", items: [{ href: "/profile", label: "Profile", icon: UserRound }, { href: "/billing", label: "Billing", icon: Receipt }] },
   {
     label: "Admin",
     items: [
       { href: "/admin", label: "Overview", icon: ShieldCheck, exact: true },
       { href: "/admin/courses", label: "Courses", icon: LibraryBig },
+      { href: "/admin/billing", label: "Billing", icon: IndianRupee },
       { href: "/admin/users", label: "Users & roles", icon: Users },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },
     ],

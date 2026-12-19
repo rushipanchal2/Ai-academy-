@@ -18,7 +18,7 @@ const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 export const enrollCourse = action({ schema: z.object({ courseId: z.uuid(), courseSlug: slug }) }, async (input) => {
   const supabase = await createClient();
   const { error } = await supabase.rpc("enroll_free", { _course_id: input.courseId });
-  if (error) return { status: "error", message: error.message === "payment required" ? "This course needs a purchase (checkout ships in Phase 3)." : dbErrorMessage(error) };
+  if (error) return { status: "error", message: error.message === "payment required" ? "This course needs a purchase." : dbErrorMessage(error) };
   redirect(`/learn/${input.courseSlug}`);
 });
 

@@ -27,7 +27,8 @@
     "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.3",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@academy/billing": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

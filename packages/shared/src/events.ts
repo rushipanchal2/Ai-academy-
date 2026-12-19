@@ -19,7 +19,16 @@ export const roleChanged = z.object({
   granted: z.boolean(),
 });
 
-export const domainEvent = z.discriminatedUnion("type", [userSignedUp, roleChanged]);
+export const orderPaid = z.object({
+  type: z.literal("billing.order_paid.v1"),
+  orderId: z.uuid(),
+  courseId: z.uuid(),
+  courseTitle: z.string(),
+  totalPaise: z.number().int().nonnegative(),
+  invoiceNumber: z.string().nullable(),
+});
+
+export const domainEvent = z.discriminatedUnion("type", [userSignedUp, roleChanged, orderPaid]);
 export type DomainEvent = z.infer<typeof domainEvent>;
 
 /** Direct send request (internal API): render a template to one channel. */
@@ -27,7 +36,7 @@ export const sendRequest = z.object({
   idempotencyKey: z.string().min(8).max(128),
   channel: z.enum(["email", "whatsapp"]),
   to: z.string().min(3).max(254),
-  template: z.enum(["welcome", "role_granted", "generic"]),
+  template: z.enum(["welcome", "role_granted", "purchase_receipt", "generic"]),
   data: z.record(z.string(), z.unknown()).default({}),
 });
 export type SendRequest = z.infer<typeof sendRequest>;
