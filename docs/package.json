@@ -1,0 +1,17 @@
+{
+  "name": "@academy/docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "node scripts/gen-schema.mjs --check && vitepress build",
+    "preview": "vitepress preview",
+    "schema": "node scripts/gen-schema.mjs",
+    "check": "node scripts/gen-schema.mjs --check && node scripts/docs-drift.mjs"
+  },
+  "devDependencies": {
+    "mermaid": "12.4.1",
+    "vitepress": "1.6.4",
+    "vue": "^3.5.0"
+  }
+}

@@ -50,3 +50,6 @@ supabase/.temp
 
 # Filled secret files (templates live in docs/secrets/)
 .secrets/
+
+# docs site
+docs/.vitepress/cache
