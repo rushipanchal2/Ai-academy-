@@ -10,7 +10,7 @@ explains ownership, the conceptual model and the rules every migration follows.
 | `public` (LMS catalog, progress, assignments, live sessions) | `web` for now; moves to `lms.*` when `services/lms` exists | n/a | PostgREST under RLS; writes via RPCs | main |
 | `notify` | `services/notifications` | `notifications_service` | none (no policies for users) | main |
 | `billing` | `services/billing` | `billing_service` | none; reads through `public.billing_*` definer helpers | PR #12 |
-| `llm_hub` | `services/llm-hub` | `llm_hub_service` | none | PR #11 |
+| `llm_hub` | `services/llm-hub` | `llm_hub_service` | none (keys minted by CLI as owner) | main |
 
 A LOGIN user per environment is granted the service role out of band
 (`create role billing_app login password '…' in role billing_service;`), so passwords never live in migrations.

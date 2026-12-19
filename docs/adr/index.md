@@ -7,7 +7,7 @@ new ADR plus a "Superseded by" line in the old one; never rewrite history.
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-microservices.md) | Microservices on a shared Supabase Postgres (schema + role per service, outbox, HMAC) | accepted 2026-12-18 |
-| 0002 | In-house LLM hub instead of LiteLLM or Bifrost | proposed, in [PR #11](https://github.com/rushipanchal2/ai-academy-/pull/11) |
+| 0002 | In-house LLM hub instead of LiteLLM or Bifrost | accepted ([PR #11](https://github.com/rushipanchal2/ai-academy-/pull/11)) |
 
 ## Decisions recorded elsewhere (candidates for ADRs)
 | Decision | Where today |

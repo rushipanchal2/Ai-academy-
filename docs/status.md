@@ -9,7 +9,7 @@ _Last updated: 2026-12-19. Update this page in the PR that changes a phase, envi
 | 2 | LMS v1: catalog, paths, player, quizzes, progress; course builder, live sessions, assignments | **Merged** (#3) |
 | 2.x | Free card-deck course "LLM Foundations for Builders" (`cards` lesson kind, content pipeline) | **Merged** (#13) |
 | 3 | Razorpay checkout, HMAC webhooks, coupons, 18% GST invoice PDFs (`services/billing`) | **PR #12 open** |
-| Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`) | **PR #11 open** |
+| Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`) | **Merged** (#11) |
 | 4 | Exam engine: timed MCQ, coding/AI assessments, auto-scoring | not started |
 | 5 | Scoring dashboard, leaderboards, QR-verifiable certificates | not started |
 | 6 | Referrals, commission ledger, withdrawals, payout approvals | not started |
@@ -18,9 +18,9 @@ _Last updated: 2026-12-19. Update this page in the PR that changes a phase, envi
 Each phase waits for Rishi's approval before the next starts.
 
 ## Merge-order hazard: duplicate migration version
-#13 merged `20261219000100_card_lessons.sql`. Open PRs #11 (`llm_hub`) and #12 (`phase3_billing`) use the **same
-version `20261219000100`**. `supabase db push` records one version per file, so each must renumber on rebase
-(e.g. #12 → `…000200`, #11 → `…000300` in merge order). CI fails on duplicate versions (`gen-schema.mjs --check`).
+Versions are taken: `20261219000100` cards (#13), `…000200` billing (#12), `…000300` llm_hub (#11). New migrations
+must use a later version. `supabase db push` records one version per file; CI fails on duplicate versions
+(`gen-schema.mjs --check`).
 
 ## Environments
 See [Environments](operations/environments.md). Test web: Vercel Hobby on Supabase `eavcyvnrwrgkcunjqaxx`.

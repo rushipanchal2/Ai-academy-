@@ -17,7 +17,7 @@ public container. Built as `output: "standalone"` for Docker (`node server.js`);
 | `src/lib/lms/*` | catalog reads (`"use cache"`, tag `catalog`), learner queries, formatting |
 | `src/lib/database.generated.ts` | `supabase gen types` output; `database.types.ts` re-exports helpers |
 | `src/app/(site)` | public pages: landing, `/courses`, `/courses/[slug]`, `/paths/[slug]` |
-| `src/app/(app)` | signed-in: `/dashboard`, `/profile`, `/admin/*` (users, audit, courses) |
+| `src/app/(app)` | signed-in: `/dashboard`, `/profile`, `/admin/*` (users, audit, courses, `llm-hub`) |
 | `src/app/learn/[course]/[lesson]` | lesson player (video, markdown, labs, quizzes) |
 | `src/app/auth/{callback,confirm,signout}` | OAuth code exchange, OTP link confirm, sign-out |
 | `src/app/api/health`, `src/app/api/me` | liveness, current user JSON |
@@ -38,6 +38,7 @@ publishing calls `updateTag("catalog")`. Anything user-specific is uncached and 
 | `NEXT_PUBLIC_SITE_URL` | build arg | canonical origin for auth redirects |
 | `NOTIFICATIONS_URL`, `INTERNAL_HMAC_SECRET` | runtime | internal calls |
 | `BILLING_URL` + Razorpay/seller vars | runtime | PR #12 |
+| `LLM_HUB_URL`, `LLM_HUB_API_KEY`, `LLM_HUB_AGENT_SECRET` | runtime, server only | `/admin/llm-hub` (playground, health, content runner); page shows setup steps when unset |
 
 ## Tests
 `pnpm --filter @academy/web test` (Vitest: validation, LMS helpers). E2E is manual via the verification checklists in
