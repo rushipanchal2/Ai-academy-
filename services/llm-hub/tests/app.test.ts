@@ -176,6 +176,10 @@ describe("internal agent endpoints", () => {
     expect((await app.request("/internal/state", { headers: { authorization: `Bearer ${"x".repeat(40)}` } })).status).toBe(401);
     const ok = await app.request("/internal/state", { headers: { authorization: `Bearer ${AGENT}` } });
     expect(ok.status).toBe(200);
+    const st = (await ok.json()) as { targets: Array<{ id: string; configured: boolean; breaker: { state: string } }>; aliases: Array<{ name: string; configured: number }> };
+    expect(st.targets.find((t) => t.id === "unset/m6")?.configured).toBe(false);
+    expect(st.targets.find((t) => t.id === "freea/m1")?.breaker.state).toBe("closed");
+    expect(st.aliases.find((a) => a.name === "tier-free")?.configured).toBe(5);
   });
   it("probe checks each configured model once and records results", async () => {
     const { app, store } = setup({ "a.test": [{ status: 200, body: completion("OK") }], "b.test": [{ status: 500 }], "local.test:11434": [{ status: 200, body: completion("OK") }], "e.test": [{ status: 200, body: completion("OK") }], "p.test": [{ status: 200, body: { content: [{ type: "text", text: "OK" }] } }] });

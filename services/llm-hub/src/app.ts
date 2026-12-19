@@ -263,11 +263,25 @@ export function createApp(deps: AppDeps) {
   app.post("/internal/agent/probe", async (c) => c.json({ results: await probe(deps.router, deps.store) }));
   app.post("/internal/agent/heal", async (c) => c.json(await heal(deps.router, deps.store, deps.retentionDays)));
   app.get("/internal/usage", async (c) => c.json({ days: 7, rows: await deps.store.usageSummary(Math.min(Number(c.req.query("days") ?? 7) || 7, 90)) }));
-  app.get("/internal/state", (c) => c.json({
-    providers: deps.router.catalog.envVars(),
-    breakers: deps.router.breakers.snapshot(),
-    quotas: deps.router.quotas.snapshot(),
-  }));
+  app.get("/internal/state", (c) => {
+    const cat = deps.router.catalog;
+    const quotas = deps.router.quotas.snapshot() as Record<string, { day: string; dayRequests: number; dayTokens: number; rpmUsed: number; lifeTokens: number; lifeRequests: number } | undefined>;
+    const targets = [...cat.targets.values()].map((t) => {
+      const b = deps.router.breakers.get(t.id);
+      return {
+        id: t.id, provider: t.providerId, model: t.model, kind: t.kind, configured: cat.providerAvailable(t.providerRef),
+        billing: t.providerRef.billing, trainsOnData: t.providerRef.trainsOnData, terms: t.providerRef.terms,
+        limits: t.limits ?? null, grant: t.grant ?? null,
+        breaker: { state: b.state, failures: b.failures, cooldownUntil: b.cooldownUntil || null, ewmaMs: b.ewmaMs, lastSuccessAt: b.lastSuccessAt },
+        quota: quotas[`model:${t.id}`] ?? null,
+      };
+    });
+    const aliases = [...cat.aliases.values()].map((a) => ({
+      name: a.name, kind: a.kind, dataClass: a.dataClass, strategy: a.strategy, description: a.description ?? "", chain: a.chain,
+      configured: cat.chain(a.name).length,
+    }));
+    return c.json({ providers: cat.envVars(), aliases, targets });
+  });
 
   app.notFound((c) => c.json({ error: "not_found" }, 404));
   app.onError((err, c) => {
