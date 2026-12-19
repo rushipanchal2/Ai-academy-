@@ -33,7 +33,7 @@ jobs:
     needs: [notifications-image]
     permissions: { contents: read, packages: write }
     uses: ./.github/workflows/_deploy.yml
-    secrets: inherit   # repo-level secrets (e.g. SUPABASE_ACCESS_TOKEN if set there); env secrets resolve in the callee
+    secrets: inherit   # repo-level secrets (e.g. NTFY_TOPIC_URL); env secrets resolve in the callee
     with:
       environment: test
       notifications_image: ${{ needs.notifications-image.outputs.image }}
@@ -60,7 +60,7 @@ jobs:
     needs: [test, notifications-image]
     permissions: { contents: read, packages: write }
     uses: ./.github/workflows/_deploy.yml
-    secrets: inherit   # repo-level secrets (e.g. SUPABASE_ACCESS_TOKEN if set there); env secrets resolve in the callee
+    secrets: inherit   # repo-level secrets (e.g. NTFY_TOPIC_URL); env secrets resolve in the callee
     with:
       environment: production   # protected: requires your approval in the Actions UI
       notifications_image: ${{ needs.notifications-image.outputs.image }}
