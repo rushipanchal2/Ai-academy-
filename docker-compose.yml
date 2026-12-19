@@ -21,3 +21,14 @@ services:
     env_file: services/notifications/.env
     expose: ["8081"]   # internal only: never publish this port
     restart: unless-stopped
+  # LLM hub: OpenAI-compatible gateway over free-tier providers. Keys live only in services/llm-hub/.env.
+  # Published on 127.0.0.1 only (operator scripts); other containers use http://llm-hub:4000.
+  llm-hub:
+    build:
+      context: .
+      dockerfile: services/llm-hub/Dockerfile
+    env_file: services/llm-hub/.env
+    ports: ["127.0.0.1:4000:4000"]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
