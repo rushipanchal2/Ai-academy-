@@ -9,4 +9,6 @@
 - [ ] Every new route/action checks auth + role and Zod-parses input
 - [ ] Payment / certificate / exam / payout paths stay idempotent (txn + idempotency key)
 - [ ] No secrets, service-role keys, or real user data in code, fixtures, or screenshots
-- [ ] Docs / env tables updated (`docs/deploy.md`) if config changed
+- [ ] Docs updated in this PR (`docs/`; map in `docs/contributing/docs.md`), or label `docs-not-needed` + reason
+- [ ] Migration changed → `pnpm --filter @academy/docs schema` run and `docs/reference/schema.md` committed
+- [ ] Env/secret changed → `docs/deploy.md` tables and `docs/secrets/*.env` templates updated

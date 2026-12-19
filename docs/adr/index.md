@@ -1,0 +1,30 @@
+# Architecture decision records
+
+One file per decision: `docs/adr/NNNN-kebab-title.md`. Write one when a choice is expensive to reverse, rejects an
+obvious alternative, or changes a principle on the [overview](../architecture/overview.md). Superseding an ADR means a
+new ADR plus a "Superseded by" line in the old one; never rewrite history.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-microservices.md) | Microservices on a shared Supabase Postgres (schema + role per service, outbox, HMAC) | accepted 2026-12-18 |
+| 0002 | In-house LLM hub instead of LiteLLM or Bifrost | proposed, in [PR #11](https://github.com/rushipanchal2/ai-academy-/pull/11) |
+
+## Decisions recorded elsewhere (candidates for ADRs)
+| Decision | Where today |
+|---|---|
+| pg-boss on Postgres for jobs (not Trigger.dev / Inngest) | agent-ops design doc (proposal) |
+| VitePress for these docs | [Keeping docs current](../contributing/docs.md#why-vitepress) |
+| Tag + generated release notes (not release-please) | [GitHub automation](../github.md) |
+| Billing as a service that can also run embedded in `web` (Vercel test) | [billing.md](../billing.md), [services/billing](../services/billing.md) |
+| Card-deck lessons as a typed JSON contract rendered by the app | PR #13 description |
+
+## Template
+```md
+# ADR NNNN: <decision>
+- Status: proposed | accepted (who, date) | superseded by NNNN
+- Context: forces, constraints (free tier, one operator, portability…)
+
+## Decision
+## Alternatives considered (and why not)
+## Consequences (+ / −, and when to revisit)
+```

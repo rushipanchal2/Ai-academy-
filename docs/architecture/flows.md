@@ -1,0 +1,113 @@
+# Key flows
+
+Sequence diagrams for the paths that carry security or money. Names match the code so you can grep.
+
+## Sign-in and request authorization
+Email OTP (or Google OAuth) through Supabase Auth; every server render, route and action re-derives identity.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Browser
+  participant P as proxy.ts
+  participant W as web (page / action)
+  participant D as DAL getSessionUser()
+  participant A as Supabase Auth
+  participant DB as Postgres (RLS)
+
+  U->>W: POST login (email)
+  W->>A: signInWithOtp
+  A-->>U: email with 6-digit code + link
+  U->>W: verify code (/login) or /auth/confirm?token_hash
+  W->>A: verifyOtp → session cookies
+  Note over A,DB: first sign-in: trigger handle_new_user → profiles + student role + audit_log + notify.enqueue(welcome)
+  U->>P: GET /dashboard (cookies)
+  P->>A: refresh session if needed (UX only, no authz)
+  P->>W: forward
+  W->>D: requireUser() / requireRole()
+  D->>A: getClaims() (verifies JWT via JWKS)
+  D->>DB: profiles + current_user_roles() as the user
+  DB-->>D: rows allowed by RLS
+  D-->>W: SessionUser {id, roles from DB, profile}
+  W->>DB: queries / RPCs as the user (RLS applies again)
+```
+Roles are read from the database on every request, not from the JWT, so revocation and suspension take effect
+immediately. The optional `custom_access_token_hook` adds an `app_roles` claim for future edge routing only.
+
+## Server action (mutation) pipeline
+`action()` in `apps/web/src/lib/action.ts` wraps every mutation:
+
+1. `requireUser` / `requireRole` (DAL) → 2. Zod `safeParse` of the form input → 3. call an RPC or table write as the user
+→ 4. Postgres re-checks (RLS policy or `SECURITY DEFINER` function that checks `has_role()`), writes the audit row in
+the same transaction → 5. `revalidatePath` / `updateTag` for cached views.
+
+## Transactional outbox (notifications)
+```mermaid
+sequenceDiagram
+  participant P as Producer (trigger, RPC or service)
+  participant DB as Postgres
+  participant N as notifications worker
+  participant R as Resend
+
+  P->>DB: BEGIN, state change, notify.enqueue(key, template, …), COMMIT
+  loop every WORKER_INTERVAL_MS (2 s), drains without sleeping
+    N->>DB: UPDATE … status='processing' WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED LIMIT n)
+    N->>R: send (idempotency key = outbox key)
+    alt ok
+      N->>DB: status='sent', provider_message_id
+    else error
+      N->>DB: status='pending', available_at = now() + backoff (exp, full jitter, ≤1 h), 'failed' after MAX_ATTEMPTS
+    end
+  end
+```
+Duplicate enqueues are no-ops (unique `idempotency_key`); a crash between send and mark-sent is absorbed by the
+provider idempotency key. Multiple worker replicas are safe (`SKIP LOCKED`).
+
+## Internal service call (sync)
+`web` → service over the private network, signed with `packages/shared/src/service-auth.ts`:
+`x-academy-signature: t=<unix>,v1=hex(HMAC_SHA256(secret, "t.METHOD.path.body"))`, 300 s replay window,
+constant-time compare, secret ≥ 32 chars, Zod on both sides, idempotency key in the body. Example: `POST /v1/send`
+returns 202 on first accept, 200 on replay, 401 unsigned, 422 invalid.
+
+## Learning: enrol, progress, quiz
+```mermaid
+sequenceDiagram
+  actor L as Learner
+  participant W as web
+  participant DB as Postgres
+  L->>W: Start this path free
+  W->>DB: rpc enroll_path_free(path), definer, free courses only
+  L->>W: open lesson
+  W->>DB: select lesson_content (RLS: can_access_lesson = enrolled ∨ preview ∨ staff)
+  W->>DB: rpc record_lesson_view
+  L->>W: submit quiz (client attempt key)
+  W->>DB: rpc submit_quiz(attempt_key, answers)
+  Note over DB: grades server-side (answer keys never granted to clients),<br/>idempotent on attempt key, completes lesson on pass,<br/>recompute_course_completion + audit in the same txn
+  DB-->>W: score, explanations
+```
+
+## Payment and fulfilment
+```mermaid
+sequenceDiagram
+  actor B as Buyer
+  participant W as web (BFF)
+  participant S as billing service
+  participant R as Razorpay
+  participant DB as Postgres (billing.*)
+  B->>W: /checkout/[slug] (DAL + Zod)
+  W->>S: signed create-order (price, coupon, place of supply → CGST+SGST or IGST)
+  S->>R: create order (paise)
+  S->>DB: billing.orders (pending)
+  B->>R: Checkout.js (UPI / card / netbanking)
+  R-->>B: handler(payment_id, signature)
+  B->>W: callback → S verifies signature AND fetches payment (captured, same order, same amount)
+  R->>W: webhook (raw body) → S verifies HMAC, dedupes on x-razorpay-event-id
+  S->>DB: billing.mark_order_paid(): one txn, row lock → payment, order paid, coupon redemption,<br/>gapless invoice no. per FY, enrollment, receipt in notify.outbox, audit_log
+```
+Callback and webhook race safely; whichever arrives second is a no-op. Full design: [billing.md](../billing.md).
+
+## Content generation via the LLM hub (PR #11, pending)
+Agent or batch CLI → `POST /v1/content/tasks` (`card_deck`, `quiz`, `short_card`) with a virtual key → alias
+(`tier-content`, …) → candidate providers filtered by privacy class, eval-terms flag, budget, open circuits and quota
+headroom → structured output validated against `@academy/shared/cards` → human review gate → seed/import. See
+[ADR 0002 on the PR branch](https://github.com/rushipanchal2/ai-academy-/pull/11).

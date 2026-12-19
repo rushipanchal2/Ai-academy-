@@ -1,0 +1,18 @@
+# shared contracts (`packages/shared`)
+
+Imported as `@academy/shared/<module>`. Build it first (`pnpm --filter @academy/shared build`); Turbo does this via `^build`.
+
+| Module | Exports | Used by |
+|---|---|---|
+| `roles` | `ROLES`, `AppRole` | everything |
+| `rbac` | `hasAnyRole`, role helpers | web DAL, `action()` |
+| `events` | `domainEvent` (`identity.user_signed_up.v1`, `identity.role_changed.v1`), `sendRequest` | producers, notifications |
+| `service-auth` | `signRequest`, `verifyRequest`, `SIGNATURE_HEADER` | every internal call |
+| `billing` | GST maths, order/coupon contracts | web, billing |
+| `cards` | `CardDeck`, 10 visual types, `cardDeckJsonSchema()`, `QuizSpec`, `CourseManifest` | web renderer, llm-hub, content CLI |
+
+## Versioning rules
+- Event types carry a version suffix (`.v1`). A breaking change adds `.v2` alongside; consumers accept both until
+  producers migrate.
+- Contracts are Zod first; derive TypeScript types (`z.infer`) and JSON Schema from them, never the reverse.
+- Changing a contract is an architecture change: update this page and the consumers' pages in the same PR.

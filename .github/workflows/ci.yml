@@ -55,6 +55,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: Schema reference current, RLS on every table, unique migration versions
+        run: node docs/scripts/gen-schema.mjs --check
       - name: Migrations (applied twice) + RLS assertions
         run: bash supabase/tests/run.sh
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
