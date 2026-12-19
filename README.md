@@ -44,6 +44,9 @@ auto-graded quizzes) → *Shipping RAG to Production* (₹4,999 + GST; 2 free pr
   code highlighting, labs, quizzes with explanations, ←/→ navigation); dashboard with progress and stats; admin course
   publishing; mobile nav; dark/light.
 
+Plan, phase status and open follow-ups: [docs/ROADMAP.md](docs/ROADMAP.md). Free test deploy (Vercel Hobby):
+[docs/deploy-vercel-test.md](docs/deploy-vercel-test.md).
+
 ## Phase 1 scope
 Supabase Auth (Google OAuth + email OTP), RBAC (`student`, `instructor`, `admin`, `affiliate`; multi-role),
 profiles (India-ready: E.164 mobile, GST state code, GSTIN), admin shell (overview, users & roles, suspension, audit log).
