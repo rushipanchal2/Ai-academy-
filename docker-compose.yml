@@ -13,8 +13,9 @@ services:
     environment:
       NOTIFICATIONS_URL: http://notifications:8081
       BILLING_URL: http://billing:8082
+      EXAMS_URL: http://exams:8084
       INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
-    depends_on: [notifications, billing]
+    depends_on: [notifications, billing, exams]
   notifications:
     build:
       context: .
@@ -28,4 +29,11 @@ services:
       dockerfile: services/billing/Dockerfile
     env_file: services/billing/.env
     expose: ["8082"]   # internal only: never publish this port
+    restart: unless-stopped
+  exams:
+    build:
+      context: .
+      dockerfile: services/exams/Dockerfile
+    env_file: services/exams/.env
+    expose: ["8084"]   # internal only: never publish this port
     restart: unless-stopped
