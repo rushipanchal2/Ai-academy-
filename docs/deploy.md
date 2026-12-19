@@ -20,7 +20,7 @@ feature/<name> ──push──▶ CI (lint, typecheck, tests, RLS suite, image 
 ### Supabase (free tier, region ap-south-1)
 | Environment | Project | Ref | URL |
 |---|---|---|---|
-| test | ai-academy-dev | `dcqwtkahhvyiguhbsack` | https://dcqwtkahhvyiguhbsack.supabase.co |
+| test | ai-academy-test (was ai-academy-dev) | `dcqwtkahhvyiguhbsack` | https://dcqwtkahhvyiguhbsack.supabase.co |
 | production | ai-academy-prod | `svspqgjnfktwywpcgcta` | https://svspqgjnfktwywpcgcta.supabase.co |
 
 Per project: Auth → providers (Email OTP, Google), URL configuration (`https://<DOMAIN>`, `/auth/callback`, `/auth/confirm`),
@@ -70,5 +70,22 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `RESEND_API_KEY` | optional; empty = emails are logged, not sent |
 
 **Repository secrets** (not per environment): `NTFY_TOPIC_URL` (+ optional `NTFY_TOKEN`) for phone alerts, see [github.md](github.md).
+
+### Set them all at once (gh CLI)
+Templates in [`docs/secrets/`](secrets/) (one file per environment and kind, because `gh ... -f` sets every key in a
+file the same way). Copy to `.secrets/` (gitignored), fill, delete empty optional lines, then:
+```bash
+mkdir -p .secrets && cp docs/secrets/*.env .secrets/   # then edit .secrets/*.secrets.env
+# environments `test` and `production` must exist first (Settings -> Environments)
+gh variable set -f docs/secrets/test.vars.env --env test
+gh variable set -f docs/secrets/production.vars.env --env production
+gh secret set -f .secrets/test.secrets.env --env test
+gh secret set -f .secrets/production.secrets.env --env production
+gh secret set SSH_KEY --env test < ~/.ssh/academy_test_deploy           # multi-line: from the key file
+gh secret set SSH_KEY --env production < ~/.ssh/academy_production_deploy
+gh secret set -f .secrets/repo.secrets.env                              # NTFY_TOPIC_URL etc. (Actions)
+gh secret set -f .secrets/repo.secrets.env --app dependabot             # same, for Dependabot runs
+rm -rf .secrets
+```
 
 Publishable keys are safe in variables (RLS is the boundary). Never put the service-role key anywhere in this pipeline.
