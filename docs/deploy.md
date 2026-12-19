@@ -11,6 +11,9 @@ feature/<name> ──push──▶ CI (lint, typecheck, tests, RLS suite, image 
                 └─ production  : ⏸ waits for your approval → same steps with prod config
 ```
 - Branches: `feature/*` for every change, PR into `main`, squash-merge. Protect `main` (require PR + CI green).
+- Queues: one per environment (`deploy-test`, `deploy-production` job concurrency). A run waiting for production
+  approval never blocks the next test deploy; a newer run waiting for production replaces an older waiting one,
+  so you always approve the latest commit.
 - Rollback: re-run the Deploy workflow for an older commit (`workflow_dispatch` on that SHA), or on the server set
   `WEB_IMAGE`/`NOTIFICATIONS_IMAGE` in `/opt/ai-academy/<env>/.env` to the previous tag and `docker compose up -d`.
   Migrations are forward-only: write a new migration to undo schema changes.
