@@ -1,0 +1,20 @@
+name: Feature / task
+description: New capability or planned work item
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Roadmap phase
+      options: ["1 Auth/RBAC", "2 LMS", "3 Payments/GST", "4 Exams", "5 Certificates/Leaderboards", "6 Referrals", "7 Hardening", "Agent ops", "Other"]
+    validations: { required: true }
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: What a learner/admin can do when this ships, and how we verify it.
+    validations: { required: true }
+  - type: textarea
+    id: notes
+    attributes:
+      label: Design notes / constraints

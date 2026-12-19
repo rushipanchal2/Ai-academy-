@@ -9,35 +9,58 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency: { group: deploy-main, cancel-in-progress: false }
 
 jobs:
   notifications-image:
     runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    timeout-minutes: 15
     outputs:
       image: ${{ steps.meta.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - id: meta
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-academy-notifications:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      - run: docker build -f services/notifications/Dockerfile -t "${{ steps.meta.outputs.image }}" . && docker push "${{ steps.meta.outputs.image }}"
+      - env: { IMAGE: "${{ steps.meta.outputs.image }}" }
+        run: docker build -f services/notifications/Dockerfile -t "$IMAGE" . && docker push "$IMAGE"
 
   test:
     needs: [notifications-image]
+    permissions: { contents: read, packages: write }
     uses: ./.github/workflows/_deploy.yml
-    secrets: inherit
+    secrets: inherit   # repo-level secrets (e.g. SUPABASE_ACCESS_TOKEN if set there); env secrets resolve in the callee
     with:
       environment: test
       notifications_image: ${{ needs.notifications-image.outputs.image }}
 
+  # Runs alongside the `production` job, which sits in "Waiting" until you approve it.
+  approval-pending:
+    needs: [test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: .github/actions }
+      - uses: ./.github/actions/ntfy
+        with:
+          topic-url: ${{ secrets.NTFY_TOPIC_URL }}
+          token: ${{ secrets.NTFY_TOKEN }}
+          title: "⏸ Production deploy awaiting approval"
+          message: "Test is green for `${{ github.sha }}`. Tap to review and approve."
+          priority: "4"
+          tags: "hourglass_flowing_sand"
+          click: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
   production:
     needs: [test, notifications-image]
+    permissions: { contents: read, packages: write }
     uses: ./.github/workflows/_deploy.yml
-    secrets: inherit
+    secrets: inherit   # repo-level secrets (e.g. SUPABASE_ACCESS_TOKEN if set there); env secrets resolve in the callee
     with:
       environment: production   # protected: requires your approval in the Actions UI
       notifications_image: ${{ needs.notifications-image.outputs.image }}

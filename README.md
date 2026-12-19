@@ -10,6 +10,7 @@ Microservices monorepo (pnpm + Turborepo). See [ADR 0001](docs/adr/0001-microser
 | `supabase/migrations` | identity (`public`) + `notify` schemas, RLS; `supabase/tests` RLS suite |
 | `docker-compose.yml` | local container stack (web + notifications); DB/Auth on Supabase |
 | `deploy/`, `.github/workflows/deploy.yml` | test + production deploys (GHCR, Supabase CLI migrations, SSH + Compose + Caddy): see [docs/deploy.md](docs/deploy.md) |
+| `.github/` | CI, CodeQL, Dependabot, ntfy phone alerts, labeler, releases: see [docs/github.md](docs/github.md) |
 
 ## Phase 1 scope
 Supabase Auth (Google OAuth + email OTP), RBAC (`student`, `instructor`, `admin`, `affiliate`; multi-role),

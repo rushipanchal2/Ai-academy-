@@ -1,0 +1,129 @@
+# Phone push notifications via ntfy for repo activity.
+# Secrets: NTFY_TOPIC_URL (required, e.g. https://ntfy.sh/<long-random-topic>), NTFY_TOKEN (optional).
+# Add both also under Settings → Secrets → Dependabot, or events triggered by Dependabot stay silent.
+# Never checks out or runs PR code: pull_request_target / workflow_run only read event metadata,
+# and untrusted strings (titles, branch names) reach the shell only as env/JSON via the ntfy action.
+name: Notify
+on:
+  workflow_run:
+    workflows: [CI, CodeQL, Deploy, Release]
+    types: [completed]
+  pull_request_target:   # zizmor: ignore[dangerous-triggers] needs NTFY secret; reads event metadata only, never PR code
+    types: [opened, reopened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+  issues:
+    types: [opened]
+  release:
+    types: [published]
+  workflow_dispatch:   # Actions → Notify → Run workflow: sends a test push
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Build message
+        id: msg
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          REPO: ${{ github.event.repository.name }}
+          # workflow_run
+          WR_NAME: ${{ github.event.workflow_run.name }}
+          WR_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          WR_EVENT: ${{ github.event.workflow_run.event }}
+          WR_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WR_TITLE: ${{ github.event.workflow_run.display_title }}
+          WR_URL: ${{ github.event.workflow_run.html_url }}
+          WR_ACTOR: ${{ github.event.workflow_run.actor.login }}
+          # pull_request_target / pull_request_review
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+          REVIEW_USER: ${{ github.event.review.user.login }}
+          REVIEW_URL: ${{ github.event.review.html_url }}
+          # issues / release
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          REL_NAME: ${{ github.event.release.name || github.event.release.tag_name }}
+          REL_URL: ${{ github.event.release.html_url }}
+        run: |
+          nl=$'\n'; send=true; priority=3; tags=""; title=""; body=""; click=""
+          case "$EVENT" in
+            workflow_run)
+              click="$WR_URL"
+              case "$WR_NAME:$WR_CONCLUSION" in
+                Deploy:success)  title="✅ Deployed: $REPO"; tags="rocket"; body="**$WR_TITLE** is live (test + production)." ;;
+                Deploy:failure)  title="🚨 Deploy failed: $REPO"; tags="rotating_light"; priority=5; body="**$WR_TITLE**: a deploy job failed or production was rejected." ;;
+                *:failure|*:timed_out|*:startup_failure)
+                  title="❌ $WR_NAME failed on $WR_BRANCH"; tags="x"
+                  # Red main is urgent; red PR is normal. Feature-branch pushes are skipped (the PR run reports it).
+                  if [[ "$WR_NAME" == "CI" && "$WR_EVENT" == "push" && "$WR_BRANCH" != "main" ]]; then send=false
+                  elif [[ "$WR_BRANCH" == "main" ]]; then priority=5
+                  else priority=4; fi
+                  body="**$WR_TITLE**${nl}by $WR_ACTOR ($WR_EVENT)" ;;
+                *) send=false ;;   # success / cancelled / skipped: stay quiet
+              esac ;;
+            pull_request_target)
+              click="$PR_URL"
+              case "$ACTION" in
+                opened|reopened|ready_for_review)
+                  [[ "$PR_DRAFT" == "true" ]] && send=false
+                  title="PR #$PR_NUMBER $ACTION"; tags="arrow_heading_up"
+                  [[ "$PR_AUTHOR" == "dependabot[bot]" ]] && { tags="package"; priority=2; }
+                  body="**$PR_TITLE**${nl}by $PR_AUTHOR" ;;
+                closed)
+                  if [[ "$PR_MERGED" == "true" ]]; then title="Merged PR #$PR_NUMBER"; tags="twisted_rightwards_arrows"; priority=2
+                  else title="Closed PR #$PR_NUMBER"; tags="wastebasket"; priority=2; fi
+                  body="$PR_TITLE" ;;
+              esac ;;
+            pull_request_review)
+              click="$REVIEW_URL"
+              case "$REVIEW_STATE" in
+                approved)          title="✅ Approved PR #$PR_NUMBER"; tags="white_check_mark" ;;
+                changes_requested) title="Changes requested on PR #$PR_NUMBER"; tags="memo"; priority=4 ;;
+                *)                 title="Review on PR #$PR_NUMBER"; tags="speech_balloon" ;;
+              esac
+              body="**$PR_TITLE**${nl}by $REVIEW_USER" ;;
+            issues)
+              click="$ISSUE_URL"; title="New issue #$ISSUE_NUMBER"; tags="bug"; body="**$ISSUE_TITLE**${nl}by $ISSUE_AUTHOR" ;;
+            workflow_dispatch)
+              title="🔔 ntfy test from $REPO"; tags="bell"; body="If you can read this, GitHub → ntfy works."
+              click="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" ;;
+            release)
+              click="$REL_URL"; title="🏷️ Released $REL_NAME"; tags="label"; body="$REPO $REL_NAME published." ;;
+          esac
+          {
+            echo "send=$send"; echo "priority=$priority"; echo "tags=$tags"; echo "click=$click"
+            eot="EOT_$(openssl rand -hex 16)"   # random delimiter: untrusted text can't forge outputs
+            echo "title<<$eot"; printf '%s\n' "$title"; echo "$eot"
+            echo "body<<$eot"; printf '%s\n' "$body"; echo "$eot"
+          } >> "$GITHUB_OUTPUT"
+
+      # Base-branch checkout only (to load the local action); PR code is never fetched.
+      - if: steps.msg.outputs.send == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/actions
+      - if: steps.msg.outputs.send == 'true'
+        uses: ./.github/actions/ntfy
+        with:
+          topic-url: ${{ secrets.NTFY_TOPIC_URL }}
+          token: ${{ secrets.NTFY_TOKEN }}
+          title: ${{ steps.msg.outputs.title }}
+          message: ${{ steps.msg.outputs.body }}
+          priority: ${{ steps.msg.outputs.priority }}
+          tags: ${{ steps.msg.outputs.tags }}
+          click: ${{ steps.msg.outputs.click }}

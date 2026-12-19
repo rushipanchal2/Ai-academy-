@@ -1,0 +1,17 @@
+# Categories for auto-generated release notes (labels come from the labeler + Dependabot).
+changelog:
+  exclude:
+    authors: [dependabot]
+  categories:
+    - title: Database migrations
+      labels: [migration]
+    - title: Web app
+      labels: ["area:web"]
+    - title: Services
+      labels: ["area:notifications", "area:shared"]
+    - title: CI / deploy
+      labels: ["area:ci", "area:deploy"]
+    - title: Docs
+      labels: [docs]
+    - title: Other changes
+      labels: ["*"]
