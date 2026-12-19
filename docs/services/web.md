@@ -1,0 +1,43 @@
+# web (`apps/web`)
+
+Next.js 16 App Router (Cache Components on), React Server Components, Tailwind v4, shadcn/ui. UI **and** BFF: the only
+public container. Built as `output: "standalone"` for Docker (`node server.js`); Vercel ignores that setting.
+
+> Next 16 differs from older training data (e.g. `middleware.ts` is `proxy.ts`). Read
+> `node_modules/next/dist/docs/` before changing framework-level code (see `apps/web/AGENTS.md`).
+
+## Layout
+| Path | What |
+|---|---|
+| `src/proxy.ts`, `src/lib/supabase/proxy.ts` | session refresh, anonymous redirect (UX only) |
+| `src/lib/auth/dal.ts` | `getSessionUser`, `requireUser`, `requireRole`: the only cookie → identity path |
+| `src/lib/action.ts` | `action({ schema, roles }, handler)`: every server action |
+| `src/lib/validation/*` | Zod schemas per area (auth, profile, admin, lms) |
+| `src/lib/supabase/{server,client}.ts` | SSR and browser clients (publishable key only) |
+| `src/lib/lms/*` | catalog reads (`"use cache"`, tag `catalog`), learner queries, formatting |
+| `src/lib/database.generated.ts` | `supabase gen types` output; `database.types.ts` re-exports helpers |
+| `src/app/(site)` | public pages: landing, `/courses`, `/courses/[slug]`, `/paths/[slug]` |
+| `src/app/(app)` | signed-in: `/dashboard`, `/profile`, `/admin/*` (users, audit, courses) |
+| `src/app/learn/[course]/[lesson]` | lesson player (video, markdown, labs, quizzes) |
+| `src/app/auth/{callback,confirm,signout}` | OAuth code exchange, OTP link confirm, sign-out |
+| `src/app/api/health`, `src/app/api/me` | liveness, current user JSON |
+
+PR #12 adds `/checkout/[slug]`, `/billing`, `/admin/billing`, `/api/webhooks/razorpay`, `/api/invoices/[id]`, and
+`src/lib/billing/client.ts` (signed calls, or the embedded billing app when `BILLING_URL` is unset).
+PR #13 adds `components/cards/*` (card-deck lesson renderer).
+
+## Caching
+Published catalog metadata is read through a bare PostgREST client inside `"use cache"` and tagged `catalog`;
+publishing calls `updateTag("catalog")`. Anything user-specific is uncached and read with the user's JWT.
+
+## Config
+| Var | Where | Notes |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | build arg | inlined at build; RLS is the boundary |
+| `NEXT_PUBLIC_SITE_URL` | build arg | canonical origin for auth redirects |
+| `NOTIFICATIONS_URL`, `INTERNAL_HMAC_SECRET` | runtime | internal calls |
+| `BILLING_URL` + Razorpay/seller vars | runtime | PR #12 |
+
+## Tests
+`pnpm --filter @academy/web test` (Vitest: validation, LMS helpers). E2E is manual via the verification checklists in
+the root README; Playwright is available in CI images if we add it.

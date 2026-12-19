@@ -17,7 +17,7 @@ feature/<name> ──push──▶ CI (lint, typecheck, tests, RLS suite, image 
 
 ## One-time setup
 
-### Supabase (free tier, region ap-south-1)
+### Supabase (free tier; test in eu-west-1)
 | Environment | Project | Ref | URL |
 |---|---|---|---|
 | test | ai-academy-test (Rishi's account) | `eavcyvnrwrgkcunjqaxx` | https://eavcyvnrwrgkcunjqaxx.supabase.co |
