@@ -44,11 +44,22 @@ the CLI), `route_state`, `quota_usage`, `request_logs` (metadata only, never pro
 `CLOUDFLARE_ACCOUNT_ID`, `DASHSCOPE_API_KEY`, `NVIDIA_API_KEY`, `CEREBRAS_API_KEY`, `HF_TOKEN`, `COHERE_API_KEY`,
 `OLLAMA_BASE_URL`, optional paid `ANTHROPIC_API_KEY`, `GEMINI_PAID_API_KEY`. A provider without a key is skipped.
 
-## Running it
-Not on Vercel (long-running timers). Run `docker compose up llm-hub` or `pnpm --filter @academy/llm-hub dev` on a
-VM or laptop, mint a key with `pnpm --filter @academy/llm-hub keys create admin-console <aliases> --content`, and set
-`LLM_HUB_URL`, `LLM_HUB_API_KEY`, `LLM_HUB_AGENT_SECRET` (server-only) on the web app. For the Vercel test site,
-expose the hub with `cloudflared tunnel --url http://localhost:4000`. Not yet in the Deploy workflow.
+## Deploying it (per environment)
+Not on Vercel (long-running timers). Production target: the Oracle Always Free Arm VM, wired by the infra PR
+(`claude/project-thread-uoeer1`): compose service `llm-hub` under profile `llm`, env file on the server only, edge Caddy
+publishes it at `https://$HUB_DOMAIN`. One-time steps per environment:
+1. Merge → Deploy applies the `llm_hub` migrations (`20261219000300`, `20261220000100`).
+2. SQL editor (as postgres): `supabase/bootstrap_llm_hub.sql` with a real password → LOGIN user `llm_hub_app`.
+3. Server: `/opt/ai-academy/<env>/llm-hub.env` (chmod 600) from [docs/secrets/llm-hub.env](../secrets/llm-hub.env):
+   `DATABASE_URL` (session pooler, user `llm_hub_app.<ref>`), `AGENT_SECRET`, `KEY_STORE_KEY`, `OLLAMA_BASE_URL`.
+4. Mint the web app's key with an owner connection (the service role can't write `virtual_keys`):
+   `ADMIN_DATABASE_URL=<postgres pooler url> pnpm --filter @academy/llm-hub keys create admin-console tier-free,tier-fast,tier-content,tier-smart,tier-code --content`.
+5. Vercel → Project → Settings → Environment Variables (server-only, never `NEXT_PUBLIC_`):
+   `LLM_HUB_URL=https://$HUB_DOMAIN`, `LLM_HUB_API_KEY=<key from 4>`, `LLM_HUB_AGENT_SECRET=<AGENT_SECRET>`; redeploy.
+6. `/admin/llm-hub` → Accounts and keys: add provider accounts (one primary each, extras standby).
+
+Before the VM exists: run it anywhere (`docker compose up llm-hub` or `pnpm --filter @academy/llm-hub dev`) and expose
+it with `cloudflared tunnel --url http://localhost:4000` for the Vercel test site.
 
 ## Tests
 Unit tests (`pnpm --filter @academy/llm-hub test`) and `supabase/tests/40_llm_hub_test.sql` + `41_llm_hub_credentials_test.sql`
