@@ -1,0 +1,810 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "f-budgets",
+      "kind": "single",
+      "prompt": "Before choosing a model for a new feature, what should you define first?",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "The provider's leaderboard rank"
+        },
+        {
+          "id": "b",
+          "text": "Latency, cost and quality budgets plus a golden set"
+        },
+        {
+          "id": "c",
+          "text": "The largest context window available"
+        },
+        {
+          "id": "d",
+          "text": "The fine-tuning dataset"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Budgets and a golden set make model choice measurable."
+    },
+    {
+      "key": "f-latency",
+      "kind": "single",
+      "prompt": "For a typical chat answer, which usually dominates total generation time?",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Tokenizing the prompt"
+        },
+        {
+          "id": "b",
+          "text": "Generating output tokens one at a time"
+        },
+        {
+          "id": "c",
+          "text": "TLS handshake"
+        },
+        {
+          "id": "d",
+          "text": "JSON parsing"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Decode is sequential; output length drives wall-clock time."
+    },
+    {
+      "key": "f-fallback",
+      "kind": "multi",
+      "prompt": "Which errors should trigger a gateway fallback? (Select all)",
+      "points": 3,
+      "options": [
+        {
+          "id": "a",
+          "text": "429 rate limit"
+        },
+        {
+          "id": "b",
+          "text": "Timeout"
+        },
+        {
+          "id": "c",
+          "text": "Schema-valid but wrong answer"
+        },
+        {
+          "id": "d",
+          "text": "503 from the provider"
+        }
+      ],
+      "correct_option_ids": [
+        "a",
+        "b",
+        "d"
+      ],
+      "explanation": "Fallback is for availability; wrong content needs validation and evals."
+    },
+    {
+      "key": "f-authz",
+      "kind": "single",
+      "prompt": "An LLM proposes refund_order for an order. Where is ownership checked?",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "System prompt"
+        },
+        {
+          "id": "b",
+          "text": "Tool description"
+        },
+        {
+          "id": "c",
+          "text": "Tool handler, against the authenticated session"
+        },
+        {
+          "id": "d",
+          "text": "Provider moderation"
+        }
+      ],
+      "correct_option_ids": [
+        "c"
+      ],
+      "explanation": "Only code with the real identity can authorise."
+    },
+    {
+      "key": "f-idem",
+      "kind": "single",
+      "prompt": "The best protection against a tool call executing twice is:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Asking the model to be careful"
+        },
+        {
+          "id": "b",
+          "text": "A unique idempotency key enforced by the database"
+        },
+        {
+          "id": "c",
+          "text": "Lower temperature"
+        },
+        {
+          "id": "d",
+          "text": "Streaming"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "DB-enforced keys make duplicates read back the first result."
+    },
+    {
+      "key": "f-gst",
+      "kind": "single",
+      "prompt": "In an invoice pipeline, who should compute GST totals?",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "The LLM, with chain-of-thought"
+        },
+        {
+          "id": "b",
+          "text": "Deterministic code using integer paise"
+        },
+        {
+          "id": "c",
+          "text": "A judge model"
+        },
+        {
+          "id": "d",
+          "text": "The user"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "LLMs extract; code computes."
+    },
+    {
+      "key": "f-smallbig",
+      "kind": "single",
+      "prompt": "Small-to-big retrieval means:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Retrieve small chunks, give the model their parent sections"
+        },
+        {
+          "id": "b",
+          "text": "Use a small model then a big one"
+        },
+        {
+          "id": "c",
+          "text": "Embed big documents with small vectors"
+        },
+        {
+          "id": "d",
+          "text": "Start with k=1 and grow"
+        }
+      ],
+      "correct_option_ids": [
+        "a"
+      ],
+      "explanation": "Precise matching, complete context."
+    },
+    {
+      "key": "f-rrf",
+      "kind": "single",
+      "prompt": "Reciprocal Rank Fusion combines retrievers using:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Raw similarity scores"
+        },
+        {
+          "id": "b",
+          "text": "Ranks: sum of 1/(k + rank)"
+        },
+        {
+          "id": "c",
+          "text": "A trained classifier"
+        },
+        {
+          "id": "d",
+          "text": "Document length"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Ranks are comparable across retrievers; scores aren't."
+    },
+    {
+      "key": "f-keyword",
+      "kind": "multi",
+      "prompt": "Which queries are best served by the keyword (FTS/BM25) branch? (Select all)",
+      "points": 3,
+      "options": [
+        {
+          "id": "a",
+          "text": "A GSTIN"
+        },
+        {
+          "id": "b",
+          "text": "An error code like E-4012"
+        },
+        {
+          "id": "c",
+          "text": "'how do I get my money back'"
+        },
+        {
+          "id": "d",
+          "text": "A rare product name"
+        }
+      ],
+      "correct_option_ids": [
+        "a",
+        "b",
+        "d"
+      ],
+      "explanation": "Exact tokens and rare names favour lexical search."
+    },
+    {
+      "key": "f-rerank",
+      "kind": "single",
+      "prompt": "Why apply a cross-encoder only to a short candidate list?",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "It's less accurate"
+        },
+        {
+          "id": "b",
+          "text": "Each pair needs a full model pass; nothing can be precomputed"
+        },
+        {
+          "id": "c",
+          "text": "It only reads English"
+        },
+        {
+          "id": "d",
+          "text": "It needs labels"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Cost scales with candidates."
+    },
+    {
+      "key": "f-diagnose",
+      "kind": "single",
+      "prompt": "recall@6 = 0.94, faithfulness = 0.68. Where is the problem?",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Retrieval"
+        },
+        {
+          "id": "b",
+          "text": "Generation and verification"
+        },
+        {
+          "id": "c",
+          "text": "Ingestion"
+        },
+        {
+          "id": "d",
+          "text": "Embeddings"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "The right passages are found but not used faithfully."
+    },
+    {
+      "key": "f-recall-metric",
+      "kind": "short",
+      "prompt": "Name the retrieval metric: the share of questions where at least one gold passage appears in the top k results. (Answer in the form metric@k.)",
+      "points": 2,
+      "accepted_answers": [
+        "recall@k",
+        "recall @ k",
+        "recall at k"
+      ],
+      "explanation": "recall@k is the core retrieval metric."
+    },
+    {
+      "key": "f-judge",
+      "kind": "single",
+      "prompt": "Which LLM-judge setup is most trustworthy?",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "1-10 holistic score"
+        },
+        {
+          "id": "b",
+          "text": "Binary verdict per criterion with examples, a required quote, calibrated against human labels"
+        },
+        {
+          "id": "c",
+          "text": "Same model as the system, no rubric"
+        },
+        {
+          "id": "d",
+          "text": "Temperature 1"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Narrow, evidenced, calibrated judges are reliable."
+    },
+    {
+      "key": "f-slices",
+      "kind": "single",
+      "prompt": "Overall eval +1%, Hindi slice −9%. A good CI gate should:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Pass"
+        },
+        {
+          "id": "b",
+          "text": "Fail via a per-slice floor"
+        },
+        {
+          "id": "c",
+          "text": "Retry until green"
+        },
+        {
+          "id": "d",
+          "text": "Ignore small slices"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Per-slice floors make regressions visible and blocking."
+    },
+    {
+      "key": "f-upgrade",
+      "kind": "single",
+      "prompt": "Which is NOT part of a safe model upgrade?",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Golden-set comparison"
+        },
+        {
+          "id": "b",
+          "text": "Shadow traffic"
+        },
+        {
+          "id": "c",
+          "text": "Canary rollout"
+        },
+        {
+          "id": "d",
+          "text": "Pointing production at a floating 'latest' alias"
+        }
+      ],
+      "correct_option_ids": [
+        "d"
+      ],
+      "explanation": "Pin versions."
+    },
+    {
+      "key": "f-workflow",
+      "kind": "single",
+      "prompt": "Known, fixed steps (look up, check policy, draft) are best built as:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "An autonomous agent"
+        },
+        {
+          "id": "b",
+          "text": "A workflow with an LLM step"
+        },
+        {
+          "id": "c",
+          "text": "A multi-agent swarm"
+        },
+        {
+          "id": "d",
+          "text": "A fine-tuned model"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Workflows are cheaper and testable."
+    },
+    {
+      "key": "f-budget-out",
+      "kind": "single",
+      "prompt": "An agent exhausts its step budget. It should:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Keep going"
+        },
+        {
+          "id": "b",
+          "text": "Stop, summarise and hand over"
+        },
+        {
+          "id": "c",
+          "text": "Restart silently"
+        },
+        {
+          "id": "d",
+          "text": "Raise its own budget"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Budgets are hard limits."
+    },
+    {
+      "key": "f-approval",
+      "kind": "multi",
+      "prompt": "Which actions need human approval? (Select all)",
+      "points": 3,
+      "options": [
+        {
+          "id": "a",
+          "text": "Refund"
+        },
+        {
+          "id": "b",
+          "text": "Knowledge-base search"
+        },
+        {
+          "id": "c",
+          "text": "Bulk email to learners"
+        },
+        {
+          "id": "d",
+          "text": "Deleting user data"
+        }
+      ],
+      "correct_option_ids": [
+        "a",
+        "c",
+        "d"
+      ],
+      "explanation": "Irreversible or outward-facing actions need a person."
+    },
+    {
+      "key": "f-ft-fit",
+      "kind": "single",
+      "prompt": "Fine-tuning is the wrong tool for:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Consistent extraction format at high volume"
+        },
+        {
+          "id": "b",
+          "text": "Answers about prices that change monthly"
+        },
+        {
+          "id": "c",
+          "text": "Distilling a skill into a 3B model"
+        },
+        {
+          "id": "d",
+          "text": "Shortening prompts"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Changing facts belong in retrieval."
+    },
+    {
+      "key": "f-lora",
+      "kind": "single",
+      "prompt": "QLoRA saves memory mainly by:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Training fewer examples"
+        },
+        {
+          "id": "b",
+          "text": "Loading the frozen base in 4-bit and training small adapters"
+        },
+        {
+          "id": "c",
+          "text": "Skipping backprop"
+        },
+        {
+          "id": "d",
+          "text": "Using a smaller vocabulary"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "4-bit base + LoRA adapters."
+    },
+    {
+      "key": "f-overfit",
+      "kind": "single",
+      "prompt": "Validation loss rises while training loss falls. This indicates:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Underfitting"
+        },
+        {
+          "id": "b",
+          "text": "Overfitting"
+        },
+        {
+          "id": "c",
+          "text": "A tokenizer bug"
+        },
+        {
+          "id": "d",
+          "text": "Good convergence"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Stop earlier, regularise or add data."
+    },
+    {
+      "key": "f-kv",
+      "kind": "single",
+      "prompt": "With small weights, what usually fills GPU memory under many long chats?",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Tokenizer"
+        },
+        {
+          "id": "b",
+          "text": "KV cache"
+        },
+        {
+          "id": "c",
+          "text": "Logs"
+        },
+        {
+          "id": "d",
+          "text": "Optimizer state"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "KV cache scales with tokens in flight."
+    },
+    {
+      "key": "f-batching",
+      "kind": "single",
+      "prompt": "Continuous batching raises throughput because:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "It runs one request at a time"
+        },
+        {
+          "id": "b",
+          "text": "Sequences join and leave the batch at every decode step"
+        },
+        {
+          "id": "c",
+          "text": "It increases temperature"
+        },
+        {
+          "id": "d",
+          "text": "It disables the KV cache"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "The GPU stays full."
+    },
+    {
+      "key": "f-cache",
+      "kind": "single",
+      "prompt": "Your semantic cache served one tenant's answer to another. Root cause?",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Threshold slightly low"
+        },
+        {
+          "id": "b",
+          "text": "Cache keys not scoped by tenant/permissions"
+        },
+        {
+          "id": "c",
+          "text": "Small model"
+        },
+        {
+          "id": "d",
+          "text": "Old embeddings"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Partition caches by what affects visibility."
+    },
+    {
+      "key": "f-prefill",
+      "kind": "short",
+      "prompt": "Name the inference phase that processes the whole prompt in parallel and determines time to first token.",
+      "points": 2,
+      "accepted_answers": [
+        "prefill",
+        "pre-fill",
+        "the prefill phase",
+        "prefill phase"
+      ],
+      "explanation": "Prefill is compute-bound; decode is bandwidth-bound."
+    },
+    {
+      "key": "f-indirect",
+      "kind": "single",
+      "prompt": "Instructions hidden in a web page that your agent reads are:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Direct injection"
+        },
+        {
+          "id": "b",
+          "text": "Indirect prompt injection"
+        },
+        {
+          "id": "c",
+          "text": "SQL injection"
+        },
+        {
+          "id": "d",
+          "text": "A jailbreak by the user"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "The payload arrives through data."
+    },
+    {
+      "key": "f-trifecta",
+      "kind": "multi",
+      "prompt": "Which three together make exfiltration likely? (Select all)",
+      "points": 3,
+      "options": [
+        {
+          "id": "a",
+          "text": "Access to private data"
+        },
+        {
+          "id": "b",
+          "text": "Exposure to untrusted content"
+        },
+        {
+          "id": "c",
+          "text": "An outbound channel"
+        },
+        {
+          "id": "d",
+          "text": "A long system prompt"
+        }
+      ],
+      "correct_option_ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "Remove at least one leg."
+    },
+    {
+      "key": "f-output",
+      "kind": "single",
+      "prompt": "Model output with HTML must be:",
+      "points": 2,
+      "options": [
+        {
+          "id": "a",
+          "text": "Rendered with innerHTML"
+        },
+        {
+          "id": "b",
+          "text": "Escaped or sanitised like user input"
+        },
+        {
+          "id": "c",
+          "text": "Trusted because our model wrote it"
+        },
+        {
+          "id": "d",
+          "text": "Executed in a sandbox"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Insecure output handling → XSS."
+    },
+    {
+      "key": "f-dpdp",
+      "kind": "multi",
+      "prompt": "Under India's DPDP Act, a data fiduciary must: (Select all)",
+      "points": 3,
+      "options": [
+        {
+          "id": "a",
+          "text": "Give notice and take consent for specific purposes"
+        },
+        {
+          "id": "b",
+          "text": "Support access, correction and erasure"
+        },
+        {
+          "id": "c",
+          "text": "Report personal data breaches to the Board and affected people"
+        },
+        {
+          "id": "d",
+          "text": "Keep all chats forever for training"
+        }
+      ],
+      "correct_option_ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "Purpose limitation and retention cut against keeping everything."
+    },
+    {
+      "key": "f-design-rag",
+      "kind": "descriptive",
+      "prompt": "Design question (about 200 words). A Hindi + English support assistant for an Indian fintech must answer from 3,000 policy PDFs that change monthly, with p95 under 4 s and cost under ₹0.50 per answer. Outline ingestion, retrieval, generation, evaluation and one key security control, naming trade-offs.",
+      "points": 10,
+      "rubric": "Full marks (10): structure-aware ingestion with versioning/effective dates and re-ingest on change; multilingual embeddings + hybrid search with RRF and tenant/permission filters; reranker on a small candidate set; query rewriting for follow-ups/Hinglish; grounded generation with verified citations and 'not in sources'; golden set with per-language slices measuring recall@k and faithfulness; a latency/cost argument (model tier, caching, output caps); a concrete security control (PII redaction before the provider, or RLS-scoped retrieval). Deduct 2 per missing area; deduct for fine-tuning to add policy facts."
+    },
+    {
+      "key": "f-design-agent",
+      "kind": "descriptive",
+      "prompt": "Design question (about 200 words). An agent reads inbound customer emails, looks up orders and can issue refunds up to ₹5,000 and send replies. Describe how you keep it safe and auditable.",
+      "points": 10,
+      "rubric": "Full marks (10): explicit state machine; tools classified with refunds and outbound email behind human approval (or a tightly bounded auto-approve policy enforced in code, with limits and audit); tools act with least privilege; recognises inbound email as untrusted content and removes or constrains the exfiltration leg (no arbitrary fetch, allowlists, approval on sends); idempotent refunds with DB-enforced keys; budgets per run; audit log of actions and approvals; red-team tests including indirect injection. Deduct for prompt-only defences."
+    }
+  ]
+}

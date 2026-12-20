@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "dpdp",
+      "title": "India's DPDP Act: what it means for AI features",
+      "eyebrow": "Module 9 · Privacy",
+      "body": "The Digital Personal Data Protection Act, 2023 applies to digital personal data processed in India and to processing outside India for offering goods or services to people in India. Its Rules set the operational timelines. Not legal advice: involve counsel, but design for these duties from day one.",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Notice + consent",
+            "detail": "Clear, specific, itemised purposes; easy withdrawal",
+            "icon": "file"
+          },
+          {
+            "title": "Purpose limitation",
+            "detail": "Use data only for the purposes consented to",
+            "icon": "target"
+          },
+          {
+            "title": "Data principal rights",
+            "detail": "Access, correction, erasure, grievance redressal",
+            "icon": "user"
+          },
+          {
+            "title": "Security safeguards",
+            "detail": "Reasonable safeguards against breaches",
+            "icon": "shield"
+          },
+          {
+            "title": "Breach intimation",
+            "detail": "Notify the Data Protection Board and affected people",
+            "icon": "alert"
+          }
+        ]
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "dpdp-ai",
+      "title": "Where AI features commonly trip DPDP duties",
+      "eyebrow": "Pitfalls",
+      "bullets": [
+        "Sending personal data to an LLM provider without telling users",
+        "Reusing support chats to train models without consent for that purpose",
+        "Long-term agent memory with no way to view or delete it",
+        "Children's data without verifiable parental consent",
+        "Logs with raw PII kept forever"
+      ],
+      "takeaway": "Map every place personal data flows: prompt, logs, traces, caches, fine-tuning sets.",
+      "tone": "rose"
+    },
+    {
+      "id": "pii-pipeline",
+      "title": "A PII-safe LLM pipeline",
+      "eyebrow": "Design",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "in",
+            "label": "Input",
+            "detail": "may contain PII",
+            "icon": "user"
+          },
+          {
+            "id": "redact",
+            "label": "Detect + redact",
+            "detail": "Aadhaar, PAN, phone, email",
+            "icon": "filter"
+          },
+          {
+            "id": "llm",
+            "label": "Model",
+            "detail": "sees placeholders",
+            "icon": "brain"
+          },
+          {
+            "id": "restore",
+            "label": "Re-insert",
+            "detail": "only where needed",
+            "icon": "refresh"
+          },
+          {
+            "id": "log",
+            "label": "Logs",
+            "detail": "redacted, retention set",
+            "icon": "database"
+          }
+        ]
+      },
+      "takeaway": "Redact before data leaves your boundary; keep the mapping server-side.",
+      "tone": "emerald"
+    },
+    {
+      "id": "pii-patterns",
+      "title": "Indian identifiers worth detecting",
+      "eyebrow": "Detection",
+      "visual": {
+        "type": "code",
+        "lang": "python",
+        "code": "PATTERNS = {\n    \"aadhaar\": r\"\\b[2-9]\\d{3}\\s?\\d{4}\\s?\\d{4}\\b\",      # then Verhoeff check\n    \"pan\":     r\"\\b[A-Z]{5}\\d{4}[A-Z]\\b\",\n    \"gstin\":   r\"\\b\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\\b\",\n    \"phone\":   r\"(?:\\+91[\\s-]?)?\\b[6-9]\\d{9}\\b\",\n    \"upi\":     r\"\\b[\\w.-]{2,}@[a-z]{2,}\\b\",\n}",
+        "caption": "Regex is a first pass. Add checksums, context words and an NER model for names and addresses."
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "red-teaming",
+      "title": "Red teaming: attack your own system before launch",
+      "eyebrow": "Red teaming",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Define harms",
+            "detail": "Data leak, unsafe advice, wrong money action, abuse",
+            "icon": "target"
+          },
+          {
+            "title": "Build an attack suite",
+            "detail": "Injections, jailbreaks, PII probes, Hinglish variants",
+            "icon": "flask"
+          },
+          {
+            "title": "Run manually + automated",
+            "detail": "Humans find new classes; scripts scale them",
+            "icon": "bot"
+          },
+          {
+            "title": "Fix by design, not prompt",
+            "detail": "Permissions, gates, filters",
+            "icon": "shield"
+          },
+          {
+            "title": "Keep it as a regression suite",
+            "detail": "Runs in CI with your evals",
+            "icon": "refresh"
+          }
+        ]
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "governance",
+      "title": "Governance that a small team can run",
+      "eyebrow": "Governance",
+      "bullets": [
+        "A model and data register: which model, which data, which purpose",
+        "Audit log for every consequential AI action and approval",
+        "Incident runbook for AI failures and data breaches",
+        "Quarterly review of evals, red-team results and provider terms"
+      ],
+      "takeaway": "Write it down once; it's what auditors, enterprise buyers and your future self ask for.",
+      "tone": "sky"
+    },
+    {
+      "id": "check-dpdp",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "You want to fine-tune on past support chats containing learners' names and phone numbers. What comes first?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Just train; it's internal"
+          },
+          {
+            "id": "b",
+            "text": "Check consent covers this purpose, minimise and redact PII, and document it"
+          },
+          {
+            "id": "c",
+            "text": "Encrypt the GPU"
+          },
+          {
+            "id": "d",
+            "text": "Use synthetic data only and skip review"
+          }
+        ],
+        "answer": "b",
+        "explain": "Purpose limitation and minimisation apply to training too. Confirm the purpose is covered, redact, and record the decision."
+      },
+      "tone": "violet"
+    }
+  ]
+}

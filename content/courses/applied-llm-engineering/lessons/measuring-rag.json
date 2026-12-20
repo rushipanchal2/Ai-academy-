@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "measure-components",
+      "title": "Measure retrieval and generation separately",
+      "eyebrow": "Module 4 · RAG evals",
+      "body": "When a RAG answer is wrong, either the right passage wasn't retrieved, or it was retrieved and the model misused it. You can't fix what you can't localise, so score both stages on the same golden set.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "gs",
+            "label": "Golden set",
+            "detail": "question + gold passages",
+            "icon": "target"
+          },
+          {
+            "id": "ret",
+            "label": "Retrieval metrics",
+            "detail": "recall@k, MRR",
+            "icon": "search"
+          },
+          {
+            "id": "gen",
+            "label": "Generation metrics",
+            "detail": "faithfulness, correctness",
+            "icon": "brain"
+          },
+          {
+            "id": "cite",
+            "label": "Citation checks",
+            "detail": "exist + support",
+            "icon": "link"
+          },
+          {
+            "id": "rep",
+            "label": "Report",
+            "detail": "per slice, per version",
+            "icon": "gauge"
+          }
+        ]
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "retrieval-metrics",
+      "title": "Retrieval metrics that matter",
+      "eyebrow": "Retrieval",
+      "bullets": [
+        "recall@k: share of questions with a gold passage in the top k",
+        "MRR: how high the first gold passage ranks",
+        "nDCG@k: graded relevance with position discount",
+        "Context precision: share of retrieved passages that are relevant",
+        "Track 'no-answer' questions separately"
+      ],
+      "takeaway": "Recall@k with k = what you actually put in the prompt is the number to watch.",
+      "tone": "sky"
+    },
+    {
+      "id": "generation-metrics",
+      "title": "Generation metrics",
+      "eyebrow": "Generation",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Checked by code",
+          "tone": "good",
+          "items": [
+            "Citations point to retrieved passage ids",
+            "Quoted spans appear verbatim in the passage",
+            "Answer format and length",
+            "Refuses when gold says 'not answerable'"
+          ]
+        },
+        "right": {
+          "title": "Checked by a judge model",
+          "tone": "neutral",
+          "items": [
+            "Faithfulness: every claim supported by context",
+            "Correctness vs reference answer",
+            "Completeness of multi-part answers",
+            "Tone and helpfulness"
+          ]
+        }
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "golden-set-build",
+      "title": "Building a RAG golden set in a week",
+      "eyebrow": "Golden set",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Mine real questions",
+            "detail": "Support tickets, search logs, sales calls",
+            "icon": "search"
+          },
+          {
+            "title": "Label gold passages",
+            "detail": "Doc + section ids that answer each question",
+            "icon": "target"
+          },
+          {
+            "title": "Add hard cases",
+            "detail": "Not-answerable, multi-hop, ids, Hindi/Hinglish",
+            "icon": "alert"
+          },
+          {
+            "title": "Write reference answers",
+            "detail": "Short, with required facts listed",
+            "icon": "file"
+          },
+          {
+            "title": "Freeze and version it",
+            "detail": "Changes are reviewed like code",
+            "icon": "shield"
+          }
+        ]
+      },
+      "tone": "emerald"
+    },
+    {
+      "id": "faithfulness-calc",
+      "title": "Faithfulness, concretely",
+      "eyebrow": "Metric",
+      "body": "Split the answer into atomic claims, then ask a judge whether each claim is supported by the retrieved context (yes/no with the supporting quote). Faithfulness = supported claims ÷ total claims. Requiring a quote makes the judge checkable and cuts its hallucinations.",
+      "visual": {
+        "type": "stats",
+        "items": [
+          {
+            "value": 0.92,
+            "label": "faithfulness (supported / claims)",
+            "prefix": "",
+            "suffix": ""
+          },
+          {
+            "value": 0.81,
+            "label": "recall@6",
+            "prefix": "",
+            "suffix": ""
+          },
+          {
+            "value": 0.07,
+            "label": "unsupported claim rate",
+            "prefix": "",
+            "suffix": ""
+          }
+        ]
+      },
+      "takeaway": "A quote-backed judge is auditable; a bare 1-10 score is not.",
+      "tone": "indigo"
+    },
+    {
+      "id": "debug-matrix",
+      "title": "Reading the results",
+      "eyebrow": "Diagnosis",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Low recall@k",
+          "tone": "neutral",
+          "items": [
+            "Fix ingestion or chunking",
+            "Add hybrid search or rewriting",
+            "Check filters aren't too strict",
+            "Re-embed with a better model"
+          ]
+        },
+        "right": {
+          "title": "High recall, low faithfulness",
+          "tone": "neutral",
+          "items": [
+            "Tighten grounding instructions",
+            "Fewer, better passages (rerank)",
+            "Lower temperature, shorter answers",
+            "Verify and strip unsupported claims"
+          ]
+        }
+      },
+      "tone": "rose"
+    },
+    {
+      "id": "check-rag-eval",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "Recall@6 is 0.95 but faithfulness is 0.70. Where do you focus?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Ingestion and chunking"
+          },
+          {
+            "id": "b",
+            "text": "Generation: grounding prompt, passage count and claim verification"
+          },
+          {
+            "id": "c",
+            "text": "Embedding model"
+          },
+          {
+            "id": "d",
+            "text": "Index parameters"
+          }
+        ],
+        "answer": "b",
+        "explain": "Retrieval finds the right passages; the model isn't sticking to them. Work on generation and verification."
+      },
+      "tone": "violet"
+    }
+  ]
+}

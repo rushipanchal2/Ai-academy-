@@ -91,6 +91,12 @@ statement (initPlan) instead of once per row.
 - Regenerate the reference after any migration change: `pnpm --filter @academy/docs schema`.
 
 ## Seeds
-`supabase/seed.sql` (sample path) and `supabase/seeds/*.sql` (compiled course content from `content/courses/*`, `pnpm content:seed`) load on `supabase start` / `db reset` and, for test only, in the Deploy workflow
-when `SEED_SAMPLE_DATA=true`. The workflow refuses it for production. Seeds upsert on deterministic ids, so re-runs
-never touch learner progress.
+- `supabase/seed.sql` (sample path) loads on `supabase start` / `db reset` only (and in Deploy when
+  `SEED_SAMPLE_DATA=true`, which the workflow refuses for production).
+- `supabase/seeds/*.sql` is **compiled course content** (`content/courses/<slug>/` → `pnpm content:seed`): course,
+  modules, lessons, card decks, quizzes, `exams.exams` + `exams.questions` (`exams/<slug>.json`, contract
+  `ExamQuestionsSpec` in `@academy/shared/cards`) and launch coupons (`billing.coupons`, insert-if-absent so Admin →
+  Billing owns them afterwards). It loads locally like the sample seed and is **published to the deploy environment (whatever `SUPABASE_DB_URL` points at) by every
+  Deploy** (step "Publish course content"). Deterministic ids + upserts, so re-runs never touch learner progress,
+  attempts or orders; deleting an answered exam question aborts the seed. Content-owned rows are overwritten on the next
+  deploy, so edit seeded courses and exams in `content/`, not in Admin (coupons are the exception).

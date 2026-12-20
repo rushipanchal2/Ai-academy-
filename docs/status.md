@@ -8,13 +8,14 @@ _Last updated: 2026-12-20. Update this page in the PR that changes a phase, envi
 | 1 | Supabase Auth (email OTP, Google), RBAC, profiles (GSTIN/state), admin shell, audit log, notifications outbox | **Merged** (#1, #2) |
 | 2 | LMS v1: catalog, paths, player, quizzes, progress; course builder, live sessions, assignments | **Merged** (#3) |
 | 2.x | Free card-deck course "LLM Foundations for Builders" (`cards` lesson kind, content pipeline) | **Merged** (#13) |
+| Content | Flagship paid course "Applied LLM Engineering" (10 modules, 20 decks, 9 checkpoints, 4 rubric-graded projects, capstone, 90-min final; ₹39,999 list + `FOUNDING10K` ₹10,000 launch coupon), free course module 5 + final check, exams/coupons in the content pipeline, Deploy publishes `supabase/seeds/*.sql` to the deploy environment | built (content PR, pending) |
 | 3 | Razorpay checkout, HMAC webhooks, coupons, 18% GST invoice PDFs (`services/billing`) | **Merged** (#12); Razorpay test keys pending (Rishi) |
 | Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`) | **Merged** (#11) |
 | Agent ops | 24/7 agents worker: course content factory, AI news + digest, marketing (brand voice, social/blog/newsletter drafts, campaign calendar), review queue, `/news` (`services/agents`) | **Merged** (#17, landed with #11) |
 | 4 | Exam engine: timed exams (single/multi/short/descriptive/code), server deadlines, anti-cheat signals, SQL auto-scoring, LLM grading via the hub with staff review (`services/exams`, [ADR 0005](adr/0005-exam-engine.md)) | **Merged** (#20); needs `exams_app` role + hub key per env |
 | 5 | Scoring dashboard (XP, rank, streak, heatmap), leaderboards (week/30d/all, per course, opt-out), QR-verifiable certificates (idempotent claim, revoke/reissue, PDF, Open Badges 3.0 VC-JWT via `services/certificates`, [ADR 0006](adr/0006-certificates.md)), admin analytics | **Merged** (#22); `CERT_SIGNING_KEY` per env |
 | 6 | Referral/affiliate codes, click + first-touch attribution, commission accrued from billing fulfilment (trigger, idempotent), append-only wallet ledger with hold period, withdrawals with TDS, four-eyes admin payout panel, Razorpay-Payouts-ready ([referrals](services/referrals.md), [ADR 0007](adr/0007-referrals-ledger.md)) | **Merged** (#24); payouts manual |
-| 7 | Postgres rate limiting (PostgREST hook + web, [ADR 0008](adr/0008-postgres-rate-limiting.md)), CSP/security headers, advisor fixes + CI schema invariants, SEO (metadata, sitemap, robots, OG images, Course JSON-LD), error tracking (GlitchTip/Bugsink-compatible), single environment with health-gated deploy + auto/manual rollback ([ADR 0009](adr/0009-single-environment.md)), nightly encrypted backups, [launch checklist](operations/launch.md) | built (Phase 7 PR, pending) |
+| 7 | Postgres rate limiting (PostgREST hook + web, [ADR 0008](adr/0008-postgres-rate-limiting.md)), CSP/security headers, advisor fixes + CI schema invariants, SEO (metadata, sitemap, robots, OG images, Course JSON-LD), error tracking (GlitchTip/Bugsink-compatible), single environment with health-gated deploy + auto/manual rollback ([ADR 0009](adr/0009-single-environment.md)), nightly encrypted backups, [launch checklist](operations/launch.md) | **Merged** (#25) |
 
 Each phase waits for Rishi's approval before the next starts.
 
@@ -47,6 +48,7 @@ until a server and domain exist. Setup steps: [Launch checklist](operations/laun
 - [ ] Phase 5 per environment: `CERT_SIGNING_KEY` secret (required on production; optional on test, where credentials are unsigned without it).
 - [ ] Phase 6: confirm TDS treatment with the CA (rate, threshold, deduct at payout vs credit, learner rewards as commission); adjust `/admin/referrals` settings if needed.
 - [ ] Phase 6 follow-ups: RazorpayX payout automation + payout webhook; billing refunds calling `referrals.reverse_commission`; spend wallet credit at checkout; GST on registered affiliates' commission.
+- [ ] Flagship course: Rishi reviews the content (decks, rubrics, final exam) and the coupon window (`FOUNDING10K` ends 2027-03-31; edit in Admin → Billing). Capstone/project grading needs the exams grader + hub key on the environment.
 - [ ] Enable this docs site: Settings → Pages → Source "GitHub Actions", then repo variable `DOCS_PAGES=true`.
 - [ ] Decide: close docs PRs #4 and #5 (superseded by this site; they still name the old test project `dcqwtk…`).
 

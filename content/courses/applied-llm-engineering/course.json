@@ -1,0 +1,167 @@
+{
+  "slug": "applied-llm-engineering",
+  "title": "Applied LLM Engineering: Ship Production AI Systems",
+  "subtitle": "A 12-week, project-based program for engineers who need LLM features that survive real users, real costs and real audits.",
+  "description": "This is the flagship program of AI Academy. You build, evaluate and ship the systems companies actually hire for: tool-calling pipelines, production RAG, evaluation harnesses, guarded agents, fine-tuned small models and cost-aware serving. Every module is a short set of interactive card lessons plus a graded checkpoint. Four build projects are graded against engineering rubrics, and a capstone asks you to ship and defend a real AI product with an eval report, a cost model and a threat model. Live weekend sessions with Rishi Panchal (senior AI engineer, 7+ years) cover design reviews, code walkthroughs and Q&A. Everything runs on free tiers and open-weight models, so you finish with a portfolio you can demo without a cloud bill. The 90-minute final exam and all projects must be passed to earn the verifiable certificate. Prerequisites: comfortable with Python or TypeScript, HTTP APIs and SQL; the free LLM Foundations for Builders course (or equivalent) is recommended.",
+  "level": "advanced",
+  "accent": "violet",
+  "tags": ["LLM engineering", "RAG", "Evals", "Agents", "Fine-tuning", "LLMOps", "AI security"],
+  "outcomes": [
+    "Design LLM features against explicit latency, cost and quality budgets, and route across models through a gateway",
+    "Build tool-calling pipelines with typed contracts, retries and idempotent side effects",
+    "Ship hybrid retrieval with reranking and measure it with recall@k, faithfulness and citation checks",
+    "Run eval harnesses with golden sets, calibrated LLM judges and CI regression gates",
+    "Build agents as explicit state machines with budgets, guardrails and human approval",
+    "Decide when to fine-tune, then LoRA-tune and distil a small model that beats prompting on your task",
+    "Serve open-weight models cost-effectively with quantization, batching and caching",
+    "Threat-model AI features for prompt injection, data leakage and India's DPDP Act"
+  ],
+  "instructor": "Rishi Panchal",
+  "pricePaise": 3999900,
+  "modules": [
+    {
+      "title": "Production LLM systems",
+      "summary": "The mental model for LLM features in production: budgets for latency, cost and quality, how to pick models, and why a gateway sits between your app and every provider.",
+      "lessons": [
+        { "slug": "llm-features-as-systems", "title": "LLM features are systems, not prompts", "kind": "cards", "minutes": 12, "preview": true },
+        { "slug": "model-selection-and-gateways", "title": "Model selection, routing and gateways", "kind": "cards", "minutes": 12, "preview": true },
+        { "slug": "checkpoint-production-systems", "title": "Checkpoint: production LLM systems", "kind": "quiz", "minutes": 8, "passPct": 70 }
+      ]
+    },
+    {
+      "title": "Tool calling and structured pipelines",
+      "summary": "Let the model decide, let code act: tool schemas, argument validation, idempotent side effects and multi-step pipelines that fail safely.",
+      "lessons": [
+        { "slug": "tool-calling-done-right", "title": "Tool calling done right", "kind": "cards", "minutes": 12 },
+        { "slug": "pipelines-that-fail-safely", "title": "Pipelines that fail safely", "kind": "cards", "minutes": 12 },
+        { "slug": "checkpoint-tool-calling", "title": "Checkpoint: tool calling and pipelines", "kind": "quiz", "minutes": 8, "passPct": 70 }
+      ]
+    },
+    {
+      "title": "Retrieval I: ingestion and hybrid search",
+      "summary": "Retrieval quality is decided before the first query: parsing, chunking, metadata, embeddings and hybrid lexical plus vector search in Postgres.",
+      "lessons": [
+        { "slug": "ingestion-pipelines", "title": "Ingestion: parse, chunk, enrich", "kind": "cards", "minutes": 12 },
+        { "slug": "hybrid-search-in-postgres", "title": "Hybrid search in Postgres", "kind": "cards", "minutes": 12 },
+        { "slug": "checkpoint-retrieval-one", "title": "Checkpoint: ingestion and hybrid search", "kind": "quiz", "minutes": 8, "passPct": 70 }
+      ]
+    },
+    {
+      "title": "Retrieval II: ranking, rewriting and RAG evals",
+      "summary": "Turn a decent retriever into a reliable answer engine: rerankers, query rewriting, grounded generation and the metrics that tell you which part broke.",
+      "lessons": [
+        { "slug": "reranking-and-query-rewriting", "title": "Reranking and query rewriting", "kind": "cards", "minutes": 12 },
+        { "slug": "measuring-rag", "title": "Measuring RAG end to end", "kind": "cards", "minutes": 12 },
+        { "slug": "checkpoint-retrieval-two", "title": "Checkpoint: ranking and RAG evals", "kind": "quiz", "minutes": 8, "passPct": 70 }
+      ]
+    },
+    {
+      "title": "Evals and LLMOps",
+      "summary": "Evals are the unit tests of AI products: golden sets, LLM-as-judge with calibration, tracing, and CI gates that block regressions before users see them.",
+      "lessons": [
+        { "slug": "eval-driven-development", "title": "Eval-driven development", "kind": "cards", "minutes": 12 },
+        { "slug": "tracing-and-ci-gates", "title": "Tracing, monitoring and CI gates", "kind": "cards", "minutes": 12 },
+        { "slug": "checkpoint-evals", "title": "Checkpoint: evals and LLMOps", "kind": "quiz", "minutes": 8, "passPct": 70 }
+      ]
+    },
+    {
+      "title": "Agents that behave",
+      "summary": "Agents as explicit state machines: loops with budgets, tool permissions, MCP, memory, and human approval for anything that cannot be undone.",
+      "lessons": [
+        { "slug": "agent-loops-and-state-machines", "title": "Agent loops and state machines", "kind": "cards", "minutes": 12 },
+        { "slug": "mcp-memory-and-approvals", "title": "MCP, memory and human approval", "kind": "cards", "minutes": 12 },
+        { "slug": "checkpoint-agents", "title": "Checkpoint: agents", "kind": "quiz", "minutes": 8, "passPct": 70 }
+      ]
+    },
+    {
+      "title": "Fine-tuning and small models",
+      "summary": "When prompting and retrieval stop paying off: data curation, LoRA and QLoRA, distillation into small models, and evaluating the result honestly.",
+      "lessons": [
+        { "slug": "when-to-fine-tune", "title": "When to fine-tune (and when not to)", "kind": "cards", "minutes": 12 },
+        { "slug": "lora-qlora-and-distillation", "title": "LoRA, QLoRA and distillation", "kind": "cards", "minutes": 12 },
+        { "slug": "checkpoint-fine-tuning", "title": "Checkpoint: fine-tuning and SLMs", "kind": "quiz", "minutes": 8, "passPct": 70 }
+      ]
+    },
+    {
+      "title": "Serving and inference cost",
+      "summary": "Where the money goes at inference time: KV cache, batching, quantization, caching and the cost model that decides API versus self-hosting.",
+      "lessons": [
+        { "slug": "inside-an-inference-server", "title": "Inside an inference server", "kind": "cards", "minutes": 12 },
+        { "slug": "cost-models-and-caching", "title": "Cost models and caching", "kind": "cards", "minutes": 12 },
+        { "slug": "checkpoint-serving", "title": "Checkpoint: serving and cost", "kind": "quiz", "minutes": 8, "passPct": 70 }
+      ]
+    },
+    {
+      "title": "Security, safety and governance",
+      "summary": "Threat-model AI features: direct and indirect prompt injection, data exfiltration, PII handling under India's DPDP Act, red teaming and audit trails.",
+      "lessons": [
+        { "slug": "prompt-injection-and-exfiltration", "title": "Prompt injection and exfiltration", "kind": "cards", "minutes": 12 },
+        { "slug": "privacy-dpdp-and-red-teaming", "title": "Privacy, DPDP and red teaming", "kind": "cards", "minutes": 12 },
+        { "slug": "checkpoint-security", "title": "Checkpoint: security and governance", "kind": "quiz", "minutes": 8, "passPct": 70 }
+      ]
+    },
+    {
+      "title": "Capstone: ship and defend",
+      "summary": "Ship a production AI product end to end and defend it like a design review: spec, eval report, cost model, threat model and a live demo.",
+      "lessons": [
+        { "slug": "capstone-brief", "title": "Capstone brief and milestones", "kind": "cards", "minutes": 10 },
+        { "slug": "defending-your-system", "title": "Defending your system in review", "kind": "cards", "minutes": 10 }
+      ]
+    }
+  ],
+  "exams": [
+    {
+      "slug": "project-structured-extraction",
+      "title": "Project 1: Structured extraction service",
+      "description": "Take-home project for modules 1-2. Build a service that turns messy Indian GST invoices (PDF text) into validated JSON using tool calling, with a validate-repair-retry loop, a gateway-based model fallback and an idempotent write. Answer each question with your code and design notes. Graded against the rubric by the AI grader; low-confidence grades go to Rishi for review.",
+      "passPct": 60,
+      "shuffleQuestions": false
+    },
+    {
+      "slug": "project-production-rag",
+      "title": "Project 2: Production RAG with citations",
+      "description": "Take-home project for modules 3-4. Build hybrid retrieval over a document set of your choice in Postgres (pgvector + full-text), add a reranker, and generate answers whose citations a program verifies. Report recall@k and faithfulness on a golden set of at least 30 questions.",
+      "passPct": 60,
+      "shuffleQuestions": false
+    },
+    {
+      "slug": "project-eval-harness",
+      "title": "Project 3: Eval harness and CI gate",
+      "description": "Take-home project for module 5. Build an eval harness for one of your earlier projects: golden set, deterministic checks, a calibrated LLM judge and a CI job that fails on regression.",
+      "passPct": 60,
+      "shuffleQuestions": false
+    },
+    {
+      "slug": "project-guarded-agent",
+      "title": "Project 4: A guarded agent",
+      "description": "Take-home project for modules 6 and 9. Build an agent as an explicit state machine with step and cost budgets, least-privilege tools, an approval gate for irreversible actions, and defences against indirect prompt injection. Include a red-team log.",
+      "passPct": 60,
+      "shuffleQuestions": false
+    },
+    {
+      "slug": "capstone-submission",
+      "title": "Capstone: ship and defend",
+      "description": "Submit your capstone. Link your repository and demo, and answer each section like a design review. Rishi reviews capstones in the live weekend session; the AI grader gives first-pass feedback against the rubric.",
+      "passPct": 70,
+      "shuffleQuestions": false
+    },
+    {
+      "slug": "final-exam",
+      "title": "Final exam: Applied LLM Engineering",
+      "description": "90 minutes, timed. Covers all ten modules: multiple choice, short answers and two short design questions. Up to three attempts; your best score counts. Keep this tab focused: leaving it or pasting text is logged.",
+      "durationMinutes": 90,
+      "passPct": 70,
+      "maxAttempts": 3
+    }
+  ],
+  "coupons": [
+    {
+      "code": "FOUNDING10K",
+      "description": "Founding cohort launch offer: Rs 10,000 off Applied LLM Engineering",
+      "amountOffPaise": 1000000,
+      "maxRedemptions": null,
+      "perUserLimit": 1,
+      "endsAt": "2027-03-31T23:59:59+05:30"
+    }
+  ]
+}

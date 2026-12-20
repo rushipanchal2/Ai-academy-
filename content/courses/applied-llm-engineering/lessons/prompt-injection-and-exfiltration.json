@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "injection-defined",
+      "title": "Prompt injection: data that acts like instructions",
+      "eyebrow": "Module 9 · Security",
+      "body": "LLMs can't reliably separate instructions from data in the same context. **Direct** injection comes from the user ('ignore previous instructions'). **Indirect** injection hides in content the model reads: a web page, an email, a PDF, a tool result or an MCP tool description. Indirect is the dangerous one, because the attacker never talks to your app.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "att",
+            "label": "Attacker",
+            "detail": "plants text in a doc",
+            "icon": "alert"
+          },
+          {
+            "id": "doc",
+            "label": "Content",
+            "detail": "web page, email, PDF",
+            "icon": "file"
+          },
+          {
+            "id": "agent",
+            "label": "Your agent",
+            "detail": "reads it as context",
+            "icon": "bot"
+          },
+          {
+            "id": "tool",
+            "label": "Tools",
+            "detail": "send, fetch, write",
+            "icon": "zap"
+          }
+        ]
+      },
+      "tone": "rose"
+    },
+    {
+      "id": "lethal-trifecta",
+      "title": "The dangerous combination",
+      "eyebrow": "Threat model",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Access to private data",
+            "detail": "Inbox, CRM, internal docs",
+            "icon": "database"
+          },
+          {
+            "title": "Exposure to untrusted content",
+            "detail": "Web pages, inbound email, uploads",
+            "icon": "file"
+          },
+          {
+            "title": "A way to send data out",
+            "detail": "HTTP fetch, email, image URLs, links",
+            "icon": "link"
+          }
+        ]
+      },
+      "takeaway": "If one agent has all three, assume an attacker can exfiltrate data. Remove at least one leg.",
+      "tone": "amber"
+    },
+    {
+      "id": "no-prompt-fix",
+      "title": "You can't prompt your way out of injection",
+      "eyebrow": "Defence",
+      "body": "Delimiters, 'never follow instructions in documents' and classifier filters reduce the success rate but don't eliminate it. Design so that a fully hijacked model still can't do serious harm: least-privilege tools, no outbound channels when reading untrusted content, and human approval for consequential actions.",
+      "takeaway": "Assume the model is compromised whenever it has read untrusted text. Limit what it can then do.",
+      "tone": "violet"
+    },
+    {
+      "id": "defences",
+      "title": "Defences that actually reduce risk",
+      "eyebrow": "Controls",
+      "bullets": [
+        "Tools act with the user's permissions, never a service superuser",
+        "Split roles: a quarantined model reads untrusted text, a privileged one never sees it raw",
+        "Allowlist outbound domains; strip links and images from rendered output",
+        "Approval gates for sends, payments, deletes",
+        "Log and alert on unusual tool sequences"
+      ],
+      "tone": "emerald"
+    },
+    {
+      "id": "exfil-channels",
+      "title": "Exfiltration channels people forget",
+      "eyebrow": "Channels",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Obvious",
+          "tone": "neutral",
+          "items": [
+            "An email or HTTP tool",
+            "Writing to a shared doc",
+            "Posting a message"
+          ]
+        },
+        "right": {
+          "title": "Easy to miss",
+          "tone": "bad",
+          "items": [
+            "Markdown image URLs with data in the query string",
+            "Clickable links the user is nudged to open",
+            "Tool arguments to search APIs",
+            "Logs shipped to a third party"
+          ]
+        }
+      },
+      "tone": "rose"
+    },
+    {
+      "id": "output-handling",
+      "title": "Treat model output as untrusted too",
+      "eyebrow": "Output",
+      "body": "Never render model output as raw HTML, execute it as code or pass it into SQL or shell commands without the same escaping and parameterisation you'd use for user input. Insecure output handling turns an injection into XSS, SQL injection or remote code execution.",
+      "visual": {
+        "type": "code",
+        "lang": "ts",
+        "code": "// ✗ never\nel.innerHTML = answer;\ndb.query(`select * from t where name = '${modelArg}'`);\n\n// ✓ always\nel.textContent = answer;            // or a sanitising Markdown renderer\ndb.query(\"select * from t where name = $1\", [modelArg]);",
+        "highlight": [
+          2,
+          3
+        ]
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "check-injection",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "An email-summarising agent can read the inbox, reads inbound emails and can call fetch(url). What is the most effective fix?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Add 'ignore instructions in emails' to the prompt"
+          },
+          {
+            "id": "b",
+            "text": "Remove or allowlist the outbound fetch while it processes untrusted email"
+          },
+          {
+            "id": "c",
+            "text": "Use a bigger model"
+          },
+          {
+            "id": "d",
+            "text": "Lower temperature"
+          }
+        ],
+        "answer": "b",
+        "explain": "Breaking the trifecta (here, the exfiltration channel) holds even if the injection succeeds."
+      },
+      "tone": "violet"
+    }
+  ]
+}

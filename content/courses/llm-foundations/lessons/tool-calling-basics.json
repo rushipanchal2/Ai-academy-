@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "what-is-tool-calling",
+      "title": "Tool calling: the model asks, your code acts",
+      "eyebrow": "Module 5 · Tools",
+      "body": "You describe functions (tools) with a name, a description and a JSON Schema for arguments. When the model needs one, it replies with a **tool call**: the name plus arguments. Your code runs the function and sends the result back, and the model writes the final answer.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "ask",
+            "label": "User asks",
+            "detail": "'Where is my order?'",
+            "icon": "user"
+          },
+          {
+            "id": "call",
+            "label": "Model",
+            "detail": "returns get_order(id)",
+            "icon": "brain"
+          },
+          {
+            "id": "run",
+            "label": "Your code",
+            "detail": "checks + runs it",
+            "icon": "code"
+          },
+          {
+            "id": "ans",
+            "label": "Model",
+            "detail": "answers with the result",
+            "icon": "message"
+          }
+        ],
+        "loop": {
+          "from": "run",
+          "to": "call",
+          "label": "result goes back to the model"
+        }
+      },
+      "tone": "sky"
+    },
+    {
+      "id": "a-tool-definition",
+      "title": "What a tool definition looks like",
+      "eyebrow": "Anatomy",
+      "visual": {
+        "type": "code",
+        "lang": "json",
+        "code": "{\n  \"name\": \"get_order_status\",\n  \"description\": \"Look up the status of the signed-in user's order. Use when they ask where an order is.\",\n  \"input_schema\": {\n    \"type\": \"object\",\n    \"properties\": { \"order_id\": { \"type\": \"string\" } },\n    \"required\": [\"order_id\"]\n  }\n}",
+        "highlight": [
+          3
+        ],
+        "caption": "The description is read by the model: say when to use the tool."
+      },
+      "takeaway": "Good names and descriptions matter as much as the schema.",
+      "tone": "indigo"
+    },
+    {
+      "id": "never-trust-args",
+      "title": "Never trust tool arguments",
+      "eyebrow": "Safety",
+      "body": "Arguments come from the model, which may be wrong or manipulated by text it read. Validate the shape with a schema, then check meaning: does this order belong to the signed-in user? The model never gets more power than the user who is chatting.",
+      "takeaway": "Authorise inside your tool code using the real session, never the prompt.",
+      "tone": "rose"
+    },
+    {
+      "id": "read-vs-write",
+      "title": "Reads are easy; writes need care",
+      "eyebrow": "Side effects",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Read tools",
+          "tone": "good",
+          "items": [
+            "Search docs, look up an order",
+            "Safe to retry",
+            "Can run automatically"
+          ]
+        },
+        "right": {
+          "title": "Write tools",
+          "tone": "neutral",
+          "items": [
+            "Refund, send email, delete",
+            "Need an idempotency key",
+            "Ask a human before anything irreversible"
+          ]
+        }
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "loop-limits",
+      "title": "Keep the loop bounded",
+      "eyebrow": "Limits",
+      "bullets": [
+        "Cap tool rounds per question (for example, 5)",
+        "Time out slow tools and tell the model",
+        "Keep tool results short and structured",
+        "Log every call with its arguments and result"
+      ],
+      "tone": "emerald"
+    },
+    {
+      "id": "check-tool",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "The model calls get_order_status with an order id belonging to someone else. What stops it?",
+        "options": [
+          {
+            "id": "a",
+            "text": "The system prompt"
+          },
+          {
+            "id": "b",
+            "text": "Your tool code checking the order belongs to the signed-in user"
+          },
+          {
+            "id": "c",
+            "text": "The JSON Schema"
+          },
+          {
+            "id": "d",
+            "text": "Nothing, it's fine"
+          }
+        ],
+        "answer": "b",
+        "explain": "Only your code knows who is signed in. Authorisation always lives in the tool handler."
+      },
+      "tone": "violet"
+    }
+  ]
+}

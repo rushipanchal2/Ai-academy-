@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "repo",
+      "kind": "descriptive",
+      "prompt": "Link your repository (GitHub or similar) and give a 5-8 line overview: what the service does, how to run it on free tiers, and which models (via which gateway aliases) it uses.",
+      "points": 10,
+      "rubric": "Full marks: working repository link; clear run instructions using free tiers or local models; names gateway aliases rather than hard-coded provider model ids; states the primary and fallback route. Deduct for missing link, no run instructions, or provider keys committed to the repo (automatic zero for committed secrets)."
+    },
+    {
+      "key": "schema-and-checks",
+      "kind": "code",
+      "prompt": "Paste your invoice schema and the business-rule checks that run after schema validation (GSTIN format, CGST = SGST for intra-state, IGST exclusive with CGST/SGST, totals = taxable + taxes in integer paise, invoice date not in the future).",
+      "points": 30,
+      "rubric": "Award points for: typed schema with money as integers in paise (not floats); GSTIN pattern; intra vs inter-state rule; totals check computed in code not by the model; date check; returns a list of precise error messages usable in a repair prompt. Deduct for float money, for asking the model to compute totals, or for checks that raise without explaining which field failed.",
+      "language": "python",
+      "starter_code": "from datetime import date\nfrom pydantic import BaseModel, Field\n\nclass Invoice(BaseModel):\n    ...\n\ndef business_checks(inv: Invoice) -> list[str]:\n    ...\n"
+    },
+    {
+      "key": "repair-loop",
+      "kind": "code",
+      "prompt": "Paste the function that runs extraction with validate → repair → escalate → degrade. Show how errors are fed back, how many attempts are allowed, and what is returned when all attempts fail.",
+      "points": 30,
+      "rubric": "Award points for: bounded attempts (e.g. 1 repair + 1 escalation); repair prompt includes the exact validation and business-rule errors and asks to fix only those fields; escalation to a stronger tier via the gateway alias; final failure returns a typed 'needs_review' result with the raw input reference, never a fabricated invoice; logs attempt count, model, tokens. Deduct for unbounded loops or silent acceptance of invalid output.",
+      "language": "python"
+    },
+    {
+      "key": "idempotency",
+      "kind": "descriptive",
+      "prompt": "Explain how a duplicate upload of the same invoice (or a retried request) is prevented from creating two records. Name the key you use and where it is enforced.",
+      "points": 15,
+      "rubric": "Full marks: an idempotency key derived from stable content (e.g. seller GSTIN + invoice number + date, or a content hash) and/or the request id; enforced by a unique constraint in the database with an upsert or on-conflict read-back; explains behaviour on concurrent duplicates. Partial: app-level check without a DB constraint (race condition)."
+    },
+    {
+      "key": "results",
+      "kind": "descriptive",
+      "prompt": "Report your results on at least 20 real or realistic invoices (you may redact): field-level accuracy, how many needed repair, how many escalated, how many degraded to review, average cost per document in ₹ and p95 latency. What is the most common failure and what would fix it?",
+      "points": 15,
+      "rubric": "Full marks: numbers for all requested metrics with the sample size stated; cost computed from token counts and stated prices; an honest failure analysis with a concrete next step. Deduct for missing numbers, no sample size, or claims without evidence."
+    }
+  ]
+}

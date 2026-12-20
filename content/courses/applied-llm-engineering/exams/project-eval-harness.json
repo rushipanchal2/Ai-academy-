@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "design",
+      "kind": "descriptive",
+      "prompt": "Link your repository. Which system does the harness evaluate, what are its slices, and how big is the golden set? Describe where cases come from and how the set is versioned.",
+      "points": 15,
+      "rubric": "Full marks: repo link; system named; ≥50 cases with slices (e.g. language, document type); cases sourced from real traffic or realistic data with redaction; set versioned in the repo with review on change. Deduct for <50 cases or no slices."
+    },
+    {
+      "key": "checks",
+      "kind": "code",
+      "prompt": "Paste your deterministic checks (schema, required facts, forbidden phrases, citation checks or similar) and the code that aggregates results per slice.",
+      "points": 25,
+      "rubric": "Award points for: several deterministic checks implemented as code; per-case pass/fail with reasons; per-slice aggregation; output written to a machine-readable results file. Deduct for using an LLM judge where code would do.",
+      "language": "python"
+    },
+    {
+      "key": "judge",
+      "kind": "code",
+      "prompt": "Paste your LLM-judge prompt and calling code. It must judge one criterion at a time with a binary or 3-point scale, include rubric examples, and require a supporting quote before the verdict.",
+      "points": 20,
+      "rubric": "Award points for: single criterion per call; binary or 3-point scale; rubric with pass and fail examples; quote required and verified to exist; structured output parsed and validated; judge model different from the system under test; temperature 0. Deduct for 1-10 holistic scoring or unvalidated output.",
+      "language": "python"
+    },
+    {
+      "key": "calibration",
+      "kind": "descriptive",
+      "prompt": "Report judge calibration: how many cases you labelled by hand, the agreement (accuracy or Cohen's kappa) between judge and human, and what you changed to improve it.",
+      "points": 20,
+      "rubric": "Full marks: ≥30 human-labelled cases; agreement metric reported with the number; at least one rubric or prompt change with before/after agreement; states whether the judge is trusted for gating. Deduct for no human labels."
+    },
+    {
+      "key": "ci",
+      "kind": "code",
+      "prompt": "Paste the CI job that runs the harness and fails on regression. It must compare against a stored baseline and include at least one per-slice floor and one cost check.",
+      "points": 20,
+      "rubric": "Award points for: CI workflow file; runs harness on change to prompts/models/retrieval; compares with a versioned baseline; per-slice floor; cost or latency guard; clear failure message. Deduct for gating on a single average only.",
+      "language": "bash"
+    }
+  ]
+}

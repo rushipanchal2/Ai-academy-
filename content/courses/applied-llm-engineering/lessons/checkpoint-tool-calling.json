@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "who-executes",
+      "prompt": "In tool calling, who executes the tool?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "The model provider"
+        },
+        {
+          "id": "b",
+          "text": "Your application code, after validating the request"
+        },
+        {
+          "id": "c",
+          "text": "The user's browser"
+        },
+        {
+          "id": "d",
+          "text": "The gateway, automatically"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "The model only emits a structured request; your code decides whether and how to run it."
+    },
+    {
+      "key": "authz",
+      "prompt": "Where must authorization for a tool call be enforced?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "System prompt instructions"
+        },
+        {
+          "id": "b",
+          "text": "Tool description"
+        },
+        {
+          "id": "c",
+          "text": "Tool handler using the caller's session identity"
+        },
+        {
+          "id": "d",
+          "text": "Provider moderation"
+        }
+      ],
+      "correct": [
+        "c"
+      ],
+      "explanation": "Prompts can be bypassed by injection. Only code with the real caller identity can authorize."
+    },
+    {
+      "key": "idem",
+      "prompt": "Which mechanism best makes a side-effecting tool safe against duplicate calls?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Asking the model not to repeat itself"
+        },
+        {
+          "id": "b",
+          "text": "A unique constraint on an idempotency key in the database"
+        },
+        {
+          "id": "c",
+          "text": "Lower temperature"
+        },
+        {
+          "id": "d",
+          "text": "Parallel tool calls"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "A database-enforced idempotency key turns a duplicate call into a read of the first result."
+    },
+    {
+      "key": "constrained",
+      "prompt": "Constrained (schema-guided) decoding guarantees:",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Correct facts"
+        },
+        {
+          "id": "b",
+          "text": "Output that parses against the schema"
+        },
+        {
+          "id": "c",
+          "text": "Lower cost"
+        },
+        {
+          "id": "d",
+          "text": "No need for business validation"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "It guarantees shape only; meaning still needs validation."
+    },
+    {
+      "key": "llm-vs-code",
+      "prompt": "Which steps should NOT be done by an LLM in an invoice pipeline? (Select all)",
+      "multi": true,
+      "options": [
+        {
+          "id": "a",
+          "text": "Reading a scanned, messy line-item table"
+        },
+        {
+          "id": "b",
+          "text": "Computing GST totals and rounding"
+        },
+        {
+          "id": "c",
+          "text": "Validating the GSTIN pattern"
+        },
+        {
+          "id": "d",
+          "text": "Deduplicating invoices by number and seller"
+        }
+      ],
+      "correct": [
+        "b",
+        "c",
+        "d"
+      ],
+      "explanation": "Deterministic maths, validation and dedup belong in code; LLMs are for reading messy text."
+    }
+  ]
+}

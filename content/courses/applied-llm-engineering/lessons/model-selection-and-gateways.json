@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "no-best-model",
+      "title": "There is no best model, only the cheapest one that passes",
+      "eyebrow": "Module 1 · Models",
+      "body": "Model choice is an optimisation under constraints: your golden-set score must clear the bar, latency and cost must fit the budget, and data rules (where data may go, whether a provider trains on it) must hold. Re-run the choice whenever prices or models change, which is monthly.",
+      "takeaway": "Keep the decision reproducible: same golden set, same harness, new candidates.",
+      "tone": "violet"
+    },
+    {
+      "id": "model-tiers",
+      "title": "Think in tiers, not brands",
+      "eyebrow": "Tiers",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "Small / local (1-8B)",
+            "value": 1,
+            "note": "classify, extract, route"
+          },
+          {
+            "label": "Fast hosted (mid-size)",
+            "value": 4,
+            "note": "chat, RAG answers"
+          },
+          {
+            "label": "Frontier reasoning",
+            "value": 30,
+            "note": "hard planning, code",
+            "highlight": true
+          },
+          {
+            "label": "Embeddings",
+            "value": 0.1,
+            "note": "retrieval"
+          }
+        ],
+        "unit": "× cost",
+        "caption": "Illustrative relative cost per task. Use the cheapest tier that passes your evals."
+      },
+      "takeaway": "Route each step to the smallest tier that clears its bar.",
+      "tone": "sky"
+    },
+    {
+      "id": "selection-steps",
+      "title": "A model selection run in five steps",
+      "eyebrow": "Process",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Freeze the golden set",
+            "detail": "Real inputs, expected outputs or rubrics, slices tagged",
+            "icon": "target"
+          },
+          {
+            "title": "Shortlist 3-5 models",
+            "detail": "Across tiers and providers, incl. one open-weight",
+            "icon": "filter"
+          },
+          {
+            "title": "Run the same harness",
+            "detail": "Same prompt template, T=0, count tokens and latency",
+            "icon": "flask"
+          },
+          {
+            "title": "Score against budgets",
+            "detail": "Quality bar first, then cost and p95",
+            "icon": "gauge"
+          },
+          {
+            "title": "Record and schedule a re-run",
+            "detail": "Decision log with date, versions, numbers",
+            "icon": "clock"
+          }
+        ]
+      },
+      "tone": "emerald"
+    },
+    {
+      "id": "why-gateway",
+      "title": "Why a gateway sits between your app and every provider",
+      "eyebrow": "Gateways",
+      "body": "A gateway is one internal endpoint with **aliases** (tier-fast, tier-smart) instead of provider model names in app code. It owns keys, retries, fallbacks, rate limits, budgets and logging. Swapping a model becomes a config change with an eval run, not a deploy.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "app",
+            "label": "App code",
+            "detail": "asks for tier-smart",
+            "icon": "code"
+          },
+          {
+            "id": "gw",
+            "label": "Gateway",
+            "detail": "keys, budgets, logs",
+            "icon": "server"
+          },
+          {
+            "id": "p1",
+            "label": "Primary",
+            "detail": "provider A",
+            "icon": "zap"
+          },
+          {
+            "id": "p2",
+            "label": "Fallback",
+            "detail": "provider B or local",
+            "icon": "refresh"
+          }
+        ]
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "routing-rules",
+      "title": "Routing rules worth having on day one",
+      "eyebrow": "Routing",
+      "bullets": [
+        "Alias → ordered chain of models (primary, fallbacks)",
+        "Fail over on 429/5xx/timeouts, never on bad content",
+        "Per-key budgets and per-route token caps",
+        "Private data routes never reach providers that train on inputs",
+        "Log model, tokens, latency and cost for every call"
+      ],
+      "takeaway": "Fallback on transport errors; fix content errors with validation and evals.",
+      "tone": "amber"
+    },
+    {
+      "id": "free-tier-reality",
+      "title": "Free tiers are real infrastructure, with real limits",
+      "eyebrow": "Free tiers",
+      "body": "Free tiers (Groq, Gemini, OpenRouter free models, Cloudflare Workers AI, NVIDIA NIM trials) are excellent for development and low-volume features. Read each provider's terms: some train on free-tier inputs, most cap requests per minute and per day, and pooling several accounts to dodge limits breaks their terms.",
+      "takeaway": "Use free tiers for dev and public data; route private data only to providers whose terms you have checked.",
+      "tone": "rose"
+    },
+    {
+      "id": "open-weights",
+      "title": "Open-weight models change the calculation",
+      "eyebrow": "Open weights",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Hosted API",
+          "tone": "neutral",
+          "items": [
+            "Zero ops, best frontier quality",
+            "Pay per token, scales to zero",
+            "Data leaves your boundary",
+            "Model can change or be retired under you"
+          ]
+        },
+        "right": {
+          "title": "Self-hosted open weights",
+          "tone": "neutral",
+          "items": [
+            "You run GPUs and upgrades",
+            "Fixed cost, cheap at steady high volume",
+            "Data stays inside your network",
+            "You pin the exact version forever"
+          ]
+        }
+      },
+      "tone": "emerald"
+    },
+    {
+      "id": "check-gateway",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "Your primary model returns valid JSON with wrong facts. Should the gateway fail over to the fallback model?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Yes, any bad output should trigger fallback"
+          },
+          {
+            "id": "b",
+            "text": "No: fallback is for transport errors; catch wrong content with validation and evals"
+          },
+          {
+            "id": "c",
+            "text": "Yes, but only on weekends"
+          },
+          {
+            "id": "d",
+            "text": "No, just raise temperature"
+          }
+        ],
+        "answer": "b",
+        "explain": "Gateways can't judge correctness. Content failures need validators, evals and review queues, or you just get wrong answers from a second provider."
+      },
+      "tone": "violet"
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "traces",
+      "title": "Trace every request like a distributed system",
+      "eyebrow": "Module 5 · LLMOps",
+      "body": "An LLM request is a tree of spans: rewrite, retrieve, rerank, generate, validate, tool calls. Record inputs, outputs, model, prompt version, tokens, latency and cost per span. OpenTelemetry's GenAI semantic conventions and open-source tools like Langfuse or Arize Phoenix give you this without vendor lock-in.",
+      "visual": {
+        "type": "stack",
+        "total": 3200,
+        "segments": [
+          {
+            "label": "rewrite",
+            "value": 180,
+            "tone": "sky"
+          },
+          {
+            "label": "retrieve",
+            "value": 220,
+            "tone": "indigo"
+          },
+          {
+            "label": "rerank",
+            "value": 300,
+            "tone": "violet"
+          },
+          {
+            "label": "generate",
+            "value": 2200,
+            "tone": "amber"
+          },
+          {
+            "label": "validate + cite check",
+            "value": 120,
+            "tone": "emerald"
+          }
+        ],
+        "unit": "ms",
+        "caption": "One trace, broken into spans. Click-through to the exact prompt that ran."
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "prompt-versioning",
+      "title": "Prompts are code: version, review, deploy",
+      "eyebrow": "Versioning",
+      "bullets": [
+        "Prompts live in the repo, not a dashboard textbox",
+        "Each has an id and version logged on every call",
+        "Changes go through PR review with an eval diff attached",
+        "Roll back by version, like any other release"
+      ],
+      "tone": "sky"
+    },
+    {
+      "id": "ci-gate",
+      "title": "A CI gate for AI changes",
+      "eyebrow": "CI",
+      "visual": {
+        "type": "code",
+        "lang": "bash",
+        "code": "# .github/workflows/evals.yml (excerpt)\npnpm evals run --suite golden --model tier-smart \\\n  --out results.json\npnpm evals compare results.json baseline.json \\\n  --fail-if \"overall < baseline - 0.02\" \\\n  --fail-if \"slice:hinglish < 0.75\" \\\n  --fail-if \"cost_per_case > baseline * 1.2\"",
+        "highlight": [
+          5,
+          6,
+          7
+        ],
+        "caption": "Gate on quality, per-slice floors and cost, not just one average."
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "online-monitoring",
+      "title": "Monitor in production, not just CI",
+      "eyebrow": "Monitoring",
+      "bullets": [
+        "Sample 1-5% of live traffic into the judge pipeline",
+        "Track user signals: thumbs, edits, escalations, retries",
+        "Alert on spikes in refusals, validation failures, cost per request",
+        "Drift: new topics or languages the golden set doesn't cover",
+        "Feed failures back as new golden cases weekly"
+      ],
+      "tone": "rose"
+    },
+    {
+      "id": "model-upgrade",
+      "title": "Upgrading a model safely",
+      "eyebrow": "Releases",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Run golden set on candidate",
+            "detail": "Same harness, compare slice by slice",
+            "icon": "flask"
+          },
+          {
+            "title": "Shadow traffic",
+            "detail": "Candidate answers logged, not shown",
+            "icon": "layers"
+          },
+          {
+            "title": "Canary 5%",
+            "detail": "Watch online metrics and cost",
+            "icon": "gauge"
+          },
+          {
+            "title": "Full rollout + pin version",
+            "detail": "Record the decision and numbers",
+            "icon": "check"
+          }
+        ]
+      },
+      "takeaway": "Never point production at a floating 'latest' model alias.",
+      "tone": "emerald"
+    },
+    {
+      "id": "cost-dashboard",
+      "title": "The four numbers on every AI dashboard",
+      "eyebrow": "Dashboard",
+      "visual": {
+        "type": "stats",
+        "items": [
+          {
+            "value": 2.8,
+            "label": "p95 latency",
+            "prefix": "",
+            "suffix": "s"
+          },
+          {
+            "value": 0.31,
+            "label": "cost per request",
+            "prefix": "₹",
+            "suffix": ""
+          },
+          {
+            "value": 0.91,
+            "label": "online judge pass rate",
+            "prefix": "",
+            "suffix": ""
+          },
+          {
+            "value": 1.4,
+            "label": "escalation rate",
+            "prefix": "",
+            "suffix": "%"
+          }
+        ]
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "check-ci",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "A prompt change raises the overall eval score by 1% but Hindi drops 9%. What should CI do?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Pass: the average went up"
+          },
+          {
+            "id": "b",
+            "text": "Fail via a per-slice floor, so the trade-off is an explicit decision"
+          },
+          {
+            "id": "c",
+            "text": "Pass and alert next week"
+          },
+          {
+            "id": "d",
+            "text": "Retry the eval until it passes"
+          }
+        ],
+        "answer": "b",
+        "explain": "Per-slice floors make regressions for a group of users visible and blocking, not hidden in an average."
+      },
+      "tone": "violet"
+    }
+  ]
+}

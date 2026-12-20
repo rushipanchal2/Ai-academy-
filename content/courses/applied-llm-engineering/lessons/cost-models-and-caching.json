@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "api-vs-self-host",
+      "title": "API or self-host? Do the maths, not the vibes",
+      "eyebrow": "Module 8 · Cost",
+      "body": "Hosted APIs cost per token and scale to zero. A GPU costs per hour whether busy or idle. Self-hosting wins only at sustained high utilisation, with data-residency needs, or when a small tuned model replaces a large one. Include engineering time and on-call in the comparison.",
+      "visual": {
+        "type": "code",
+        "lang": "python",
+        "code": "def breakeven_tokens_per_month(gpu_inr_per_hour, api_inr_per_m_tokens, hours=730):\n    gpu_month = gpu_inr_per_hour * hours\n    return gpu_month / api_inr_per_m_tokens * 1e6\n\n# GPU at ₹90/h vs API at ₹60 per million tokens (blended in+out)\nprint(f\"{breakeven_tokens_per_month(90, 60):,.0f}\")  # ≈ 1.1B tokens/month",
+        "highlight": [
+          2,
+          3
+        ],
+        "caption": "Then check one GPU can actually serve that volume at your p95."
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "utilisation",
+      "title": "Utilisation decides self-hosting cost",
+      "eyebrow": "Utilisation",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "10% busy",
+            "value": 10,
+            "note": "₹/M tokens"
+          },
+          {
+            "label": "30% busy",
+            "value": 3.3
+          },
+          {
+            "label": "60% busy",
+            "value": 1.7,
+            "highlight": true
+          },
+          {
+            "label": "90% busy",
+            "value": 1.1,
+            "note": "latency suffers"
+          }
+        ],
+        "unit": "₹ per M tokens",
+        "caption": "Illustrative effective cost of one self-hosted GPU at different utilisation levels."
+      },
+      "tone": "sky"
+    },
+    {
+      "id": "caching-layers",
+      "title": "Four caches, from cheapest to cleverest",
+      "eyebrow": "Caching",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Exact response cache",
+            "detail": "Same normalised input → stored output. Hash key + TTL",
+            "icon": "database"
+          },
+          {
+            "title": "Provider prompt caching",
+            "detail": "Reuse a long static prefix at a discount",
+            "icon": "coins"
+          },
+          {
+            "title": "Server prefix caching",
+            "detail": "vLLM/SGLang share KV blocks for common prefixes",
+            "icon": "layers"
+          },
+          {
+            "title": "Semantic cache",
+            "detail": "Similar question → cached answer, with a high threshold",
+            "icon": "search"
+          }
+        ]
+      },
+      "takeaway": "Put static content first in the prompt (instructions, tools, docs) so prefix caches hit.",
+      "tone": "emerald"
+    },
+    {
+      "id": "semantic-cache-risk",
+      "title": "Semantic caching can leak and mislead",
+      "eyebrow": "Risks",
+      "bullets": [
+        "Scope cache keys per tenant and permission set, never global",
+        "Exclude personalised or time-sensitive answers",
+        "Use a high similarity threshold and log hits for review",
+        "Invalidate when source documents change"
+      ],
+      "takeaway": "A wrong cached answer is served confidently to everyone who asks something similar.",
+      "tone": "rose"
+    },
+    {
+      "id": "cost-levers",
+      "title": "Cost levers ranked by effort",
+      "eyebrow": "Playbook",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Low effort",
+          "tone": "good",
+          "items": [
+            "Cap max output tokens",
+            "Trim history and retrieved context",
+            "Route easy requests to a smaller tier",
+            "Exact caching and prompt caching"
+          ]
+        },
+        "right": {
+          "title": "Higher effort",
+          "tone": "neutral",
+          "items": [
+            "Batch offline jobs via batch APIs",
+            "Distil and self-host a small model",
+            "Quantize and tune your serving stack",
+            "Redesign multi-call flows into one"
+          ]
+        }
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "unit-economics",
+      "title": "Unit economics for a ₹ product",
+      "eyebrow": "Business",
+      "body": "Price your AI feature from cost per successful outcome, not per call. Example: a doubt-solving assistant at ₹0.35 per answer, 40 answers per learner per month, is ₹14 per learner per month. Add retries, evals and monitoring overhead (often 20-30%).",
+      "visual": {
+        "type": "stats",
+        "items": [
+          {
+            "value": 0.35,
+            "label": "cost per answer",
+            "prefix": "₹",
+            "suffix": ""
+          },
+          {
+            "value": 40,
+            "label": "answers per learner per month",
+            "prefix": "",
+            "suffix": ""
+          },
+          {
+            "value": 14,
+            "label": "AI cost per learner per month",
+            "prefix": "₹",
+            "suffix": ""
+          },
+          {
+            "value": 25,
+            "label": "overhead for evals + retries",
+            "prefix": "",
+            "suffix": "%"
+          }
+        ]
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "check-cost",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "Your semantic cache returns another company's pricing answer to a customer. Root cause?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Threshold too low only"
+          },
+          {
+            "id": "b",
+            "text": "Cache keys not scoped by tenant/permissions"
+          },
+          {
+            "id": "c",
+            "text": "Model too small"
+          },
+          {
+            "id": "d",
+            "text": "Embeddings outdated"
+          }
+        ],
+        "answer": "b",
+        "explain": "Caches must be partitioned by everything that affects what a user may see. A threshold won't fix a scoping bug."
+      },
+      "tone": "violet"
+    }
+  ]
+}

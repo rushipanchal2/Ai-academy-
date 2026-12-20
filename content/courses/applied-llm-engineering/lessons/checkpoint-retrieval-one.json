@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "root-cause",
+      "prompt": "Most bad RAG answers are caused by:",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "The LLM's size"
+        },
+        {
+          "id": "b",
+          "text": "Ingestion problems: lost structure, stale or duplicated content, bad chunks"
+        },
+        {
+          "id": "c",
+          "text": "Using cosine instead of dot product"
+        },
+        {
+          "id": "d",
+          "text": "Too few GPUs"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Information destroyed at ingestion can't be recovered downstream."
+    },
+    {
+      "key": "small-big",
+      "prompt": "'Small-to-big' retrieval means:",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Start with a small model and switch to a large one"
+        },
+        {
+          "id": "b",
+          "text": "Match on small chunks but give the model their parent sections"
+        },
+        {
+          "id": "c",
+          "text": "Use small embeddings for big documents"
+        },
+        {
+          "id": "d",
+          "text": "Retrieve few results, then many"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Small chunks match precisely; parents give enough context to answer."
+    },
+    {
+      "key": "rrf",
+      "prompt": "Why does Reciprocal Rank Fusion work without tuning?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "It uses ranks, which are comparable across retrievers, instead of raw scores"
+        },
+        {
+          "id": "b",
+          "text": "It trains a model on clicks"
+        },
+        {
+          "id": "c",
+          "text": "It averages cosine similarities"
+        },
+        {
+          "id": "d",
+          "text": "It removes duplicates"
+        }
+      ],
+      "correct": [
+        "a"
+      ],
+      "explanation": "Raw scores from BM25 and cosine similarity aren't on the same scale; ranks are."
+    },
+    {
+      "key": "filters",
+      "prompt": "Where should the tenant filter be applied in hybrid search?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "After fusing the top 10"
+        },
+        {
+          "id": "b",
+          "text": "Inside each retriever, before ranking, enforced in the database"
+        },
+        {
+          "id": "c",
+          "text": "In the prompt"
+        },
+        {
+          "id": "d",
+          "text": "Only in the UI"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Post-filtering can return nothing, and filtering only in UI/prompt is a data leak."
+    },
+    {
+      "key": "hybrid-wins",
+      "prompt": "Which queries benefit most from keyword search? (Select all)",
+      "multi": true,
+      "options": [
+        {
+          "id": "a",
+          "text": "An exact error code like E-4012"
+        },
+        {
+          "id": "b",
+          "text": "A GSTIN"
+        },
+        {
+          "id": "c",
+          "text": "'how do I get my money back?'"
+        },
+        {
+          "id": "d",
+          "text": "A rare product name"
+        }
+      ],
+      "correct": [
+        "a",
+        "b",
+        "d"
+      ],
+      "explanation": "Exact tokens and rare names are where BM25/FTS beats embeddings; paraphrases favour vectors."
+    }
+  ]
+}

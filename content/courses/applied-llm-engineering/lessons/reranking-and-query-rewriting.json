@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "two-stage",
+      "title": "Retrieve wide, rerank narrow",
+      "eyebrow": "Module 4 · Reranking",
+      "body": "First-stage retrievers are fast but coarse. A **cross-encoder reranker** reads the query and each candidate together and scores relevance far more accurately, but it is too slow to run over the whole corpus. So: retrieve 30-50 candidates cheaply, rerank them, keep the best 5-8.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "q",
+            "label": "Query",
+            "detail": "rewritten if needed",
+            "icon": "search"
+          },
+          {
+            "id": "h",
+            "label": "Hybrid retrieve",
+            "detail": "top 40",
+            "icon": "database"
+          },
+          {
+            "id": "r",
+            "label": "Rerank",
+            "detail": "cross-encoder",
+            "icon": "filter"
+          },
+          {
+            "id": "k",
+            "label": "Top 6",
+            "detail": "with parents",
+            "icon": "layers"
+          },
+          {
+            "id": "g",
+            "label": "Generate",
+            "detail": "with citations",
+            "icon": "brain"
+          }
+        ]
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "bi-vs-cross",
+      "title": "Bi-encoders vs cross-encoders",
+      "eyebrow": "Models",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Bi-encoder (embeddings)",
+          "tone": "neutral",
+          "items": [
+            "Query and doc embedded separately",
+            "Precompute doc vectors once",
+            "Millisecond search over millions",
+            "Coarser relevance"
+          ]
+        },
+        "right": {
+          "title": "Cross-encoder (reranker)",
+          "tone": "neutral",
+          "items": [
+            "Query and doc read together",
+            "Nothing precomputable",
+            "~5-20 ms per pair on GPU",
+            "Much sharper relevance"
+          ]
+        }
+      },
+      "takeaway": "Use each where it's strong: bi-encoder for recall, cross-encoder for precision.",
+      "tone": "sky"
+    },
+    {
+      "id": "rerank-gain",
+      "title": "What reranking typically buys",
+      "eyebrow": "Impact",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "Vector only",
+            "value": 0.58
+          },
+          {
+            "label": "Hybrid (RRF)",
+            "value": 0.66
+          },
+          {
+            "label": "Hybrid + rerank",
+            "value": 0.78,
+            "highlight": true
+          },
+          {
+            "label": "+ query rewrite",
+            "value": 0.81
+          }
+        ],
+        "unit": "nDCG@5",
+        "caption": "Illustrative. The jump from reranking is usually the largest single gain after hybrid search."
+      },
+      "tone": "emerald"
+    },
+    {
+      "id": "query-rewriting",
+      "title": "Rewrite the query before you search",
+      "eyebrow": "Rewriting",
+      "bullets": [
+        "Resolve follow-ups: 'and for annual plans?' → a standalone question",
+        "Expand acronyms and fix spelling; transliterate Hinglish",
+        "Split multi-part questions into sub-queries, merge results",
+        "HyDE: embed a hypothetical answer for sparse queries",
+        "Use a small, fast model; cache rewrites"
+      ],
+      "takeaway": "Conversational follow-ups retrieve badly as-is. Always make them standalone.",
+      "tone": "amber"
+    },
+    {
+      "id": "rewrite-prompt",
+      "title": "A rewrite step as a typed function",
+      "eyebrow": "Implementation",
+      "visual": {
+        "type": "code",
+        "lang": "ts",
+        "code": "const Rewrite = z.object({\n  standalone: z.string().min(3).max(300),\n  subqueries: z.array(z.string()).max(3),\n  language: z.enum([\"en\", \"hi\", \"hinglish\", \"other\"]),\n});\n\nconst r = await llm.structured({\n  model: \"tier-fast\", schema: Rewrite, temperature: 0,\n  system: \"Rewrite the last user message as standalone search queries. Do not answer.\",\n  messages: history.slice(-6),\n});",
+        "highlight": [
+          8,
+          9
+        ]
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "grounded-generation",
+      "title": "Generation: answer only from sources, cite every claim",
+      "eyebrow": "Generation",
+      "body": "Number the passages in the prompt, require a citation marker after each claim, and tell the model to say 'not in the sources' when it can't answer. Then **verify in code**: every cited id exists, and the quoted span actually appears in that passage. Drop or flag unsupported sentences.",
+      "takeaway": "'I don't know' is a feature. Reward it in evals instead of punishing it.",
+      "tone": "rose"
+    },
+    {
+      "id": "check-rerank",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "Why not run the cross-encoder over the whole corpus instead of hybrid retrieval?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Cross-encoders can't read text"
+          },
+          {
+            "id": "b",
+            "text": "Each query-document pair needs a full model pass, so it doesn't scale to millions of documents"
+          },
+          {
+            "id": "c",
+            "text": "They only support English"
+          },
+          {
+            "id": "d",
+            "text": "They need labelled data at query time"
+          }
+        ],
+        "answer": "b",
+        "explain": "Cross-encoders can't precompute anything, so cost scales with corpus size per query. Use them on a short candidate list."
+      },
+      "tone": "violet"
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "who-runs",
+      "prompt": "In tool calling, who runs the function?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "The model"
+        },
+        {
+          "id": "b",
+          "text": "Your application code"
+        },
+        {
+          "id": "c",
+          "text": "The browser"
+        },
+        {
+          "id": "d",
+          "text": "The provider's servers"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "The model only asks; your code validates and runs."
+    },
+    {
+      "key": "authz",
+      "prompt": "Where should you check that an order belongs to the signed-in user?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "In the prompt"
+        },
+        {
+          "id": "b",
+          "text": "In the tool's code, using the real session"
+        },
+        {
+          "id": "c",
+          "text": "In the tool description"
+        },
+        {
+          "id": "d",
+          "text": "Nowhere"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Authorisation must use the real identity, in code."
+    },
+    {
+      "key": "writes",
+      "prompt": "Which tool should ask a human before running?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Search help articles"
+        },
+        {
+          "id": "b",
+          "text": "Look up an order status"
+        },
+        {
+          "id": "c",
+          "text": "Issue a refund"
+        },
+        {
+          "id": "d",
+          "text": "Get today's date"
+        }
+      ],
+      "correct": [
+        "c"
+      ],
+      "explanation": "Irreversible actions like refunds need approval."
+    },
+    {
+      "key": "evalset",
+      "prompt": "What is the best starting point for an eval set?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Hundreds of invented questions"
+        },
+        {
+          "id": "b",
+          "text": "About 30 real user inputs with clear expectations"
+        },
+        {
+          "id": "c",
+          "text": "Only the easiest cases"
+        },
+        {
+          "id": "d",
+          "text": "Benchmark leaderboards"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Real inputs reflect real usage; start small and grow."
+    },
+    {
+      "key": "scoring",
+      "prompt": "What should score most eval checks?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "An LLM judge"
+        },
+        {
+          "id": "b",
+          "text": "Plain code checks (format, required facts, banned phrases)"
+        },
+        {
+          "id": "c",
+          "text": "User votes"
+        },
+        {
+          "id": "d",
+          "text": "Gut feeling"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Code checks are fast, free and repeatable."
+    }
+  ]
+}

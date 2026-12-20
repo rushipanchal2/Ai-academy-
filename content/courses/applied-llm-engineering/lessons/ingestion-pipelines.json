@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "garbage-in",
+      "title": "Retrieval quality is decided at ingestion",
+      "eyebrow": "Module 3 · Ingestion",
+      "body": "Most bad RAG answers trace back to ingestion: tables flattened into soup, headers lost, duplicates, stale versions, chunks cut mid-sentence. No reranker or prompt can recover information that was destroyed before it was indexed.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "src",
+            "label": "Sources",
+            "detail": "PDF, HTML, Notion, DB",
+            "icon": "files"
+          },
+          {
+            "id": "parse",
+            "label": "Parse",
+            "detail": "layout-aware, keep tables",
+            "icon": "file"
+          },
+          {
+            "id": "clean",
+            "label": "Clean",
+            "detail": "dedup, boilerplate, PII",
+            "icon": "filter"
+          },
+          {
+            "id": "chunk",
+            "label": "Chunk",
+            "detail": "structure-aware",
+            "icon": "scissors"
+          },
+          {
+            "id": "enrich",
+            "label": "Enrich",
+            "detail": "metadata, summaries",
+            "icon": "sparkles"
+          },
+          {
+            "id": "index",
+            "label": "Index",
+            "detail": "vectors + full text",
+            "icon": "database"
+          }
+        ]
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "parsing",
+      "title": "Parse with structure, not just text",
+      "eyebrow": "Parsing",
+      "bullets": [
+        "Keep headings as a path: Policy > Refunds > Timelines",
+        "Convert tables to Markdown or row-wise records",
+        "OCR scanned PDFs; flag low-confidence pages",
+        "Store source URL, page number and version with every chunk",
+        "Hash content to skip unchanged documents on re-ingest"
+      ],
+      "takeaway": "Every chunk must be traceable to an exact page and version, or citations are theatre.",
+      "tone": "sky"
+    },
+    {
+      "id": "chunking-strategies",
+      "title": "Chunking strategies compared",
+      "eyebrow": "Chunking",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "Fixed 512 tokens",
+            "value": 62,
+            "note": "baseline"
+          },
+          {
+            "label": "Fixed + 15% overlap",
+            "value": 66
+          },
+          {
+            "label": "Heading-aware sections",
+            "value": 74,
+            "highlight": true
+          },
+          {
+            "label": "Section + parent doc",
+            "value": 79,
+            "note": "small-to-big"
+          },
+          {
+            "label": "Semantic splitting",
+            "value": 71,
+            "note": "costly at ingest"
+          }
+        ],
+        "unit": "recall@5 %",
+        "caption": "Illustrative recall@5 on a policy-document golden set. Run your own; the ordering is typical, the numbers are not universal."
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "small-to-big",
+      "title": "Small-to-big: retrieve small, read big",
+      "eyebrow": "Pattern",
+      "body": "Index small chunks (good matching precision) but hand the model the parent section (enough context to answer). Store parent_id on each chunk and expand after retrieval. It fixes the classic trade-off between precise matching and complete context.",
+      "visual": {
+        "type": "stack",
+        "total": 8000,
+        "segments": [
+          {
+            "label": "system + instructions",
+            "value": 600,
+            "tone": "indigo"
+          },
+          {
+            "label": "3 parent sections",
+            "value": 4200,
+            "tone": "emerald"
+          },
+          {
+            "label": "question + history",
+            "value": 700,
+            "tone": "sky"
+          },
+          {
+            "label": "answer budget",
+            "value": 1000,
+            "tone": "amber"
+          }
+        ],
+        "unit": "tokens",
+        "caption": "A context budget for one answer. Expansion must still fit."
+      },
+      "takeaway": "Match on sentences, answer from sections.",
+      "tone": "emerald"
+    },
+    {
+      "id": "metadata",
+      "title": "Metadata is a retrieval feature, not decoration",
+      "eyebrow": "Metadata",
+      "bullets": [
+        "Filter before ranking: tenant, language, product, effective date",
+        "Boost recent versions; hide superseded ones",
+        "Row-level security on chunks: users only retrieve what they may read",
+        "Add a one-line LLM summary per section for better matching"
+      ],
+      "takeaway": "In multi-tenant apps, the tenant filter is a security control. Enforce it in the database.",
+      "tone": "rose"
+    },
+    {
+      "id": "embeddings-choice",
+      "title": "Choosing an embedding model",
+      "eyebrow": "Embeddings",
+      "body": "Evaluate on your own queries: multilingual support (Hindi, Hinglish), max input length, dimensions (storage and speed), and licence. Open models served locally (via Ollama or TEI) avoid sending private documents out. Changing models means re-embedding everything, so version your vectors.",
+      "visual": {
+        "type": "code",
+        "lang": "sql",
+        "code": "create table chunks (\n  id          uuid primary key,\n  doc_id      uuid not null references docs(id),\n  tenant_id   uuid not null,\n  parent_id   uuid,\n  heading     text,\n  body        text not null,\n  embed_model text not null,          -- e.g. 'bge-m3@2024'\n  embedding   vector(1024),\n  fts         tsvector generated always as\n              (to_tsvector('simple', coalesce(heading,'') || ' ' || body)) stored\n);",
+        "highlight": [
+          8,
+          10
+        ],
+        "caption": "Record the embedding model per row so a migration can re-embed incrementally."
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "check-ingest",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "Users report answers that cite last year's refund policy. Which fix belongs at ingestion?",
+        "options": [
+          {
+            "id": "a",
+            "text": "A bigger model"
+          },
+          {
+            "id": "b",
+            "text": "Version metadata with effective dates, filtering out superseded documents"
+          },
+          {
+            "id": "c",
+            "text": "Higher temperature"
+          },
+          {
+            "id": "d",
+            "text": "More chunks in the prompt"
+          }
+        ],
+        "answer": "b",
+        "explain": "Stale answers are a data problem. Track versions and effective dates and filter before ranking."
+      },
+      "tone": "violet"
+    }
+  ]
+}

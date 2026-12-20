@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CardDeck, CourseManifest, QuizSpec, cardDeckJsonSchema, parseCardDeck } from "@academy/shared/cards";
+import { CardDeck, CourseManifest, ExamQuestionsSpec, QuizSpec, cardDeckJsonSchema, parseCardDeck } from "@academy/shared/cards";
 import { nucleus, softmax } from "@/lib/cards/sampling";
 import { buildCourseSql, courseDirs, loadCourse, seedPathFor, stableUuid } from "../../../content/build-seed.mjs";
 
@@ -16,6 +16,13 @@ describe("authored course content", () => {
       it(`${name}/${l.slug} matches the ${l.kind} schema`, () => {
         const raw = JSON.parse(fs.readFileSync(path.join(dir, "lessons", `${l.slug}.json`), "utf8"));
         const r = (l.kind === "cards" ? CardDeck : QuizSpec).safeParse(raw);
+        expect(r.success, r.success ? "" : JSON.stringify(r.error.issues, null, 2)).toBe(true);
+      });
+    }
+    for (const e of manifest.exams) {
+      it(`${name}/exams/${e.slug} matches the exam schema`, () => {
+        const raw = JSON.parse(fs.readFileSync(path.join(dir, "exams", `${e.slug}.json`), "utf8"));
+        const r = ExamQuestionsSpec.safeParse(raw);
         expect(r.success, r.success ? "" : JSON.stringify(r.error.issues, null, 2)).toBe(true);
       });
     }

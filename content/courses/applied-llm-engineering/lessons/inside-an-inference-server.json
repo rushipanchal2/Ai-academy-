@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "prefill-decode",
+      "title": "Two phases: prefill and decode",
+      "eyebrow": "Module 8 · Serving",
+      "body": "**Prefill** processes the whole prompt in parallel and is compute-bound; it sets time to first token. **Decode** generates one token at a time, re-reading the weights and KV cache each step; it is memory-bandwidth-bound and sets tokens per second. Optimisations target one phase or the other.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "p",
+            "label": "Prefill",
+            "detail": "all prompt tokens at once",
+            "icon": "zap"
+          },
+          {
+            "id": "kv",
+            "label": "KV cache",
+            "detail": "keys/values per token",
+            "icon": "database"
+          },
+          {
+            "id": "d",
+            "label": "Decode",
+            "detail": "1 token per step",
+            "icon": "refresh"
+          },
+          {
+            "id": "s",
+            "label": "Stream",
+            "detail": "to client",
+            "icon": "message"
+          }
+        ],
+        "loop": {
+          "from": "d",
+          "to": "kv",
+          "label": "append to cache each step"
+        }
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "kv-cache",
+      "title": "The KV cache is where your GPU memory goes",
+      "eyebrow": "Memory",
+      "body": "Each token in each active sequence stores keys and values for every layer. Memory = 2 × layers × KV heads × head dim × bytes × tokens. Long contexts and many concurrent users fill VRAM fast, which caps batch size and therefore throughput.",
+      "visual": {
+        "type": "stack",
+        "total": 24,
+        "segments": [
+          {
+            "label": "model weights (8B, 4-bit)",
+            "value": 5,
+            "tone": "indigo"
+          },
+          {
+            "label": "KV cache: 32 users × 4k ctx",
+            "value": 14,
+            "tone": "amber"
+          },
+          {
+            "label": "activations + overhead",
+            "value": 3,
+            "tone": "sky"
+          }
+        ],
+        "unit": "GB",
+        "caption": "Illustrative budget on a 24 GB GPU. Grouped-query attention shrinks the KV term a lot."
+      },
+      "takeaway": "Context length × concurrency, not model size alone, decides how many users one GPU serves.",
+      "tone": "sky"
+    },
+    {
+      "id": "continuous-batching",
+      "title": "Continuous batching and PagedAttention",
+      "eyebrow": "Throughput",
+      "body": "Servers like vLLM, SGLang and TGI add and remove sequences from the running batch at every decode step instead of waiting for a whole batch to finish. PagedAttention stores the KV cache in fixed-size blocks like OS virtual memory, so little memory is wasted and prefixes can be shared.",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "Naive static batching",
+            "value": 1
+          },
+          {
+            "label": "Continuous batching",
+            "value": 8
+          },
+          {
+            "label": "+ prefix caching (shared system prompt)",
+            "value": 11,
+            "highlight": true
+          }
+        ],
+        "unit": "× throughput",
+        "caption": "Illustrative relative tokens/s under mixed-length chat traffic."
+      },
+      "tone": "emerald"
+    },
+    {
+      "id": "quantization",
+      "title": "Quantization: fewer bits per weight",
+      "eyebrow": "Quantization",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "FP16 / BF16",
+            "value": 16,
+            "note": "baseline quality"
+          },
+          {
+            "label": "INT8 / FP8",
+            "value": 8,
+            "note": "near-lossless"
+          },
+          {
+            "label": "4-bit (AWQ, GPTQ, GGUF Q4)",
+            "value": 4.5,
+            "note": "small loss, big saving",
+            "highlight": true
+          },
+          {
+            "label": "3-bit and below",
+            "value": 3,
+            "note": "noticeable loss"
+          }
+        ],
+        "unit": "bits/weight",
+        "caption": "Always re-run your evals after quantizing; losses are task-dependent."
+      },
+      "takeaway": "4-bit weights roughly quarter memory versus FP16 and speed up decode, which is bandwidth-bound.",
+      "tone": "amber"
+    },
+    {
+      "id": "serving-options",
+      "title": "Where to run open-weight models",
+      "eyebrow": "Options",
+      "bullets": [
+        "Laptop / CPU: Ollama or llama.cpp with GGUF, for dev and small SLMs",
+        "Single GPU server: vLLM or SGLang with an OpenAI-compatible API",
+        "Free experiments: Kaggle / Colab notebooks (not for production traffic)",
+        "Serverless GPUs or hosted open-model APIs for spiky load",
+        "Keep the same OpenAI-compatible interface so the gateway can route anywhere"
+      ],
+      "tone": "indigo"
+    },
+    {
+      "id": "speculative",
+      "title": "Speculative decoding in one card",
+      "eyebrow": "Latency trick",
+      "body": "A small draft model proposes several tokens; the large model verifies them in one forward pass and keeps the prefix it agrees with. Output is identical to the large model's distribution, but you get several tokens per expensive pass when the draft is usually right.",
+      "takeaway": "Same output quality, lower latency, when draft and target agree often.",
+      "tone": "rose"
+    },
+    {
+      "id": "check-serving",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "Your GPU runs out of memory when 40 users chat with long histories. Model weights are only 5 GB. What is filling memory?",
+        "options": [
+          {
+            "id": "a",
+            "text": "The tokenizer"
+          },
+          {
+            "id": "b",
+            "text": "The KV cache, which grows with context length × concurrent sequences"
+          },
+          {
+            "id": "c",
+            "text": "Logging"
+          },
+          {
+            "id": "d",
+            "text": "The CUDA driver"
+          }
+        ],
+        "answer": "b",
+        "explain": "KV cache scales with tokens in flight. Cap context, trim history, use GQA models or KV quantization, or limit concurrency."
+      },
+      "tone": "violet"
+    }
+  ]
+}
