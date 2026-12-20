@@ -14,8 +14,9 @@ services:
       NOTIFICATIONS_URL: http://notifications:8081
       BILLING_URL: http://billing:8082
       EXAMS_URL: http://exams:8084
+      CERTIFICATES_URL: http://certificates:8085
       INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
-    depends_on: [notifications, billing, exams]
+    depends_on: [notifications, billing, exams, certificates]
   notifications:
     build:
       context: .
@@ -36,6 +37,13 @@ services:
       dockerfile: services/exams/Dockerfile
     env_file: services/exams/.env
     expose: ["8084"]   # internal only: never publish this port
+    restart: unless-stopped
+  certificates:
+    build:
+      context: .
+      dockerfile: services/certificates/Dockerfile
+    env_file: services/certificates/.env
+    expose: ["8085"]   # internal only: never publish this port
     restart: unless-stopped
   # LLM hub: OpenAI-compatible gateway over free-tier providers. Keys live only in services/llm-hub/.env.
   # Published on 127.0.0.1 only (operator scripts); other containers use http://llm-hub:4000.

@@ -68,4 +68,12 @@ describe("worker", () => {
     expect(render("welcome", { fullName: "<script>x" }, "https://x.in").html).not.toContain("<script>");
     expect(() => render("unknown", {}, "")).toThrow(PermanentError);
   });
+  it("renders every template the database enqueues (exam_result, certificate_issued)", () => {
+    const exam = render("exam_result", { fullName: "Asha Rao", examTitle: "RAG <b>", examId: "e1", attemptId: "a1", score: 7, maxScore: 10, passed: true }, "https://x.in");
+    expect(exam.text).toContain("7/10, you passed");
+    expect(exam.html).toContain("https://x.in/exams/e1/attempt/a1");
+    expect(exam.html).not.toContain("<b>RAG <b>");
+    const cert = render("certificate_issued", { fullName: "Asha", courseTitle: "Intro", code: "AIA-7K2MQ-9XZ4P" }, "https://x.in");
+    expect(cert.text).toContain("https://x.in/verify/AIA-7K2MQ-9XZ4P");
+  });
 });

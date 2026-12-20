@@ -95,6 +95,7 @@ jobs:
             echo "agents_image=$(has agents && echo "ghcr.io/$owner/ai-academy-agents:$IMAGE_TAG")"
             echo "billing_image=$(has web && echo "ghcr.io/$owner/ai-academy-billing:$IMAGE_TAG")"
             echo "exams_image=$(has web && echo "ghcr.io/$owner/ai-academy-exams:$IMAGE_TAG")"
+            echo "certificates_image=$(has web && echo "ghcr.io/$owner/ai-academy-certificates:$IMAGE_TAG")"
           } >> "$GITHUB_OUTPUT"
           echo "profiles: ${joined:-<none>}"
 
@@ -155,6 +156,8 @@ jobs:
           EXAMS_IMAGE: ${{ steps.plan.outputs.exams_image }}
           EXAMS_DB_URL: ${{ secrets.EXAMS_DB_URL }}
           EXAMS_LLM_HUB_API_KEY: ${{ secrets.EXAMS_LLM_HUB_API_KEY }}
+          CERTIFICATES_IMAGE: ${{ steps.plan.outputs.certificates_image }}
+          CERT_SIGNING_KEY: ${{ secrets.CERT_SIGNING_KEY }}
         run: |
           umask 077
           {
@@ -183,6 +186,8 @@ jobs:
             echo "EXAMS_DB_URL=$EXAMS_DB_URL"
             echo "EXAMS_LLM_HUB_URL=${{ vars.EXAMS_LLM_HUB_URL || 'http://llm-hub:4000' }}"
             echo "EXAMS_LLM_HUB_API_KEY=$EXAMS_LLM_HUB_API_KEY"
+            echo "CERTIFICATES_IMAGE=$CERTIFICATES_IMAGE"
+            echo "CERT_SIGNING_KEY=$CERT_SIGNING_KEY"
           } > deploy/.env
           # Sites for the host edge Caddy (infra/host/Caddyfile imports /etc/caddy/sites/*.caddy).
           {

@@ -66,7 +66,7 @@ The hub drops providers that train on prompts for `tier-private` / sensitive req
 budget, and logs requests to `llm_hub.request_logs`. Generated content is validated against Zod contracts and passes a
 human gate before publishing.
 
-Agents (PR #17, [ADR 0003](../adr/0003-agents-worker.md)): feed text is untrusted and wrapped in `<source>` tags,
+Agents ([ADR 0003](../adr/0003-agents-worker.md)): feed text is untrusted and wrapped in `<source>` tags,
 but the real control is the database: `agents_service` cannot change a review status or write `ai_shorts`,
 `lesson_content` or `quiz_questions`. Only `review_decide()` (admin, audited) and `agents_auto_publish()` (news only,
 admin-enabled, checks passed) reach `agents_publish()`. Numbers in a news short must appear in its source. Drafts for
@@ -86,7 +86,7 @@ Templates: `docs/secrets/*.env` (keys only). The repo is **public**: treat every
 Actions pinned to full SHAs, least-privilege `permissions`, no PR code on `pull_request_target`/`workflow_run`,
 CodeQL (`security-extended`, incl. workflows), OpenSSF Scorecard, Dependabot + dependency review (fails on high),
 zizmor/actionlint. Container images pinned to exact versions. Tools with recent compromises are avoided
-(LiteLLM, see [ADR 0002 in PR #11](https://github.com/rushipanchal2/ai-academy-/pull/11)).
+(LiteLLM, see [ADR 0002](../adr/0002-llm-hub.md)).
 
 ## Known gaps
 - Trigger functions `handle_new_user`, `handle_user_email_change`, `audit_profile_update` are still executable by

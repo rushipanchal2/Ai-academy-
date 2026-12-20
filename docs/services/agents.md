@@ -3,7 +3,7 @@
 The 24/7 worker that drafts academy content through the [LLM hub](llm-hub.md) and puts every draft in a human
 review queue. **Rule: LLM advises, code decides.** The worker can only insert drafts; publishing happens inside
 `review_decide()` (admin) or, for AI news only, `agents_auto_publish()` once the admin turns the news gate to `auto`.
-Nothing is sent or posted outside the platform. Status: **PR #17** (stacked on llm-hub #11). Decision record:
+Nothing is sent or posted outside the platform. Status: **main** (#17, landed with #11). Decision record:
 [ADR 0003](../adr/0003-agents-worker.md).
 
 ## Pipelines (pg-boss cron, `Asia/Kolkata`)

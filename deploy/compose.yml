@@ -21,6 +21,7 @@ services:
       NOTIFICATIONS_URL: http://notifications:8081
       BILLING_URL: http://billing:8082
       EXAMS_URL: http://exams:8084
+      CERTIFICATES_URL: http://certificates:8085
       INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
     expose: ["3000"]
     networks:
@@ -85,6 +86,21 @@ services:
       LLM_HUB_URL: ${EXAMS_LLM_HUB_URL:-}
       LLM_HUB_API_KEY: ${EXAMS_LLM_HUB_API_KEY:-}
     expose: ["8084"]   # internal only, default network
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  # Certificate PDFs + Open Badges 3.0 signing (services/certificates). Stateless, no database: web reads the
+  # certificate through the verify RPC and passes it in. Holds CERT_SIGNING_KEY so web never does. Profile `web`.
+  certificates:
+    profiles: [web]
+    image: ${CERTIFICATES_IMAGE:-}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      APP_ENV: ${APP_ENV}
+      INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
+      SITE_URL: ${SITE_URL}
+      CERT_SIGNING_KEY: ${CERT_SIGNING_KEY:-}
+    expose: ["8085"]   # internal only, default network
     deploy: { resources: { limits: { memory: 256m } } }
 
   # Code, Dockerfile and env contract: services/llm-hub (PR #11). Secrets (DATABASE_URL, AGENT_SECRET, KEY_STORE_KEY,

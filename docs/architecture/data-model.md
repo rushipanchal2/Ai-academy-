@@ -11,8 +11,9 @@ explains ownership, the conceptual model and the rules every migration follows.
 | `notify` | `services/notifications` | `notifications_service` | none (no policies for users) | main |
 | `billing` | `services/billing` | `billing_service` | none; reads through `public.billing_*` definer helpers | main |
 | `exams` | `services/exams` | `exams_service` (no table grants; claim/record functions only) | none; learners/staff via `public.exam_*` / `public.staff_exam_*` definer RPCs | main |
+| `achievements` | SQL RPCs (rendering/signing in `services/certificates`, which has no DB role) | none | none; `public.certificate_*`, `public.leaderboard`, `public.my_progress`, `public.staff_*` definer RPCs; `certificate_verify` is `anon` | main |
 | `llm_hub` | `services/llm-hub` | `llm_hub_service` | none (keys minted by CLI as owner) | main |
-| `public` (agents: `agent_*`, `news_items`, `content_plans`, `review_items`, `ai_shorts`, `marketing_*`) + `pgboss` | `services/agents` | `agents_service` (insert drafts, never decide) | admins read/configure under RLS; decisions via `review_decide()` / `marketing_mark_posted()`; `ai_shorts` anon read | main (#17 via #11) |
+| `public` (agents: `agent_*`, `news_items`, `content_plans`, `review_items`, `ai_shorts`, `marketing_*`) + `pgboss` | `services/agents` | `agents_service` (insert drafts, never decide) | admins read/configure under RLS; decisions via `review_decide()` / `marketing_mark_posted()`; `ai_shorts` anon read | main |
 
 A LOGIN user per environment is granted the service role out of band
 (`create role billing_app login password '…' in role billing_service;`), so passwords never live in migrations.
@@ -46,6 +47,8 @@ erDiagram
   EXAM ||--o{ EXAM_ATTEMPT : "deadline on DB clock, one active per user"
   EXAM_ATTEMPT ||--o{ EXAM_ANSWER : "auto | queued -> ai | needs_review | manual"
   EXAM_ATTEMPT ||--o{ PROCTOR_EVENT : "integrity signals"
+  ENROLLMENT ||--o| CERTIFICATE : "achievements.certificates: one per user+course, immutable snapshot, revocable"
+  PROFILE ||--o| LEADERBOARD_PREF : "opt-out (RPC write, own-row read)"
 ```
 
 ## RLS patterns in use
@@ -58,6 +61,8 @@ erDiagram
 | RPC-only writes | learner state, roles, suspension, quiz grading, reordering | no `INSERT/UPDATE` policy; `SECURITY DEFINER` function re-checks `auth.uid()` / `has_role()` and audits in the same txn |
 | Service-only | `notify.outbox`, `billing.*`, `llm_hub.*` | RLS on, no user policies; only the service role has grants |
 | Append-only | `audit_log` | no grants for writes + trigger that rejects `UPDATE/DELETE` |
+| Immutable snapshot | `achievements.certificates` | no client grants; trigger rejects changes except revocation columns, and all deletes |
+| Derived, not stored | XP / leaderboards | `achievements.xp_events()` computes from completions + graded attempts on read |
 
 `has_role()`, `is_staff()`, `can_access_lesson()` are `SECURITY DEFINER`, `stable`, `search_path = ''`, so policies
 don't recurse through RLS on `user_roles`. Policies wrap them as `(select fn())` so Postgres evaluates them once per

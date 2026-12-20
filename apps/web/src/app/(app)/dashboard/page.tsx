@@ -12,6 +12,7 @@ import { requireUser } from "@/lib/auth/dal";
 import { getCatalog } from "@/lib/lms/catalog";
 import { getMyLearning } from "@/lib/lms/learner";
 import { MyExams } from "@/components/exams/my-exams";
+import { ProgressCard } from "@/components/achievements/progress-card";
 import { formatMinutes, pct } from "@/lib/lms/format";
 import { formatDateTime } from "@/lib/utils";
 
@@ -115,6 +116,7 @@ export default async function Dashboard() {
         </section>
 
         <aside className="flex flex-col gap-6">
+          <ProgressCard />
           <MyExams />
           <Card>
             <CardHeader>

@@ -47,13 +47,14 @@ flowchart TB
     notif["notifications (services/notifications)<br/>Hono API + outbox worker, :8081"]
     billing["billing (services/billing)<br/>Hono, Razorpay, GST invoices, :8082"]
     exams["exams (services/exams)<br/>LLM grading worker, :8084"]
+    certs["certificates (services/certificates)<br/>PDF + Open Badges signer, :8085, no DB"]
     hub["llm-hub (services/llm-hub)<br/>LLM gateway + content tasks"]
-    agents["agents (services/agents)<br/>pg-boss cron: content, AI news<br/>drafts → review queue · PR #17"]:::pending
+    agents["agents (services/agents)<br/>pg-boss cron: content, AI news<br/>drafts → review queue"]
   end
   subgraph supabase[Supabase project per environment]
     auth[Auth: email OTP, Google]
     rest[PostgREST]
-    pg[("Postgres<br/>public · notify · billing · exams · llm_hub")]
+    pg[("Postgres<br/>public · notify · billing · exams · achievements · llm_hub")]
   end
 
   browser --> caddy --> web
@@ -65,6 +66,7 @@ flowchart TB
   notif -->|notifications_service role| pg
   billing -.->|billing_service role| pg
   web -.->|HMAC nudge after submit| exams
+  web -.->|HMAC: snapshot in, PDF / VC-JWT out| certs
   exams -.->|exams_service: claim/record functions| pg
   exams -.->|tier-smart / tier-code| hub
   hub -.->|llm_hub_service role| pg
@@ -83,9 +85,10 @@ flowchart TB
 | `notifications` | Node 22, Hono, `pg` | internal only | `notify.outbox` |
 | `billing` | Hono, Razorpay, react-pdf | internal only (runs with profile `web`); also embeddable in-process for the Vercel test | `billing.*` |
 | `exams` | Hono worker, `pg` | internal only (profile `web`); embeddable in web for the Vercel test | `exams.*` (rules are SQL RPCs) |
+| `certificates` | Hono, react-pdf, `node:crypto` RS256 | internal only (profile `web`); embeddable in web | none (certificate rows are `achievements.*`, owned by SQL RPCs) |
 | `llm-hub` | Hono, OpenAI-compatible passthrough + Anthropic adapter | internal; optionally public at `HUB_DOMAIN` (bearer keys) so Vercel web can call it | `llm_hub.*` |
 | host stack (`infra/host`) | Caddy, Uptime Kuma, Beszel, Ollama | Caddy public; monitoring UIs behind auth; Ollama internal | Docker volumes on the host |
-| `agents` (PR #17) | Node 22, pg-boss 12, fast-xml-parser | no inbound (health on :8083) | `agent_*`, `news_items`, `content_plans`, `review_items`, `ai_shorts`, `pgboss.*` |
+| `agents` | Node 22, pg-boss 12, fast-xml-parser | no inbound (health on :8083) | `agent_*`, `news_items`, `content_plans`, `review_items`, `ai_shorts`, `pgboss.*` |
 | Supabase | managed (free tier) now; self-hostable later | public API (anon/publishable key, RLS) | everything |
 
 Details per service: [Service catalog](../services/index.md).

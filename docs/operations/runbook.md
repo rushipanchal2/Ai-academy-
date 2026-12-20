@@ -47,6 +47,18 @@ is not running, so `pending` rows are expected.
 3. Staff can always finish an attempt by hand: review page → **Save grade** per answer (audited). **Re-run AI grading** re-queues.
 4. Attempts stuck `in_progress` past their deadline close on the next page load or worker tick (`select exams.expire_overdue();` as postgres).
 
+## Certificate disputes, revocation, key rotation
+- Wrong certificate / misconduct: `/admin/certificates` → search → **Revoke** with a reason (audited, reversible with
+  **Reinstate**). `/verify/<code>` flips to "revoked" at once; cached PDFs/credentials expire within 5 minutes.
+- Wrong printed name: learner fixes it on `/profile`, then an admin presses **Reissue** on `/admin/certificates`. The
+  old code is revoked ("Reissued as AIA-…") and a new snapshot with the current name gets a new code (audited).
+- "Claim" error `not_eligible`: `select achievements.eligibility('<user>', '<course>');` shows lessons done/total and
+  each published exam's best % and pass.
+- PDF or credential 502: check the `certificates` container (`/ready` shows `signing: true|false`); `credential?format=jwt`
+  returns 501 when `CERT_SIGNING_KEY` is unset.
+- Key rotation: set the new `CERT_SIGNING_KEY`, redeploy. JWTs signed with the old key no longer verify against
+  `/api/certificates/issuer`; the verify page and JSON credential are unaffected.
+
 ## Supabase project paused (free tier)
 Dashboard → project → Restore. Takes a few minutes; then re-run the last Deploy if migrations were pending.
 

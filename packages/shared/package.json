@@ -31,6 +31,10 @@
     "./exams": {
       "types": "./dist/exams.d.ts",
       "default": "./dist/exams.js"
+    },
+    "./certificates": {
+      "types": "./dist/certificates.d.ts",
+      "default": "./dist/certificates.js"
     }
   },
   "scripts": {

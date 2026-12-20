@@ -109,6 +109,26 @@ sequenceDiagram
 ```
 Staff overrides (`staff_grade_answer`) are final and audited. Design: [services/exams](../services/exams.md).
 
+## Certificate: claim, verify, download
+```mermaid
+sequenceDiagram
+  actor L as Learner
+  actor V as Verifier (employer)
+  participant W as web
+  participant DB as Postgres (achievements.*)
+  participant C as certificates service
+  L->>W: Claim certificate (/progress)
+  W->>DB: rpc certificate_claim: existing row? → return it. Eligible (course complete + all published exams passed)?<br/>name set? insert snapshot (on conflict do nothing), audit, certificate_issued email via outbox
+  DB-->>W: code AIA-XXXXX-XXXXX (same code on replay / race)
+  V->>W: scan QR → /verify/<code>
+  W->>DB: rpc certificate_verify (anon): printed fields + status + salted email hash
+  V->>W: GET /api/certificates/<code>/pdf or /credential?format=jwt
+  W->>DB: certificate_verify (410 if revoked)
+  W->>C: HMAC POST /v1/pdf | /v1/credential {snapshot}
+  C-->>W: PDF (vector QR) | OpenBadgeCredential signed RS256
+```
+Design: [services/certificates](../services/certificates.md), [ADR 0006](../adr/0006-certificates.md).
+
 ## Payment and fulfilment
 ```mermaid
 sequenceDiagram
@@ -135,7 +155,7 @@ Agents worker (`content-factory`) or the `/admin/llm-hub` content runner → `PO
 headroom → structured output validated against `@academy/shared/cards` → human review gate → seed/import. See
 [ADR 0002 on the PR branch](https://github.com/rushipanchal2/ai-academy-/pull/11).
 
-## Agents: draft → review → publish (PR #17)
+## Agents: draft → review → publish
 ```mermaid
 sequenceDiagram
   participant C as pg-boss cron

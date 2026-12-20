@@ -29,7 +29,8 @@
     "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7",
     "@academy/billing": "workspace:*",
-    "@academy/exams": "workspace:*"
+    "@academy/exams": "workspace:*",
+    "@academy/certificates": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
