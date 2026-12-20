@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { action } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
+import { bindReferralFromCookie } from "@/lib/referrals/attribution";
 import { safeNextPath } from "@academy/shared/rbac";
 import { publicEnv } from "@/lib/env";
 import { oauthStartSchema, otpRequestSchema, otpVerifySchema } from "@/lib/validation/auth";
@@ -27,6 +28,7 @@ export const verifyOtp = action({ schema: otpVerifySchema, roles: "public" }, as
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
   if (error) return { status: "error", message: "That code is invalid or has expired.", fieldErrors: { token: ["Invalid code"] } };
+  await bindReferralFromCookie(supabase);
   redirect(safeNextPath(next));
 });
 

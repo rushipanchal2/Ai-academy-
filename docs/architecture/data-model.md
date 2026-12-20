@@ -11,7 +11,8 @@ explains ownership, the conceptual model and the rules every migration follows.
 | `notify` | `services/notifications` | `notifications_service` | none (no policies for users) | main |
 | `billing` | `services/billing` | `billing_service` | none; reads through `public.billing_*` definer helpers | main |
 | `exams` | `services/exams` | `exams_service` (no table grants; claim/record functions only) | none; learners/staff via `public.exam_*` / `public.staff_exam_*` definer RPCs | Phase 4 PR |
-| `achievements` | SQL RPCs (rendering/signing in `services/certificates`, which has no DB role) | none | none; `public.certificate_*`, `public.leaderboard`, `public.my_progress`, `public.staff_*` definer RPCs; `certificate_verify` is `anon` | Phase 5 PR |
+| `achievements` | SQL RPCs (rendering/signing in `services/certificates`, which has no DB role) | none | none; `public.certificate_*`, `public.leaderboard`, `public.my_progress`, `public.staff_*` definer RPCs; `certificate_verify` is `anon` | Phase 5 (#22) |
+| `referrals` | SQL RPCs + web ([referrals](../services/referrals.md)) | none | none; `public.referral_*` / `public.staff_referral_*` / `public.staff_withdrawal*` definer RPCs; `referral_track_click` is `anon`. Reads `billing.orders` and is fed by an `AFTER` trigger on it ([ADR 0007](../adr/0007-referrals-ledger.md)) | Phase 6 PR |
 | `llm_hub` | `services/llm-hub` | `llm_hub_service` | none | PR #11 |
 
 A LOGIN user per environment is granted the service role out of band
@@ -48,6 +49,13 @@ erDiagram
   EXAM_ATTEMPT ||--o{ PROCTOR_EVENT : "integrity signals"
   ENROLLMENT ||--o| CERTIFICATE : "achievements.certificates: one per user+course, immutable snapshot, revocable"
   PROFILE ||--o| LEADERBOARD_PREF : "opt-out (RPC write, own-row read)"
+  PROFILE ||--o| REFERRAL_ACCOUNT : "code, payout details, PAN (referrals.accounts)"
+  REFERRAL_ACCOUNT ||--o{ REFERRAL_CLICK : "/r/<code>"
+  REFERRAL_ACCOUNT ||--o{ ATTRIBUTION : "first touch, one per referred user"
+  ORDER ||--o| COMMISSION : "trigger on paid; unique(order_id)"
+  COMMISSION ||--o{ LEDGER_ENTRY : "commission, reversal"
+  REFERRAL_ACCOUNT ||--o{ WITHDRAWAL : "one open at a time; TDS snapshot"
+  WITHDRAWAL ||--o{ LEDGER_ENTRY : "debit, release"
 ```
 
 ## RLS patterns in use
@@ -61,6 +69,8 @@ erDiagram
 | Service-only | `notify.outbox`, `billing.*`, `llm_hub.*` | RLS on, no user policies; only the service role has grants |
 | Append-only | `audit_log` | no grants for writes + trigger that rejects `UPDATE/DELETE` |
 | Immutable snapshot | `achievements.certificates` | no client grants; trigger rejects changes except revocation columns, and all deletes |
+| Append-only ledger | `referrals.ledger` | trigger rejects `UPDATE/DELETE`; `unique (kind, ref_id)` makes each money movement idempotent; balances are sums |
+| Cross-schema hook | `billing.orders` → `referrals.on_order_paid` | `AFTER` trigger owned by the consumer; subtransaction so its errors never roll back the producer |
 | Derived, not stored | XP / leaderboards | `achievements.xp_events()` computes from completions + graded attempts on read |
 
 `has_role()`, `is_staff()`, `can_access_lesson()` are `SECURITY DEFINER`, `stable`, `search_path = ''`, so policies

@@ -53,6 +53,34 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
           `<p><a href="${esc(url)}">View, download or add it to LinkedIn</a></p>`,
       };
     }
+    case "referral_commission": {
+      const amount = inr.format(Number(data.amountPaise ?? 0) / 100);
+      const course = String(data.courseTitle ?? "a course");
+      const when = data.availableAt ? new Date(String(data.availableAt)).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }) : "";
+      const unlock = when ? ` It unlocks for withdrawal on ${when}.` : "";
+      return {
+        subject: `You earned ${amount}`,
+        text: `Hi ${name},\n\nSomeone you referred bought ${course}. You earned ${amount}.${unlock}\n\nSee your earnings: ${siteUrl}/referrals\n`,
+        html: `<p>Hi ${esc(name)},</p><p>Someone you referred bought <b>${esc(course)}</b>. You earned <b>${esc(amount)}</b>.${esc(unlock)}</p>` +
+          `<p><a href="${esc(siteUrl)}/referrals">See your earnings</a></p>`,
+      };
+    }
+    case "payout_update": {
+      const net = inr.format(Number(data.netPaise ?? 0) / 100);
+      const tds = Number(data.tdsPaise ?? 0) > 0 ? ` (after ${inr.format(Number(data.tdsPaise) / 100)} TDS)` : "";
+      const status = String(data.status ?? "");
+      const line =
+        status === "approved" ? `Your withdrawal of ${net}${tds} is approved and will be sent shortly.`
+        : status === "paid" ? `We sent ${net}${tds} to you.${data.utr ? ` Bank reference (UTR): ${String(data.utr)}.` : ""}`
+        : status === "rejected" ? `Your withdrawal request was not approved${data.note ? `: ${String(data.note)}` : ""}. The amount is back in your wallet.`
+        : status === "failed" ? `Your payout of ${net} could not be completed${data.note ? ` (${String(data.note)})` : ""}. The amount is back in your wallet; check your payout details.`
+        : `Your withdrawal is now ${status}.`;
+      return {
+        subject: status === "paid" ? `Payout sent: ${net}` : `Withdrawal ${status}`,
+        text: `Hi ${name},\n\n${line}\n\nDetails: ${siteUrl}/referrals\n`,
+        html: `<p>Hi ${esc(name)},</p><p>${esc(line)}</p><p><a href="${esc(siteUrl)}/referrals">Details</a></p>`,
+      };
+    }
     case "generic":
       return { subject: String(data.subject ?? "AI Academy"), text: String(data.text ?? ""), html: `<p>${esc(data.text)}</p>` };
     default:

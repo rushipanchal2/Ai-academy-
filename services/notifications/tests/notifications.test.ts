@@ -76,4 +76,17 @@ describe("worker", () => {
     const cert = render("certificate_issued", { fullName: "Asha", courseTitle: "Intro", code: "AIA-7K2MQ-9XZ4P" }, "https://x.in");
     expect(cert.text).toContain("https://x.in/verify/AIA-7K2MQ-9XZ4P");
   });
+  it("renders the Phase 6 referral templates", () => {
+    const c = render("referral_commission", { fullName: "Arjun A", amountPaise: 99980, courseTitle: "RAG <i>", availableAt: "2027-01-19T03:00:00Z" }, "https://x.in");
+    expect(c.subject).toBe("You earned ₹999.80");
+    expect(c.text).toContain("19 Jan 2027");
+    expect(c.html).not.toContain("<i>");
+    const paid = render("payout_update", { status: "paid", netPaise: 479600, tdsPaise: 40400, utr: "UTR0001234" }, "https://x.in");
+    expect(paid.subject).toBe("Payout sent: ₹4,796.00");
+    expect(paid.text).toContain("after ₹404.00 TDS");
+    expect(paid.text).toContain("UTR0001234");
+    const rejected = render("payout_update", { status: "rejected", netPaise: 100, note: "<script>" }, "https://x.in");
+    expect(rejected.html).not.toContain("<script>");
+    expect(rejected.text).toContain("back in your wallet");
+  });
 });

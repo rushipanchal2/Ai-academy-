@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Award, BarChart3, BookOpen, ClipboardCheck, Compass, IndianRupee, LayoutDashboard, LibraryBig, Menu, Receipt, ScrollText, ShieldCheck, Trophy, UserRound, Users, X } from "lucide-react";
+import { Award, BarChart3, BookOpen, ClipboardCheck, Compass, Gift, HandCoins, IndianRupee, LayoutDashboard, LibraryBig, Menu, Receipt, ScrollText, ShieldCheck, Trophy, UserRound, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -18,7 +18,7 @@ const SECTIONS = [
       { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
     ],
   },
-  { label: "Account", items: [{ href: "/profile", label: "Profile", icon: UserRound }, { href: "/billing", label: "Billing", icon: Receipt }] },
+  { label: "Account", items: [{ href: "/profile", label: "Profile", icon: UserRound }, { href: "/billing", label: "Billing", icon: Receipt }, { href: "/referrals", label: "Refer & earn", icon: Gift }] },
   {
     label: "Admin",
     items: [
@@ -28,6 +28,8 @@ const SECTIONS = [
       { href: "/admin/certificates", label: "Certificates", icon: Award },
       { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/admin/billing", label: "Billing", icon: IndianRupee },
+      { href: "/admin/payouts", label: "Payouts", icon: HandCoins },
+      { href: "/admin/referrals", label: "Referrals", icon: Gift },
       { href: "/admin/users", label: "Users & roles", icon: Users },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },
     ],

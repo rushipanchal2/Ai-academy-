@@ -32,6 +32,9 @@ Phase 5 adds `/progress` (XP, rank, streak, heatmap, per-course progress + certi
 public `/verify` + `/verify/[code]`, `/api/certificates/{[code]/pdf,[code]/credential,issuer}`, `/admin/certificates`,
 `/admin/analytics`, a standing card on the dashboard, `src/app/achievements/actions.ts` and
 `src/lib/achievements/certificates.ts` (signed calls, or the embedded certificates app when `CERTIFICATES_URL` is unset).
+Phase 6 adds `/r/[code]` (click + `aia_ref` cookie), `/referrals`, `/admin/payouts`, `/admin/referrals`,
+`src/app/referrals/actions.ts`, and `src/lib/referrals/attribution.ts` (`bindReferralFromCookie`, called after a
+successful sign-in in `auth/callback`, `auth/confirm` and the OTP action). See [referrals](referrals.md).
 `src/components/cards/*` renders card-deck lessons (`lesson_kind = 'cards'`) from `@academy/shared/cards`;
 course content source lives in `content/courses/*` and compiles to `supabase/seeds/*.sql` (`pnpm content:seed`).
 
