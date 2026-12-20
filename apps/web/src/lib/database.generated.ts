@@ -1110,6 +1110,90 @@ export type Database = {
         Args: { _query?: string | null; _limit?: number };
         Returns: Json;
       };
+      referral_track_click: {
+        Args: { _code: string; _path?: string | null; _visitor_hash?: string | null };
+        Returns: Json;
+      };
+      referral_attribute: {
+        Args: { _code: string; _click_id?: string | null; _source?: string };
+        Returns: string;
+      };
+      referral_dashboard: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      referral_set_code: {
+        Args: { _code: string };
+        Returns: string;
+      };
+      referral_set_payout: {
+        Args: {
+          _method: string;
+          _upi_vpa?: string | null;
+          _bank_account_name?: string | null;
+          _bank_ifsc?: string | null;
+          _bank_account_number?: string | null;
+          _pan?: string | null;
+        };
+        Returns: undefined;
+      };
+      referral_request_withdrawal: {
+        Args: { _amount_paise: number; _idempotency_key: string };
+        Returns: Json;
+      };
+      referral_cancel_withdrawal: {
+        Args: { _id: string };
+        Returns: undefined;
+      };
+      staff_referral_overview: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      staff_withdrawals: {
+        Args: { _status?: string | null; _limit?: number };
+        Returns: Json;
+      };
+      staff_withdrawal_decide: {
+        Args: { _id: string; _approve: boolean; _note?: string | null };
+        Returns: Json;
+      };
+      staff_withdrawal_mark_paid: {
+        Args: { _id: string; _utr?: string | null; _razorpay_payout_id?: string | null };
+        Returns: Json;
+      };
+      staff_withdrawal_mark_failed: {
+        Args: { _id: string; _note: string };
+        Returns: Json;
+      };
+      staff_referral_accounts: {
+        Args: { _query?: string | null; _limit?: number };
+        Returns: Json;
+      };
+      staff_referral_account_update: {
+        Args: { _user_id: string; _status: string; _rate_bp?: number | null; _reason?: string | null };
+        Returns: undefined;
+      };
+      staff_referral_settings_update: {
+        Args: {
+          _referral_rate_bp: number;
+          _affiliate_rate_bp: number;
+          _attribution_days: number;
+          _hold_days: number;
+          _min_withdrawal_paise: number;
+          _tds_rate_bp: number;
+          _tds_no_pan_rate_bp: number;
+          _tds_threshold_paise: number;
+        };
+        Returns: undefined;
+      };
+      staff_commission_reverse: {
+        Args: { _order_id: string; _reason: string };
+        Returns: Json;
+      };
+      staff_referral_recompute: {
+        Args: { _order_id: string };
+        Returns: string;
+      };
       staff_course_analytics: {
         Args: Record<PropertyKey, never>;
         Returns: Json;

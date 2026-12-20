@@ -54,7 +54,7 @@ flowchart TB
   subgraph supabase[Supabase project per environment]
     auth[Auth: email OTP, Google]
     rest[PostgREST]
-    pg[("Postgres<br/>public · notify · billing · exams · achievements · llm_hub")]
+    pg[("Postgres<br/>public · notify · billing · exams · achievements · referrals · llm_hub")]
   end
 
   browser --> caddy --> web

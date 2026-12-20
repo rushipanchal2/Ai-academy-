@@ -40,7 +40,7 @@ A bug in layer 1 or 2 must not leak data: layer 3 is the boundary. The publishab
 | `student` | own profile, enrol in free courses, learn, submit quizzes/assignments | default on sign-up |
 | `instructor` | edit own courses (draft), see rosters of own courses, grade | `can_edit_course()` |
 | `admin` | everything incl. roles, suspension, publishing, audit log | cannot self-demote / self-suspend; zero-admin blocked |
-| `affiliate` | (Phase 6) referral dashboard | reserved |
+| `affiliate` | affiliate rate, vanity referral code | every signed-in user has `/referrals`; payouts need an admin who is not the payee |
 
 Multi-role per user. Source of truth: `public.user_roles`; constants in `packages/shared/src/roles.ts`.
 
@@ -90,8 +90,15 @@ CodeQL (`security-extended`, incl. workflows), OpenSSF Scorecard, Dependabot + d
 zizmor/actionlint. Container images pinned to exact versions. Tools with recent compromises are avoided
 (LiteLLM, see [ADR 0002](../adr/0002-llm-hub.md)).
 
+## Money paths (Phase 6)
+Commission accrues only from `billing.mark_order_paid` (after HMAC + captured-amount checks) via a trigger, once per
+order. Withdrawals debit the ledger under the account row lock; payout details are locked while a request is open;
+admins cannot decide their own; bank account numbers and PAN are returned only to admins (masked for the owner). Click
+tracking stores `sha256(ip|ua|day)`, never the IP. See [referrals](../services/referrals.md).
+
 ## Known gaps
 - Trigger functions `handle_new_user`, `handle_user_email_change`, `audit_profile_update` are still executable by
   `authenticated` (Supabase advisor 0029; calling them errors, so nothing is exposed). Revoke in a follow-up migration.
-- No rate limiting yet beyond Supabase Auth's own (Phase 7).
+- No rate limiting yet beyond Supabase Auth's own (Phase 7); `referral_track_click` is anon-callable, so click counts can be inflated (no money effect).
+- Referral farming with multiple accounts of one person is not detected; the hold period + manual payout review are the control.
 - Coupon global cap can overrun by the number of concurrent checkouts (accepted for launch codes).

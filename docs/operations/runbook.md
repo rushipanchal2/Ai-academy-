@@ -59,6 +59,18 @@ is not running, so `pending` rows are expected.
 - Key rotation: set the new `CERT_SIGNING_KEY`, redeploy. JWTs signed with the old key no longer verify against
   `/api/certificates/issuer`; the verify page and JSON credential are unaffected.
 
+## Referrals and payouts
+- Paying a withdrawal: `/admin/payouts` → **Approve** (another admin if it is yours) → transfer the **Net** amount to
+  the shown UPI ID / account (IMPS) with the `AIA-WD-…` reference → **Mark paid** with the bank UTR. Bounce or wrong
+  VPA → **Failed** with a reason (money returns to the wallet; the payee updates details and requests again).
+- "My referral wasn't credited": `select * from referrals.attributions where referred_user_id = '<buyer>';` (none =
+  never bound: cookie lost or they had paid before), then `select referrals.accrue_for_order('<order>');` as postgres
+  returns why (`unattributed`, `outside_window`, `referrer_inactive`, `duplicate`). Attributions are never added by hand.
+- Accrual failures (listed on `/admin/payouts`): fix the cause, press **Re-run** (idempotent).
+- Refund or chargeback on a referred order: **Reverse** the commission on `/admin/payouts` with the reason.
+- Quarterly TDS: `/admin/payouts` → TDS this FY by quarter; per payee:
+  `select user_id, sum(amount_paise), sum(tds_paise) from referrals.withdrawals where status = 'paid' and fy = '<FY>' group by 1;`
+
 ## Supabase project paused (free tier)
 Dashboard → project → Restore. Takes a few minutes; then re-run the last Deploy if migrations were pending.
 

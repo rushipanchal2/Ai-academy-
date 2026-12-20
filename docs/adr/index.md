@@ -12,6 +12,7 @@ new ADR plus a "Superseded by" line in the old one; never rewrite history.
 | [0004](0004-free-arm-host-edge-proxy.md) | Free Oracle Arm VM as service host, one edge proxy per host, Beszel + Uptime Kuma | accepted (#18, 2026-12-19) |
 | [0005](0005-exam-engine.md) | Exam rules in Postgres RPCs; stateless LLM grading worker; assignments = untimed exams | accepted (Phase 4 PR, 2026-12-19) |
 | [0006](0006-certificates.md) | Certificates/XP in Postgres RPCs; stateless service renders PDFs and signs Open Badges 3.0 VC-JWTs | accepted (Phase 5 PR, 2026-12-20) |
+| [0007](0007-referrals-ledger.md) | Referral money in an append-only ledger; commission accrued by a trigger on billing fulfilment; TDS at payout; manual four-eyes payouts | accepted (Phase 6 PR, 2026-12-20) |
 
 ## Decisions recorded elsewhere (candidates for ADRs)
 | Decision | Where today |

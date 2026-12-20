@@ -10,10 +10,10 @@
 | lms | `services/lms` | planned | | `lms.*` | `lms_service` | | |
 | exams (AI grading worker) | `services/exams` | main | 8084 (internal) | `exams.*` | `exams_service` (functions only) | `POST /v1/grading/run` (HMAC); rules are Postgres RPCs called by web | llm-hub, `notify.outbox` |
 | certificates | `services/certificates` | main | 8085 (internal) | nothing (rules + data in `achievements.*`, SQL RPCs) | none (stateless) | `POST /v1/pdf`, `/v1/credential`, `/v1/issuer` (HMAC) | none |
-| referrals / payouts | `services/referrals` | planned (Phase 6) | | `referrals.*` | | | |
+| referrals / payouts | none (SQL RPCs + web) | Phase 6 PR | n/a | `referrals.*` | none (definer RPCs; accrual trigger on `billing.orders`) | `/r/<code>`, `public.referral_*`, `public.staff_*` RPCs | `notify.outbox`; RazorpayX later |
 | agents | `services/agents` | main | 8083 (health only) | `public.agent_*`, `news_items`, `content_plans`, `review_items` (insert only), `pgboss.*` | `agents_service` | pg-boss cron | llm-hub, RSS/arXiv/HF feeds, ntfy |
 
-Pages: [web](web.md) · [notifications](notifications.md) · [billing](billing.md) · [exams](exams.md) · [certificates](certificates.md) · [llm-hub](llm-hub.md) · [agents](agents.md) · [shared contracts](shared.md).
+Pages: [web](web.md) · [notifications](notifications.md) · [billing](billing.md) · [exams](exams.md) · [certificates](certificates.md) · [llm-hub](llm-hub.md) · [agents](agents.md) · [referrals & payouts](referrals.md) · [shared contracts](shared.md).
 
 ## Adding a service (checklist)
 1. `services/<name>/` with `Dockerfile`, `.env.example`, `src/config.ts` (Zod-validated env), `/health` + `/ready`.

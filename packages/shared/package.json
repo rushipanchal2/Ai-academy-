@@ -35,6 +35,10 @@
     "./certificates": {
       "types": "./dist/certificates.d.ts",
       "default": "./dist/certificates.js"
+    },
+    "./referrals": {
+      "types": "./dist/referrals.d.ts",
+      "default": "./dist/referrals.js"
     }
   },
   "scripts": {

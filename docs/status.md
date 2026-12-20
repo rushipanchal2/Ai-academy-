@@ -1,6 +1,6 @@
 # Roadmap & status
 
-_Last updated: 2026-12-19. Update this page in the PR that changes a phase, environment or open item._
+_Last updated: 2026-12-20. Update this page in the PR that changes a phase, environment or open item._
 
 ## Phases
 | Phase | Scope | State |
@@ -13,14 +13,14 @@ _Last updated: 2026-12-19. Update this page in the PR that changes a phase, envi
 | Agent ops | 24/7 agents worker: course content factory, AI news + digest, marketing (brand voice, social/blog/newsletter drafts, campaign calendar), review queue, `/news` (`services/agents`) | **Merged** (#17, landed with #11) |
 | 4 | Exam engine: timed exams (single/multi/short/descriptive/code), server deadlines, anti-cheat signals, SQL auto-scoring, LLM grading via the hub with staff review (`services/exams`, [ADR 0005](adr/0005-exam-engine.md)) | **Merged** (#20); needs `exams_app` role + hub key per env |
 | 5 | Scoring dashboard (XP, rank, streak, heatmap), leaderboards (week/30d/all, per course, opt-out), QR-verifiable certificates (idempotent claim, revoke/reissue, PDF, Open Badges 3.0 VC-JWT via `services/certificates`, [ADR 0006](adr/0006-certificates.md)), admin analytics | **Merged** (#22); `CERT_SIGNING_KEY` per env |
-| 6 | Referrals, commission ledger, withdrawals, payout approvals | not started |
+| 6 | Referral/affiliate codes, click + first-touch attribution, commission accrued from billing fulfilment (trigger, idempotent), append-only wallet ledger with hold period, withdrawals with TDS, four-eyes admin payout panel, Razorpay-Payouts-ready ([referrals](services/referrals.md), [ADR 0007](adr/0007-referrals-ledger.md)) | built (Phase 6 PR); payouts manual |
 | 7 | Hardening, SEO, rate limiting, production deploy, runbook | not started |
 
 Each phase waits for Rishi's approval before the next starts.
 
 ## Merge-order hazard: duplicate migration version
 Versions are taken: `20261219000100` cards (#13), `…000200` billing (#12), `…000300` llm_hub (#11), `…000500` agents,
-`…000600` marketing (#17), `…000700` exams (#20), `20261220000100` hub credentials (#23), `…000500` achievements (#22).
+`…000600` marketing (#17), `…000700` exams (#20), `20261220000100` hub credentials (#23), `…000500` achievements (#22), `…000700` referrals (Phase 6).
 New migrations must use a later version. Deploy passes `--include-all` so lower versions merged later still apply
 (every migration is idempotent and schema-scoped). CI fails on duplicate versions (`gen-schema.mjs --check`).
 
@@ -43,6 +43,8 @@ no migrations applied yet.
       `EXAMS_DATABASE_URL` (Vercel, transaction pooler :6543); hub key `exams-grader` → `EXAMS_LLM_HUB_API_KEY` / `LLM_HUB_*`.
 - [ ] Code answers are read, not run: pick a sandbox (Judge0 / Piston) before code-heavy certification exams (ADR 0005).
 - [ ] Phase 5 per environment: `CERT_SIGNING_KEY` secret (required on production; optional on test, where credentials are unsigned without it).
+- [ ] Phase 6: confirm TDS treatment with the CA (rate, threshold, deduct at payout vs credit, learner rewards as commission); adjust `/admin/referrals` settings if needed.
+- [ ] Phase 6 follow-ups: RazorpayX payout automation + payout webhook; billing refunds calling `referrals.reverse_commission`; spend wallet credit at checkout; GST on registered affiliates' commission.
 - [ ] Enable this docs site: Settings → Pages → Source "GitHub Actions", then repo variable `DOCS_PAGES=true`.
 - [ ] Decide: close docs PRs #4 and #5 (superseded by this site; they still name the old test project `dcqwtk…`).
 
@@ -58,4 +60,5 @@ no migrations applied yet.
 | 2026-12-19 | Docs as code: VitePress site from `docs/`, CI drift check |
 | 2026-12-19 | Exam rules in Postgres RPCs, stateless LLM grader, assignments = untimed exams ([ADR 0005](adr/0005-exam-engine.md)) |
 | 2026-12-20 | Certificates/XP in Postgres RPCs; learner claims; stateless signer service; VC-JWT RS256 ([ADR 0006](adr/0006-certificates.md)) |
+| 2026-12-20 | Referral money in an append-only ledger, accrued by a trigger on billing fulfilment; TDS at payout; manual four-eyes payouts ([ADR 0007](adr/0007-referrals-ledger.md)) |
 | 2026-12-19 | Services + Ollama + monitoring on Oracle free Arm VM; host-level edge Caddy; Beszel + Uptime Kuma ([ADR 0004](adr/0004-free-arm-host-edge-proxy.md), #18) |
