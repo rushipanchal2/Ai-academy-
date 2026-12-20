@@ -37,6 +37,12 @@ Phase 6 adds `/r/[code]` (click + `aia_ref` cookie), `/referrals`, `/admin/payou
 successful sign-in in `auth/callback`, `auth/confirm` and the OTP action). See [referrals](referrals.md).
 `src/components/cards/*` renders card-deck lessons (`lesson_kind = 'cards'`) from `@academy/shared/cards`;
 course content source lives in `content/courses/*` and compiles to `supabase/seeds/*.sql` (`pnpm content:seed`).
+Phase 7 adds `src/lib/security/{rate-limit,client-ip}.ts` (`rateLimit`, `limitRoute`, `action({ limit })`),
+`src/instrumentation.ts` + `src/lib/observability/report.ts` (error capture), `/api/client-errors`, `/api/csp-report`,
+security headers/CSP in `next.config.ts`, and SEO: `robots.ts` (indexable only with `APP_ENV=production`), `sitemap.ts`,
+`opengraph-image.tsx` (site + per course), `manifest.ts`, `src/lib/seo/site.ts` (Course / Organization JSON-LD).
+`/api/health` now returns `release` (commit SHA inlined at build) for the deploy health gate. See
+[security](../architecture/security.md#rate-limiting-phase-7-adr-0008).
 
 ## Caching
 Published catalog metadata is read through a bare PostgREST client inside `"use cache"` and tagged `catalog`;

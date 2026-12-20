@@ -16,10 +16,31 @@ Short, action-first procedures. Alerts arrive on ntfy ([GitHub automation](../gi
 2. Production is only touched after test succeeds and you approve, so a failed test deploy needs no rollback.
 
 ## Roll back
-- **App:** re-run the Deploy workflow on the previous good commit (`workflow_dispatch`), or on the server set
-  `WEB_IMAGE` / `NOTIFICATIONS_IMAGE` in `/opt/ai-academy/<env>/.env` to the previous SHA tag and `docker compose up -d`.
-- **Vercel test:** Deployments → previous → Promote.
+- **Automatic:** a deploy whose health gate fails (new release not serving within 150 s) rolls web back itself; the run
+  is red with "rolled back to …" in its summary. Fix forward.
+- **Manual:** Actions → **Rollback** → commit SHA on `main` (from `git log` or the server's `releases.log`). Vercel:
+  re-promotes that commit's deployment; server: repoints image tags, pulls first, `compose up --wait`.
+- **Last resort, Vercel:** dashboard → Deployments → the good one → Promote. Server: edit `*_IMAGE` tags in
+  `/opt/ai-academy/<env>/.env` (or `cp .env.prev .env`) and `docker compose up -d`.
 - **Schema:** forward-only. Write a migration that undoes the change; keep it idempotent.
+
+## "Too many requests" / 429
+- From `/rest/v1/...` with code `RL429`: the PostgREST hook. Which bucket: `rest:<path>` or `rest:*`
+  (`select * from ratelimit.policies order by bucket;`). Raise a limit: `update ratelimit.policies set max_requests = …
+  where bucket = '…';` (effective immediately). Disable one: `enabled = false`.
+- From web (sign-in "Too many attempts", checkout `rate_limited`, API 429): `app:*` buckets, same table.
+- Everyone behind one IP is limited together (office NAT): check `TRUSTED_PROXY_HOPS` first; a wrong value keys
+  every user to the proxy's IP. Logs show `rate limiter failed open` when Postgres was unreachable (limits skipped).
+- Unblock a user now: `delete from ratelimit.buckets where key = '<their user id>';` (Data API buckets are keyed by
+  user id; app buckets by HMAC, so clear the whole bucket: `delete … where bucket = 'app:…'`).
+
+## Errors in production
+Every server error is one JSON line (`"level":"error"`) in Vercel logs / `docker compose logs web`, and goes to
+`ERROR_DSN` if set (GlitchTip or Bugsink). Users see a reference = Next's error `digest`; search logs for it.
+CSP violations log as `csp violation` with the blocked URL: allowlist it in `apps/web/next.config.ts` if legitimate.
+
+## Restore the database
+[Backups & restore](backups.md).
 
 ## Sign-in broken
 | Symptom | Cause |
@@ -75,8 +96,8 @@ is not running, so `pending` rows are expected.
 Dashboard → project → Restore. Takes a few minutes; then re-run the last Deploy if migrations were pending.
 
 ## Secret leaked
-Rotate at the source (Supabase DB password, Razorpay key, HMAC secret, SSH key), update the GitHub environment
-secret, re-run Deploy (renders a fresh `.env`). The repo is public: assume anything pushed is compromised, even if
+Rotate at the source (Supabase DB password, Razorpay key, HMAC secret, SSH key, Vercel token), update the GitHub
+environment secret (and the Vercel env for web), re-run Deploy (renders a fresh `.env`). The repo is public: assume anything pushed is compromised, even if
 force-pushed away.
 
 ## Agents not drafting (ntfy "[agents] …")

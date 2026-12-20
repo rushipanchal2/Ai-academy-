@@ -1,6 +1,6 @@
-# main -> service images (amd64 + arm64, once) -> test (auto) -> production (manual approval on `production`).
-# The web image is built inside each environment job: NEXT_PUBLIC_* are inlined at build time,
-# so it is the same commit with that environment's public config.
+# main -> service images (amd64 + arm64) -> the single environment: migrate, ship web (Vercel or own server) and
+# services, health-gate on the new release, roll the web tier back automatically if the gate fails.
+# Manual rollback to any earlier commit: .github/workflows/rollback.yml. See docs/deploy.md.
 name: Deploy
 on:
   push:
@@ -10,9 +10,7 @@ on:
 permissions:
   contents: read
 
-# No workflow-level concurrency: a run parked on production approval must not block the next
-# test deploy. Serialisation is per environment (job-level `deploy-<env>` group in _deploy.yml);
-# a newer run waiting for production supersedes an older one still waiting.
+# Serialised per environment by the job-level `deploy-<env>` group in _deploy.yml (shared with rollback.yml).
 
 jobs:
   # Every services/<name>/Dockerfile becomes ghcr.io/<owner>/ai-academy-<name>:<sha> (multi-arch).
@@ -66,40 +64,15 @@ jobs:
             docker buildx imagetools create -t "$base" "$base-amd64" "$base-arm64"
           done
 
-  test:
+  # One environment (Rishi, 2026-12-20): every merge to main ships; safety = health gate + automatic rollback of the
+  # web tier, and the Rollback workflow for anything found later. Name it with the repository variable
+  # DEPLOY_ENVIRONMENT (default `production`); its GitHub environment holds the secrets.
+  deploy:
     needs: [discover, service-manifests]
     permissions: { contents: read, packages: write }
     uses: ./.github/workflows/_deploy.yml
     secrets: inherit   # repo-level secrets (e.g. NTFY_TOPIC_URL); env secrets resolve in the callee
     with:
-      environment: test
-      image_tag: ${{ needs.service-manifests.outputs.tag }}
-      services: ${{ needs.discover.outputs.services }}
-
-  # Runs alongside the `production` job, which sits in "Waiting" until you approve it.
-  approval-pending:
-    needs: [test]
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false, sparse-checkout: .github/actions }
-      - uses: ./.github/actions/ntfy
-        with:
-          topic-url: ${{ secrets.NTFY_TOPIC_URL }}
-          token: ${{ secrets.NTFY_TOKEN }}
-          title: "⏸ Production deploy awaiting approval"
-          message: "Test is green for `${{ github.sha }}`. Tap to review and approve."
-          priority: "4"
-          tags: "hourglass_flowing_sand"
-          click: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
-  production:
-    needs: [test, discover, service-manifests]
-    permissions: { contents: read, packages: write }
-    uses: ./.github/workflows/_deploy.yml
-    secrets: inherit   # repo-level secrets (e.g. NTFY_TOPIC_URL); env secrets resolve in the callee
-    with:
-      environment: production   # protected: requires your approval in the Actions UI
+      environment: ${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
       image_tag: ${{ needs.service-manifests.outputs.tag }}
       services: ${{ needs.discover.outputs.services }}

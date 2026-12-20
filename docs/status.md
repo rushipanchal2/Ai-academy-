@@ -13,30 +13,32 @@ _Last updated: 2026-12-20. Update this page in the PR that changes a phase, envi
 | Agent ops | 24/7 agents worker: course content factory, AI news + digest, marketing (brand voice, social/blog/newsletter drafts, campaign calendar), review queue, `/news` (`services/agents`) | **Merged** (#17, landed with #11) |
 | 4 | Exam engine: timed exams (single/multi/short/descriptive/code), server deadlines, anti-cheat signals, SQL auto-scoring, LLM grading via the hub with staff review (`services/exams`, [ADR 0005](adr/0005-exam-engine.md)) | **Merged** (#20); needs `exams_app` role + hub key per env |
 | 5 | Scoring dashboard (XP, rank, streak, heatmap), leaderboards (week/30d/all, per course, opt-out), QR-verifiable certificates (idempotent claim, revoke/reissue, PDF, Open Badges 3.0 VC-JWT via `services/certificates`, [ADR 0006](adr/0006-certificates.md)), admin analytics | **Merged** (#22); `CERT_SIGNING_KEY` per env |
-| 6 | Referral/affiliate codes, click + first-touch attribution, commission accrued from billing fulfilment (trigger, idempotent), append-only wallet ledger with hold period, withdrawals with TDS, four-eyes admin payout panel, Razorpay-Payouts-ready ([referrals](services/referrals.md), [ADR 0007](adr/0007-referrals-ledger.md)) | built (Phase 6 PR); payouts manual |
-| 7 | Hardening, SEO, rate limiting, production deploy, runbook | not started |
+| 6 | Referral/affiliate codes, click + first-touch attribution, commission accrued from billing fulfilment (trigger, idempotent), append-only wallet ledger with hold period, withdrawals with TDS, four-eyes admin payout panel, Razorpay-Payouts-ready ([referrals](services/referrals.md), [ADR 0007](adr/0007-referrals-ledger.md)) | **Merged** (#24); payouts manual |
+| 7 | Postgres rate limiting (PostgREST hook + web, [ADR 0008](adr/0008-postgres-rate-limiting.md)), CSP/security headers, advisor fixes + CI schema invariants, SEO (metadata, sitemap, robots, OG images, Course JSON-LD), error tracking (GlitchTip/Bugsink-compatible), single environment with health-gated deploy + auto/manual rollback ([ADR 0009](adr/0009-single-environment.md)), nightly encrypted backups, [launch checklist](operations/launch.md) | built (Phase 7 PR, pending) |
 
 Each phase waits for Rishi's approval before the next starts.
 
 ## Merge-order hazard: duplicate migration version
 Versions are taken: `20261219000100` cards (#13), `…000200` billing (#12), `…000300` llm_hub (#11), `…000500` agents,
-`…000600` marketing (#17), `…000700` exams (#20), `20261220000100` hub credentials (#23), `…000500` achievements (#22), `…000700` referrals (Phase 6).
+`…000600` marketing (#17), `…000700` exams (#20), `20261220000100` hub credentials (#23), `…000500` achievements (#22), `…000700` referrals (#24), `…001000` hardening (Phase 7).
 New migrations must use a later version. Deploy passes `--include-all` so lower versions merged later still apply
 (every migration is idempotent and schema-scoped). CI fails on duplicate versions (`gen-schema.mjs --check`).
 
 ## Environments
-See [Environments](operations/environments.md). Test web: Vercel Hobby on Supabase `eavcyvnrwrgkcunjqaxx`.
-Server deploys are built but off (`DEPLOY_SERVER` unset) until a server and domain exist. Production Supabase has
-no migrations applied yet.
+One environment since 2026-12-20 ([Environments](operations/environments.md)): Supabase `ai-academy-prod`
+(`svspqgjnfktwywpcgcta`, Mumbai), web on Vercel deployed by the Deploy workflow once `WEB_HOST=vercel` + `VERCEL_*`
+are set. The old test project `eavcyvnrwrgkcunjqaxx` is retired. Server deploys stay off (`DEPLOY_SERVER` unset)
+until a server and domain exist. Setup steps: [Launch checklist](operations/launch.md).
 
 ## Open items
 - [ ] Supabase Auth dashboard per project: providers (Google needs a Google Cloud OAuth client), URL configuration,
       Magic Link + Confirm signup templates with the 6-digit code, custom SMTP before real users.
 - [ ] `supabase/bootstrap_admin.sql` after first sign-in on each project.
 - [ ] GHCR push `denied` for `ai-academy-web` / `ai-academy-notifications`: grant the repo Actions write access on each package.
-- [ ] Follow-up migration: revoke `execute` on trigger functions from `authenticated` (advisor 0029); index `user_roles.granted_by`.
-- [ ] Oracle Always Free A1 VM for test services (steps in [Servers](operations/servers.md#set-up-the-oracle-vm-one-time-about-30-minutes)),
-      then `DEPLOY_SERVER=true`, `MANAGE_HOST=true`, `SERVER_PROFILES=llm` on `test`. Infra code merged (#18).
+- [ ] Single-environment switch (Rishi): [Launch checklist §1](operations/launch.md).
+- [ ] Backups: `BACKUP_AGE_RECIPIENT` (+ optional rclone remote), first run, restore drill.
+- [ ] Error tracking host (GlitchTip or Bugsink) once a server exists; `ERROR_DSN`.
+- [ ] A server (any Ubuntu VPS via `infra/bootstrap.sh`; Oracle shelved) for services, then `DEPLOY_SERVER=true`.
 - [ ] LLM hub + agents per environment: `supabase/bootstrap_llm_hub.sql` (#23), server `llm-hub.env` / `agents.env`,
       hub keys `admin-console`, `agents`, `exams-grader`; Vercel `LLM_HUB_*` ([llm-hub](services/llm-hub.md), [agents](operations/agents-vm.md)).
 - [ ] Phase 4 per environment: `create role exams_app … in role exams_service` → `EXAMS_DB_URL` (server) or
@@ -61,4 +63,6 @@ no migrations applied yet.
 | 2026-12-19 | Exam rules in Postgres RPCs, stateless LLM grader, assignments = untimed exams ([ADR 0005](adr/0005-exam-engine.md)) |
 | 2026-12-20 | Certificates/XP in Postgres RPCs; learner claims; stateless signer service; VC-JWT RS256 ([ADR 0006](adr/0006-certificates.md)) |
 | 2026-12-20 | Referral money in an append-only ledger, accrued by a trigger on billing fulfilment; TDS at payout; manual four-eyes payouts ([ADR 0007](adr/0007-referrals-ledger.md)) |
+| 2026-12-20 | One environment (`ai-academy-prod`, Mumbai) with health-gated deploys and rollback; test project retired ([ADR 0009](adr/0009-single-environment.md)) |
+| 2026-12-20 | Rate limits in Postgres (GCRA) at the PostgREST hook + web; static CSP over nonces to keep PPR ([ADR 0008](adr/0008-postgres-rate-limiting.md)) |
 | 2026-12-19 | Services + Ollama + monitoring on Oracle free Arm VM; host-level edge Caddy; Beszel + Uptime Kuma ([ADR 0004](adr/0004-free-arm-host-edge-proxy.md), #18) |

@@ -7,12 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CourseCard } from "@/components/lms/course-card";
 import { PathCard } from "@/components/lms/path-card";
 import { getCatalog } from "@/lib/lms/catalog";
+import { jsonLd, organizationLd, SITE_NAME, siteUrl } from "@/lib/seo/site";
 
 const FEATURES = [
   { icon: Code2, title: "Labs, not lectures", body: "Every module ships a runnable notebook on free Colab or Kaggle GPUs." },
   { icon: CalendarClock, title: "Live on weekends", body: "Saturday and Sunday live sessions with the instructor, recorded for replay." },
   { icon: Sparkles, title: "Instant feedback", body: "Auto-graded checkpoints with explanations. Retake until it sticks." },
-  { icon: Award, title: "Verifiable certificates", body: "QR-verifiable certificates tied to your graded work (Phase 5)." },
+  { icon: Award, title: "Verifiable certificates", body: "QR-verifiable certificates tied to your graded work, with Open Badges credentials." },
 ];
 
 async function Catalog() {
@@ -58,9 +59,15 @@ function CatalogSkeleton() {
   );
 }
 
+const SITE_LD = {
+  "@context": "https://schema.org",
+  "@graph": [organizationLd(), { "@type": "WebSite", "@id": siteUrl("/#site"), name: SITE_NAME, url: siteUrl("/"), inLanguage: "en-IN", publisher: { "@id": siteUrl("/#org") } }],
+};
+
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(SITE_LD)} />
       <section className="relative isolate overflow-hidden">
         <div className="bg-grid absolute inset-0 -z-10" />
         <div className="absolute left-1/2 top-0 -z-10 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-500/25 via-violet-500/20 to-fuchsia-500/25 blur-3xl" />

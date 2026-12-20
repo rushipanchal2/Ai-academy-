@@ -1,9 +1,11 @@
-# Reusable: migrate Supabase, then roll the server stack for one environment.
+# Reusable: migrate Supabase, ship web (Vercel when WEB_HOST=vercel) behind a health gate with automatic rollback,
+# then roll the server stack (DEPLOY_SERVER=true) the same way. Migrations are forward-only and must stay compatible
+# with the previous release (expand/contract), because a rollback reverts code, never schema.
 name: deploy-environment
 on:
   workflow_call:
     inputs:
-      environment: { type: string, required: true }   # test | production
+      environment: { type: string, required: true }   # the single environment (vars.DEPLOY_ENVIRONMENT, default production)
       image_tag: { type: string, required: true }      # service images: ghcr.io/<owner>/ai-academy-<svc>:<tag>
       services: { type: string, required: true }       # JSON array of service names that have an image
 
@@ -19,7 +21,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: ${{ inputs.environment }}
-      url: https://${{ vars.DOMAIN || vars.HUB_DOMAIN }}
+      url: ${{ vars.SITE_URL || format('https://{0}', vars.DOMAIN || vars.HUB_DOMAIN) }}
     concurrency:
       group: deploy-${{ inputs.environment }}
       cancel-in-progress: false
@@ -59,8 +61,52 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SEED_SAMPLE_DATA: ${{ vars.SEED_SAMPLE_DATA }}
 
-      # Server steps below run only when the environment variable DEPLOY_SERVER is 'true' (set it once a server
-      # and DNS exist). Until then this job just migrates the environment's Supabase project.
+      # ---------------------------------------------------------------- web on Vercel (WEB_HOST=vercel)
+      # Built here from this exact commit (turn Vercel's own Git deploys off, or the two race). The health gate
+      # waits until SITE_URL serves *this* release; otherwise it rolls the alias back to the deployment that was live
+      # before. APP_RELEASE is inlined at build (next.config env), so /api/health proves which build answers.
+      - name: Set up pnpm (Vercel build)
+        if: vars.WEB_HOST == 'vercel'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Set up Node (Vercel build)
+        if: vars.WEB_HOST == 'vercel'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: Deploy web to Vercel (health-gated, auto-rollback)
+        if: vars.WEB_HOST == 'vercel'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          VERCEL_CLI: vercel@69.6.0
+        run: |
+          for v in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID SITE_URL; do
+            [ -n "${!v}" ] || { echo "::error::$v is not set for environment '$APP_ENVIRONMENT' (docs/deploy.md)"; exit 1; }
+          done
+          team=; [[ "$VERCEL_ORG_ID" == team_* ]] && team="&teamId=$VERCEL_ORG_ID"
+          prev=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v6/deployments?projectId=$VERCEL_PROJECT_ID&target=production&state=READY&limit=1$team" \
+            | jq -r '.deployments[0].uid // empty')
+          echo "live before deploy: ${prev:-<none>}"
+          vc() { npx --yes "$VERCEL_CLI" "$@" --token "$VERCEL_TOKEN"; }
+          vc pull --yes --environment=production
+          APP_RELEASE="$GITHUB_SHA" vc build --prod
+          url=$(vc deploy --prebuilt --prod --yes --meta gitSha="$GITHUB_SHA")
+          echo "deployed: $url"
+          for _ in $(seq 1 30); do
+            rel=$(curl -fsS "$SITE_URL/api/health" | jq -r '.release // empty' || true)
+            [ "$rel" = "$GITHUB_SHA" ] && { echo "healthy: $SITE_URL serves $rel"; echo "### Web: \`$GITHUB_SHA\` live on $SITE_URL" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+            sleep 5
+          done
+          echo "::error::$SITE_URL did not serve release $GITHUB_SHA within 150 s (last: ${rel:-unreachable})"
+          if [ -n "$prev" ]; then
+            vc rollback "$prev" --yes && echo "::warning::rolled web back to $prev"
+            echo "### Web deploy FAILED, rolled back to \`$prev\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit 1
+
+      # ---------------------------------------------------------------- own server (DEPLOY_SERVER=true)
       # Server steps below run only when the environment variable DEPLOY_SERVER is 'true' (server bootstrapped with
       # infra/bootstrap.sh). SERVER_PROFILES picks what runs there: "web" (default), "llm", "agents", comma-separated.
       - name: Resolve profiles and images
@@ -110,7 +156,8 @@ jobs:
           docker build -f apps/web/Dockerfile -t "$image" \
             --build-arg NEXT_PUBLIC_SUPABASE_URL="${{ vars.NEXT_PUBLIC_SUPABASE_URL }}" \
             --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}" \
-            --build-arg NEXT_PUBLIC_SITE_URL="https://$DOMAIN" .
+            --build-arg NEXT_PUBLIC_SITE_URL="https://$DOMAIN" \
+            --build-arg APP_RELEASE="$GITHUB_SHA" .
           docker push "$image"
           echo "image=$image" >> "$GITHUB_OUTPUT"
 
@@ -158,6 +205,7 @@ jobs:
           EXAMS_LLM_HUB_API_KEY: ${{ secrets.EXAMS_LLM_HUB_API_KEY }}
           CERTIFICATES_IMAGE: ${{ steps.plan.outputs.certificates_image }}
           CERT_SIGNING_KEY: ${{ secrets.CERT_SIGNING_KEY }}
+          ERROR_DSN: ${{ secrets.ERROR_DSN }}
         run: |
           umask 077
           {
@@ -188,6 +236,9 @@ jobs:
             echo "EXAMS_LLM_HUB_API_KEY=$EXAMS_LLM_HUB_API_KEY"
             echo "CERTIFICATES_IMAGE=$CERTIFICATES_IMAGE"
             echo "CERT_SIGNING_KEY=$CERT_SIGNING_KEY"
+            echo "ERROR_DSN=$ERROR_DSN"
+            echo "TRUSTED_PROXY_HOPS=${{ vars.TRUSTED_PROXY_HOPS || '1' }}"
+            echo "APP_RELEASE=$GITHUB_SHA"
           } > deploy/.env
           # Sites for the host edge Caddy (infra/host/Caddyfile imports /etc/caddy/sites/*.caddy).
           {
@@ -211,6 +262,8 @@ jobs:
           ssh target "docker inspect edge >/dev/null 2>&1" || {
             echo "::error::No edge proxy on the server. Run infra/bootstrap.sh there first (docs/operations/servers.md)."; exit 1; }
           ssh target "mkdir -p $APP_DIR"
+          # Keep the running release for the automatic rollback below (and the Rollback workflow).
+          ssh target "cd $APP_DIR && if [ -f .env ]; then cp -p .env .env.prev && cp -p compose.yml compose.prev.yml; fi"
           scp deploy/compose.yml deploy/.env target:$APP_DIR/
           scp deploy/site.caddy target:/opt/ai-academy/sites/$APP_ENVIRONMENT.caddy
           # Short-lived registry login with this job's GITHUB_TOKEN; logged out after pull.
@@ -227,9 +280,25 @@ jobs:
           urls=()
           [ "$WEB" = true ] && urls+=("https://$DOMAIN/api/health")
           [ "$LLM" = true ] && [ -n "$HUB_DOMAIN" ] && urls+=("https://$HUB_DOMAIN/health")
+          failed=
           for u in "${urls[@]}"; do
             ok=
-            for _ in $(seq 1 30); do curl -fsS "$u" >/dev/null && { ok=1; break; }; sleep 5; done
-            [ -n "$ok" ] || { echo "health check failed: $u"; exit 1; }
-            echo "ok: $u"
+            for _ in $(seq 1 30); do
+              body=$(curl -fsS "$u" 2>/dev/null) || { sleep 5; continue; }
+              # web proves it is the new build; other services just answer.
+              if [[ "$u" == */api/health ]] && [ "$(jq -r '.release // empty' <<<"$body")" != "$GITHUB_SHA" ]; then sleep 5; continue; fi
+              ok=1; break
+            done
+            if [ -n "$ok" ]; then echo "ok: $u"; else echo "::error::health check failed: $u"; failed=1; fi
           done
+          if [ -n "$failed" ]; then
+            # Automatic rollback: previous images + config, same schema (forward-only migrations).
+            if ssh target "cd $APP_DIR && [ -f .env.prev ]"; then
+              ssh target "cd $APP_DIR && cp -p .env .env.failed && cp -p .env.prev .env && cp -p compose.prev.yml compose.yml && docker compose up -d --remove-orphans --wait --wait-timeout 180"
+              echo "::warning::rolled the server stack back to the previous release"
+              echo "### Server deploy FAILED, rolled back to the previous release" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 1
+          fi
+          ssh target "cd $APP_DIR && echo \"\$(date -u +%FT%TZ) $GITHUB_SHA\" >> releases.log && tail -n 50 releases.log > releases.tmp && mv releases.tmp releases.log"
+          echo "### Server: \`$GITHUB_SHA\` live" >> "$GITHUB_STEP_SUMMARY"

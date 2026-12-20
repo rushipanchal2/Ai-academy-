@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { getCertificate, certificatesRequest } from "@/lib/achievements/certificates";
+import { limitRoute } from "@/lib/security/rate-limit";
 
 const query = z.object({ format: z.enum(["json", "jwt"]).catch("json") });
 
 /** Open Badges 3.0 credential: JSON (unsigned body) or ?format=jwt (VC-JWT, RS256) for wallets and backpacks. */
 export async function GET(req: Request, ctx: RouteContext<"/api/certificates/[code]/credential">) {
+  const limited = await limitRoute(req, "cert_ip");
+  if (limited) return limited;
   const { format } = query.parse(Object.fromEntries(new URL(req.url).searchParams));
   const cert = await getCertificate((await ctx.params).code);
   if (!cert) return Response.json({ error: "not_found" }, { status: 404 });

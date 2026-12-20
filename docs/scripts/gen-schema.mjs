@@ -56,7 +56,7 @@ for (const file of files) {
   for (const stmt of sql.split(";")) {
     const s = stmt.trim();
     let m;
-    if ((m = s.match(/^create\s+table\s+(?:if\s+not\s+exists\s+)?([\w."]+)\s*\(([\s\S]*)\)\s*$/i))) {
+    if ((m = s.match(/^create\s+(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?([\w."]+)\s*\(([\s\S]*)\)\s*$/i))) {
       const name = qual(m[1]);
       const t = tables.get(name) ?? { cols: [], fks: [], rls: false, policies: new Map(), file };
       for (const part of splitTopLevel(m[2])) {

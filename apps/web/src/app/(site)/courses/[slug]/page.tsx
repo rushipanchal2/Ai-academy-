@@ -19,10 +19,17 @@ import { LEVEL_LABEL, formatMinutes, pct } from "@/lib/lms/format";
 import { formatINR } from "@/lib/utils";
 import { quote } from "@academy/shared/billing";
 import { enrollCourse } from "@/app/learn/actions";
+import { courseLd, jsonLd } from "@/lib/seo/site";
 
 export async function generateMetadata({ params }: PageProps<"/courses/[slug]">): Promise<Metadata> {
   const course = await getCourse((await params).slug);
-  return course ? { title: course.title, description: course.subtitle ?? undefined } : { title: "Course not found" };
+  if (!course) return { title: "Course not found", robots: { index: false } };
+  const description = course.subtitle ?? course.description?.slice(0, 160) ?? undefined;
+  return {
+    title: course.title, description,
+    alternates: { canonical: `/courses/${course.slug}` },
+    openGraph: { title: course.title, description, url: `/courses/${course.slug}` },
+  };
 }
 
 async function EnrollPanel({ course }: { course: CourseDetail }) {
@@ -100,6 +107,7 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(courseLd(course))} />
       <section className="relative isolate overflow-hidden border-b border-border/60">
         <div className="bg-grid absolute inset-0 -z-10" />
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
