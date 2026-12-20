@@ -8,7 +8,7 @@ const rows = [...c.providers.values()].map((p) => ({
   billing: p.billing,
   trains_on_data: p.trainsOnData,
   terms: p.terms,
-  configured: c.providerAvailable(p) ? "yes" : "-",
+  configured: c.providerAvailable(p) ? `yes (${c.accounts(p).map((a) => a.label).join(", ")})` : "-",
   models: [...c.targets.values()].filter((t) => t.providerId === p.id).length,
 }));
 console.table(rows);

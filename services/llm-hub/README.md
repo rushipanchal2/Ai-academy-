@@ -27,6 +27,18 @@ The hub only uses NVIDIA and Cohere for keys created with `--eval-terms`, becaus
 
 Model IDs, limits and chains live in [`config/routes.json`](config/routes.json), and changes to it go through a PR. CI rejects any change that would let `tier-private` or `tier-local` reach a provider that trains on prompts. Each Monday the `LLM hub model sync` workflow opens an issue if a configured free model has disappeared.
 
+### Accounts from the admin page (key store)
+Instead of (or as well as) env vars, add keys in **/admin/llm-hub → Accounts and keys**. Set `KEY_STORE_KEY` on the hub
+first. Each account is verified with a 1-token call, encrypted (AES-256-GCM, AAD = row id + provider) and stored in
+`llm_hub.provider_credentials`; it is never returned, only replaced. Every account routes as its own target
+(`model@label`) with its own quota counters and breaker.
+
+**One primary per provider; extra accounts are standby.** A standby account (e.g. a second Gmail for Gemini) serves
+only when the primary's routes are failing for non-quota reasons (revoked key, outage). It never takes over when the
+primary is rate limited or out of daily quota: stacking free tiers across accounts breaks OpenRouter's terms (one
+account per user) and Google's/Groq's rules on getting around limits, and a ban would take the primary key with it.
+The env key, when set, is the primary. Remove = disable first, then remove.
+
 ## Aliases
 
 | Alias | Use | Policy |

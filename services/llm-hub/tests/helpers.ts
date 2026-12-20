@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Catalog, parseCatalog, type CatalogFile } from "../src/catalog.js";
-import type { ContentJob, HubStore, Outcome, RequestLog, VirtualKey } from "../src/store.js";
+import type { ContentJob, CredentialPatch, CredentialRow, HubStore, NewCredential, Outcome, RequestLog, VirtualKey } from "../src/store.js";
 
 export class MemStore implements HubStore {
   keys = new Map<string, VirtualKey>();
@@ -40,6 +40,27 @@ export class MemStore implements HubStore {
   async prune() { return {}; }
   async usageSummary() { return []; }
   async ping() { return true; }
+
+  creds = new Map<string, CredentialRow>();
+  async listCredentials() { return [...this.creds.values()].sort((a, b) => a.provider_id.localeCompare(b.provider_id) || a.label.localeCompare(b.label)); }
+  async insertCredential(c: NewCredential) {
+    if ([...this.creds.values()].some((x) => x.provider_id === c.provider && x.label === c.label)) throw new Error("duplicate");
+    this.creds.set(c.id, { id: c.id, provider_id: c.provider, label: c.label, mode: c.mode, status: "active", secret_enc: c.secretEnc, kek_id: c.kekId,
+      secret_hint: c.hint, var_names: c.varNames, created_at: new Date(), updated_at: new Date(), last_verified_at: null, last_error: null });
+  }
+  async updateCredential(id: string, p: CredentialPatch) {
+    const r = this.creds.get(id);
+    if (!r) return false;
+    if (p.mode) r.mode = p.mode;
+    if (p.status) r.status = p.status;
+    if (p.secretEnc) Object.assign(r, { secret_enc: p.secretEnc, kek_id: p.kekId, secret_hint: p.hint ?? "" });
+    if (p.varNames) r.var_names = p.varNames;
+    if (p.verifiedNow) r.last_verified_at = new Date();
+    if (p.lastError !== undefined) r.last_error = p.lastError;
+    r.updated_at = new Date();
+    return true;
+  }
+  async removeCredential(id: string) { return this.creds.delete(id); }
 }
 
 /** Small catalog: free (trains) -> free2 (no training) -> paid -> local, plus a private alias. */

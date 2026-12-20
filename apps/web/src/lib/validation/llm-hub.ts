@@ -25,3 +25,31 @@ export const contentSchema = z.object({
   sourceNotes: z.string().trim().max(20_000).optional().transform((s) => s || undefined),
   fresh: z.literal("on").optional().transform((v) => v === "on"),
 });
+
+// Provider accounts. Labels are names, never email addresses (they appear in logs and route ids).
+const label = z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{0,31}$/, "Lowercase letters, digits and dashes, e.g. gmail-2 (not an email address)")
+  .refine((l) => l !== "env", "env is reserved for the hub's own env key");
+
+export const addAccountSchema = z.object({
+  provider: z.string().regex(/^[a-z0-9_]+$/, "Pick a provider"),
+  label,
+  key: z.string().trim().max(1000).optional().transform((k) => k || undefined),
+  mode: z.enum(["primary", "standby"]).catch("standby"),
+  skipVerify: z.literal("on").optional().transform((v) => v === "on"),
+}).catchall(z.unknown()).transform(({ provider, label, key, mode, skipVerify, ...rest }) => ({
+  provider, label, key, mode, skipVerify,
+  // Provider-specific extras arrive as var_<ENV_NAME> fields (e.g. var_CLOUDFLARE_ACCOUNT_ID); the hub re-validates them.
+  vars: Object.fromEntries(Object.entries(rest)
+    .filter(([k, v]) => /^var_[A-Z][A-Z0-9_]*$/.test(k) && typeof v === "string" && v.trim())
+    .map(([k, v]) => [k.slice(4), String(v).trim().slice(0, 300)])),
+}));
+
+const uuid = z.string().regex(/^[0-9a-f-]{36}$/i);
+export const accountOpSchema = z.object({
+  id: uuid,
+  op: z.enum(["verify", "primary", "standby", "disable", "enable", "remove"]),
+});
+export const rotateKeySchema = z.object({
+  id: uuid,
+  key: z.string().trim().min(8, "Paste the new key").max(1000),
+});

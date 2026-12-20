@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Activity, CircleAlert, Server } from "lucide-react";
+import { Activity, CircleAlert, KeyRound, Server } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/dal";
-import { hubConfig, hubModels, hubState, hubUsage, type HubModel, type HubState, type UsageRow } from "@/lib/llm-hub";
+import { hubAccounts, hubConfig, hubModels, hubState, hubUsage, type HubAccount, type HubModel, type HubState, type UsageRow } from "@/lib/llm-hub";
+import { AccountActions, AddAccountForm } from "./accounts";
 import { ContentRunner, Playground, ProbeButton, type AliasOption } from "./hub-forms";
 
 export const metadata: Metadata = { title: "LLM hub" };
@@ -82,7 +83,7 @@ function Health({ state, usage }: { state: HubState; usage: UsageRow[] | null })
             <TBody>
               {targets.map((t) => (
                 <TR key={t.id} className={t.configured ? "" : "opacity-50"}>
-                  <TD><div className="font-medium">{t.id}</div><div className="font-mono text-xs text-muted-foreground">{t.model}</div></TD>
+                  <TD><div className="font-medium">{t.id}</div><div className="font-mono text-xs text-muted-foreground">{t.model}{t.accountMode === "standby" ? " · standby" : ""}</div></TD>
                   <TD>{stateBadge(t.breaker.state, t.configured)}</TD>
                   <TD className="text-xs">{t.billing}{t.trainsOnData ? " · trains" : ""}{t.terms === "evaluation" ? " · eval terms" : ""}</TD>
                   <TD className="tabular-nums">{t.breaker.ewmaMs ? `${n.format(t.breaker.ewmaMs)} ms` : "-"}</TD>
@@ -117,14 +118,71 @@ function Health({ state, usage }: { state: HubState; usage: UsageRow[] | null })
   );
 }
 
+function Accounts({ state, accounts }: { state: HubState; accounts: { enabled: boolean; accounts: HubAccount[] } | null }) {
+  const byProvider = new Map<string, HubAccount[]>();
+  for (const a of accounts?.accounts ?? []) byProvider.set(a.provider, [...(byProvider.get(a.provider) ?? []), a]);
+  const rows = state.providers.filter((p) => p.configured || byProvider.has(p.provider));
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><KeyRound className="size-4 text-primary" aria-hidden />Accounts and keys</CardTitle>
+        <CardDescription>
+          Connect provider accounts here instead of editing the hub&apos;s .env. Each account gets its own quota counters and circuit breaker.
+          Keys are encrypted by the hub (AES-256-GCM) and can&apos;t be read back, only replaced.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6">
+        {!accounts?.enabled ? (
+          <p className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground">
+            Key store is off. Set <code>KEY_STORE_KEY</code> on the hub (<code>openssl rand -base64 32</code>, keep a copy in your password manager) and restart it.
+            Keys set as hub env vars keep working either way.
+          </p>
+        ) : (
+          <AddAccountForm providers={state.providers} />
+        )}
+        {rows.length > 0 && (
+          <div className="overflow-x-auto">
+            <Table>
+              <THead><TR><TH>Provider</TH><TH>Account</TH><TH>Role</TH><TH>Key</TH><TH>Status and actions</TH></TR></THead>
+              <TBody>
+                {rows.flatMap((p) => {
+                  const env = p.accounts?.find((a) => a.source === "env");
+                  const stored = byProvider.get(p.provider) ?? [];
+                  return [
+                    ...(env ? [(
+                      <TR key={`${p.provider}-env`}>
+                        <TD className="font-medium">{p.provider}</TD><TD>env</TD><TD>{env.mode}</TD>
+                        <TD className="font-mono text-xs">{p.apiKeyEnv ?? p.vars.join(", ")}</TD>
+                        <TD className="text-xs text-muted-foreground">from the hub&apos;s environment (edit .env to change)</TD>
+                      </TR>
+                    )] : []),
+                    ...stored.map((a) => (
+                      <TR key={a.id}>
+                        <TD className="font-medium">{a.provider}</TD><TD>{a.label}</TD><TD>{a.mode}</TD>
+                        <TD className="font-mono text-xs">{a.keyHint ? `…${a.keyHint}` : a.varNames.join(", ") || "-"}</TD>
+                        <TD><AccountActions a={a} /></TD>
+                      </TR>
+                    )),
+                  ];
+                })}
+              </TBody>
+            </Table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default async function LlmHubPage() {
   await requireRole(["admin"], "/admin/llm-hub");
   await connection(); // live data: never prerender (hub calls read the clock)
   const cfg = hubConfig();
-  const [models, state, usage] = await Promise.all([
+  const [models, state, usage, accounts] = await Promise.all([
     cfg.ready ? settle(hubModels()) : Promise.resolve({ ok: false as const, e: "not configured" }),
     cfg.agent && cfg.url ? settle(hubState()) : Promise.resolve(null),
     cfg.agent && cfg.url ? settle(hubUsage(7)) : Promise.resolve(null),
+    cfg.agent && cfg.url ? settle(hubAccounts()) : Promise.resolve(null),
   ]);
   const aliases: AliasOption[] = models.ok
     ? models.v.map((m: HubModel) => ({ id: m.id, description: m.description, configured: m.configured_routes, kind: m.kind }))
@@ -144,6 +202,7 @@ export default async function LlmHubPage() {
       )}
       {state && !state.ok && <p className="text-sm text-muted-foreground">Health panel unavailable: {state.e}</p>}
       {state?.ok && <Health state={state.v} usage={usage?.ok ? usage.v : null} />}
+      {state?.ok && <Accounts state={state.v} accounts={accounts?.ok ? accounts.v : null} />}
       {models.ok && (
         <>
           <Playground aliases={aliases} />

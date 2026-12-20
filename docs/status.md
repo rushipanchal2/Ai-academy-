@@ -20,7 +20,7 @@ Each phase waits for Rishi's approval before the next starts.
 
 ## Merge-order hazard: duplicate migration version
 Versions are taken: `20261219000100` cards (#13), `…000200` billing (#12), `…000300` llm_hub (#11), `…000500` agents,
-`…000600` marketing (#17), `…000700` exams (#20), `20261220000100` hub credentials (next hub PR), `…000500` achievements (#22).
+`…000600` marketing (#17), `…000700` exams (#20), `20261220000100` hub credentials (#23), `…000500` achievements (#22).
 New migrations must use a later version. Deploy passes `--include-all` so lower versions merged later still apply
 (every migration is idempotent and schema-scoped). CI fails on duplicate versions (`gen-schema.mjs --check`).
 
@@ -37,7 +37,7 @@ no migrations applied yet.
 - [ ] Follow-up migration: revoke `execute` on trigger functions from `authenticated` (advisor 0029); index `user_roles.granted_by`.
 - [ ] Oracle Always Free A1 VM for test services (steps in [Servers](operations/servers.md#set-up-the-oracle-vm-one-time-about-30-minutes)),
       then `DEPLOY_SERVER=true`, `MANAGE_HOST=true`, `SERVER_PROFILES=llm` on `test`. Infra code merged (#18).
-- [ ] LLM hub + agents per environment: `supabase/bootstrap_llm_hub.sql` (next hub PR), server `llm-hub.env` / `agents.env`,
+- [ ] LLM hub + agents per environment: `supabase/bootstrap_llm_hub.sql` (#23), server `llm-hub.env` / `agents.env`,
       hub keys `admin-console`, `agents`, `exams-grader`; Vercel `LLM_HUB_*` ([llm-hub](services/llm-hub.md), [agents](operations/agents-vm.md)).
 - [ ] Phase 4 per environment: `create role exams_app … in role exams_service` → `EXAMS_DB_URL` (server) or
       `EXAMS_DATABASE_URL` (Vercel, transaction pooler :6543); hub key `exams-grader` → `EXAMS_LLM_HUB_API_KEY` / `LLM_HUB_*`.

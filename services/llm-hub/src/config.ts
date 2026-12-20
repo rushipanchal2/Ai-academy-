@@ -15,6 +15,10 @@ const schema = z.object({
   PROBE_INTERVAL_MIN: z.coerce.number().int().min(0).default(30),
   /** Optional ntfy topic URL for "alias has no healthy route" alerts (same topic as repo alerts is fine). */
   NTFY_TOPIC_URL: z.url().optional().or(z.literal("").transform(() => undefined)),
+  /** Master key for the provider-account key store (32 bytes, base64: `openssl rand -base64 32`). Unset = env keys only. */
+  KEY_STORE_KEY: z.string().min(40).optional().or(z.literal("").transform(() => undefined)),
+  /** Previous master key(s), comma separated, during rotation. Rows are re-encrypted under KEY_STORE_KEY on load. */
+  KEY_STORE_PREVIOUS_KEYS: z.string().optional(),
   TELEMETRY_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(14),
 });
 export type Config = z.infer<typeof schema>;

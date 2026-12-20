@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentSchema, playgroundSchema } from "@/lib/validation/llm-hub";
+import { accountOpSchema, addAccountSchema, contentSchema, playgroundSchema } from "@/lib/validation/llm-hub";
 
 describe("llm hub admin forms", () => {
   it("playground parses form data with safe defaults", () => {
@@ -17,5 +17,16 @@ describe("llm hub admin forms", () => {
     expect(r.alias).toBeUndefined();
     expect(contentSchema.safeParse({ kind: "card_deck", course: "C", lesson: "L", objectives: "\n" }).success).toBe(false);
     expect(contentSchema.safeParse({ kind: "essay", course: "C", lesson: "L", objectives: "x" }).success).toBe(false);
+  });
+});
+
+describe("llm hub account forms", () => {
+  it("collects provider vars, normalises labels and rejects emails", () => {
+    const r = addAccountSchema.parse({ provider: "cloudflare", label: " Work-2 ", key: " tok ", mode: "bogus", var_CLOUDFLARE_ACCOUNT_ID: " abc ", var_bad: "x", other: "y", "$ACTION_ID_1": "" });
+    expect(r).toEqual({ provider: "cloudflare", label: "work-2", key: "tok", mode: "standby", skipVerify: false, vars: { CLOUDFLARE_ACCOUNT_ID: "abc" } });
+    expect(addAccountSchema.safeParse({ provider: "gemini", label: "me@gmail.com" }).success).toBe(false);
+    expect(addAccountSchema.safeParse({ provider: "gemini", label: "env" }).success).toBe(false);
+    expect(accountOpSchema.safeParse({ id: "x", op: "verify" }).success).toBe(false);
+    expect(accountOpSchema.safeParse({ id: "00000000-0000-4000-8000-000000000001", op: "drop" }).success).toBe(false);
   });
 });

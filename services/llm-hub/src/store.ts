@@ -31,7 +31,20 @@ export type ContentJob = {
   prompt_version: string; created_at: Date; completed_at: Date | null;
 };
 
+export type CredentialRow = {
+  id: string; provider_id: string; label: string; mode: "primary" | "standby"; status: "active" | "disabled" | "invalid";
+  secret_enc: Buffer; kek_id: string; secret_hint: string; var_names: string[];
+  created_at: Date; updated_at: Date; last_verified_at: Date | null; last_error: string | null;
+};
+export type NewCredential = { id: string; provider: string; label: string; mode: "primary" | "standby"; secretEnc: Buffer; kekId: string; hint: string; varNames: string[]; createdBy: string | null };
+export type CredentialPatch = Partial<{ mode: "primary" | "standby"; status: "active" | "disabled" | "invalid"; secretEnc: Buffer; kekId: string; hint: string; varNames: string[]; verifiedNow: boolean; lastError: string | null }>;
+
 export interface HubStore {
+  listCredentials(): Promise<CredentialRow[]>;
+  /** Throws `duplicate` when (provider, label) exists. */
+  insertCredential(c: NewCredential): Promise<void>;
+  updateCredential(id: string, p: CredentialPatch): Promise<boolean>;
+  removeCredential(id: string): Promise<boolean>;
   findKeyByHash(hash: string): Promise<VirtualKey | null>;
   monthSpendUsd(keyId: string): Promise<number>;
   logRequest(r: RequestLog): Promise<void>;
@@ -182,5 +195,44 @@ export class PgHubStore implements HubStore {
 
   async ping() {
     return this.pool.query("select 1").then(() => true, () => false);
+  }
+
+  async listCredentials() {
+    return (await this.pool.query<CredentialRow>(
+      `select id, provider_id, label, mode, status, secret_enc, kek_id, secret_hint, var_names, created_at, updated_at, last_verified_at, last_error
+         from llm_hub.provider_credentials order by provider_id, label`)).rows;
+  }
+
+  async insertCredential(c: NewCredential) {
+    try {
+      await this.pool.query(
+        `insert into llm_hub.provider_credentials (id, provider_id, label, mode, secret_enc, kek_id, secret_hint, var_names, created_by)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        [c.id, c.provider, c.label, c.mode, c.secretEnc, c.kekId, c.hint, c.varNames, c.createdBy]);
+    } catch (e) {
+      if ((e as { code?: string }).code === "23505") throw new Error("duplicate");
+      throw e;
+    }
+  }
+
+  async updateCredential(id: string, p: CredentialPatch) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return false;
+    const sets: string[] = ["updated_at = now()"];
+    const vals: unknown[] = [id];
+    const add = (col: string, v: unknown) => { vals.push(v); sets.push(`${col} = $${vals.length}`); };
+    if (p.mode) add("mode", p.mode);
+    if (p.status) add("status", p.status);
+    if (p.secretEnc) { add("secret_enc", p.secretEnc); add("kek_id", p.kekId); add("secret_hint", p.hint ?? ""); }
+    if (p.varNames) add("var_names", p.varNames);
+    if (p.verifiedNow) sets.push("last_verified_at = now()");
+    if (p.lastError !== undefined) add("last_error", p.lastError?.slice(0, 500) ?? null);
+    const r = await this.pool.query(`update llm_hub.provider_credentials set ${sets.join(", ")} where id = $1`, vals);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async removeCredential(id: string) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return false;
+    const r = await this.pool.query(`DELETE FROM llm_hub.provider_credentials WHERE id = $1`, [id]);
+    return (r.rowCount ?? 0) > 0;
   }
 }
