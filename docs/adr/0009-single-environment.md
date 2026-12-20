@@ -5,7 +5,9 @@
   anyone using the first one.
 
 ## Decision
-A single GitHub environment (`production`, Supabase `ai-academy-prod`, Mumbai). Every merge to `main`: migrate
+A single deployed GitHub environment, named by repository variable `DEPLOY_ENVIRONMENT` (default `test`). Rishi
+first chose `ai-academy-prod`, then the same day: build properly on **test** (Supabase `eavcyvnrwrgkcunjqaxx`, Vercel
+`ai-academy-sepia`), production later by switching the variable. Every merge to `main`: migrate
 (forward-only), build web from that commit, deploy, wait until `/api/health.release` equals the commit SHA, else roll
 web back automatically. A Rollback workflow returns code to any earlier commit; schema never rolls back.
 

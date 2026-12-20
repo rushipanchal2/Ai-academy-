@@ -1,7 +1,8 @@
 # Deployment
 
 ## Flow
-One environment (Rishi, 2026-12-20; [ADR 0009](adr/0009-single-environment.md)). Every merge to `main` ships;
+One environment (Rishi, 2026-12-20; [ADR 0009](adr/0009-single-environment.md)), currently **`test`** (repository
+variable `DEPLOY_ENVIRONMENT`, default `test`). Every merge to `main` ships;
 safety comes from CI, a health gate on the exact release, automatic web rollback and a one-click Rollback workflow.
 ```mermaid
 flowchart LR
@@ -37,9 +38,8 @@ Backups: [Backups & restore](operations/backups.md). Go-live: [Launch checklist]
 ### Supabase
 | Environment | Project | Ref | URL |
 |---|---|---|---|
-| `production` (the only one) | ai-academy-prod, ap-south-1 (Mumbai) | `svspqgjnfktwywpcgcta` | https://svspqgjnfktwywpcgcta.supabase.co |
-
-The former test project `eavcyvnrwrgkcunjqaxx` (eu-west-1) is retired: nothing deploys to it.
+| `test` (deployed today) | ai-academy-test, eu-west-1 | `eavcyvnrwrgkcunjqaxx` | https://eavcyvnrwrgkcunjqaxx.supabase.co |
+| `production` (later) | ai-academy-prod, ap-south-1 (Mumbai) | `svspqgjnfktwywpcgcta` | https://svspqgjnfktwywpcgcta.supabase.co |
 
 Per project: Auth → providers (Email OTP, Google), URL configuration (`https://<DOMAIN>`, `/auth/callback`, `/auth/confirm`),
 Magic Link template (see README). CI connects with the session pooler URI (`SUPABASE_DB_URL`), no access token needed.
@@ -65,12 +65,12 @@ server-side `agents.env`, never in GitHub. Server wiring comes with PR #18; work
 [Agents worker on the server](operations/agents-vm.md).
 
 ### GitHub → Settings → Environments
-One environment, `production` (or the name in repository variable `DEPLOY_ENVIRONMENT`). Deployment branches =
-`main` only. **Remove required reviewers**: with one environment every merge ships, and a reviewer would also park
-the nightly Backup job. Delete the old `test` environment.
+One deployed environment: `test` today (repository variable `DEPLOY_ENVIRONMENT`, default `test`). Deployment
+branches = `main` only, **no required reviewers** (a reviewer would park every deploy and the nightly Backup).
+Leave `production` alone until Rishi moves there.
 
 **Variables** (environment, not secret). The middle column is kept for reference only; set the right-hand values:
-| Name | (retired test) | production |
+| Name | test (today) | production (later) |
 |---|---|---|
 | `WEB_HOST` | | `vercel` = Deploy builds and ships web to Vercel (needs the three `VERCEL_*` below); unset = web only via the server (`DEPLOY_SERVER` + profile `web`) |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | | from `vercel link` (`.vercel/project.json`) or Vercel → Project → Settings |
@@ -87,7 +87,7 @@ the nightly Backup job. Delete the old `test` environment.
 | `SERVER_PROFILES` | what runs on the server: `web`, `llm` (llm-hub), `agents` (worker), comma-separated; default `web`. Oracle test: `llm,agents` | e.g. `web,llm,agents` |
 | `HUB_DOMAIN` | public hostname for llm-hub (Vercel web calls it), e.g. `hub.<a-b-c-d>.sslip.io`; unset = internal only | same |
 | `SITE_URL` | | public origin; the health gate polls `SITE_URL/api/health`. With `WEB_HOST=vercel`: the Vercel production URL or your domain on it |
-| `SEED_SAMPLE_DATA` | (was `true`) | never set (workflow refuses on `production`) |
+| `SEED_SAMPLE_DATA` | `true` (sample courses + free card course) | never set (workflow refuses on `production`) |
 | `SELLER_LEGAL_NAME`, `SELLER_STATE_CODE`, `SELLER_ADDRESS` | seller details on GST invoices | same |
 | `ALLOW_LIVE_PAYMENTS` | unset (live keys refused) | `true` only at go-live ([billing.md](billing.md)) |
 | `EXAMS_LLM_HUB_URL` | optional; default `http://llm-hub:4000` (same compose project). Set to `https://HUB_DOMAIN` when the hub runs elsewhere | same |
@@ -140,11 +140,10 @@ rotate via `KEY_STORE_PREVIOUS_KEYS`. Login user: `supabase/bootstrap_llm_hub.sq
 Templates in [`docs/secrets/`](secrets/) (one file per environment and kind, because `gh ... -f` sets every key in a
 file the same way). Copy to `.secrets/` (gitignored), fill, delete empty optional lines, then:
 ```bash
-mkdir -p .secrets && cp docs/secrets/*.env .secrets/   # then edit .secrets/*.secrets.env
-# environment `production` must exist first (Settings -> Environments)
-gh variable set -f docs/secrets/production.vars.env --env production
-gh secret set -f .secrets/production.secrets.env --env production
-gh secret set SSH_KEY --env production < ~/.ssh/academy_production_deploy  # multi-line: from the key file
+mkdir -p .secrets && cp docs/secrets/*.env .secrets/   # then edit .secrets/*.secrets.env and .secrets/test.vars.env
+gh variable set -f .secrets/test.vars.env --env test
+gh secret set -f .secrets/test.secrets.env --env test
+# later, production: same with production.*.env and --env production, then DEPLOY_ENVIRONMENT=production
 gh variable set -f docs/secrets/repo.vars.env                           # UPTIME_URLS, SERVER_ARCH
 gh secret set -f .secrets/repo.secrets.env                              # NTFY_TOPIC_URL etc. (Actions)
 gh secret set -f .secrets/repo.secrets.env --app dependabot             # same, for Dependabot runs

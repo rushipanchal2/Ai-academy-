@@ -19,15 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
-      name: ${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
+      name: ${{ vars.DEPLOY_ENVIRONMENT || 'test' }}
       url: ${{ vars.SITE_URL || format('https://{0}', vars.DOMAIN) }}
     concurrency:
-      group: deploy-${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
+      group: deploy-${{ vars.DEPLOY_ENVIRONMENT || 'test' }}
       cancel-in-progress: false
     permissions: { contents: read, packages: read }
     env:
-      APP_ENVIRONMENT: ${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
-      APP_DIR: /opt/ai-academy/${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
+      APP_ENVIRONMENT: ${{ vars.DEPLOY_ENVIRONMENT || 'test' }}
+      APP_DIR: /opt/ai-academy/${{ vars.DEPLOY_ENVIRONMENT || 'test' }}
       TARGET: ${{ inputs.sha }}
       SITE_URL: ${{ vars.SITE_URL || format('https://{0}', vars.DOMAIN) }}
     steps:

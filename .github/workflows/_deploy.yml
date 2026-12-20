@@ -5,7 +5,7 @@ name: deploy-environment
 on:
   workflow_call:
     inputs:
-      environment: { type: string, required: true }   # the single environment (vars.DEPLOY_ENVIRONMENT, default production)
+      environment: { type: string, required: true }   # the single environment (vars.DEPLOY_ENVIRONMENT, default test)
       image_tag: { type: string, required: true }      # service images: ghcr.io/<owner>/ai-academy-<svc>:<tag>
       services: { type: string, required: true }       # JSON array of service names that have an image
 
