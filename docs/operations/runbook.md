@@ -39,6 +39,14 @@ is not running, so `pending` rows are expected.
 3. Fulfilment is one transaction: if the order is `paid`, enrolment and invoice exist. If it is `created` with a
    captured payment, re-send the webhook; never insert rows by hand.
 
+## Exam answers stuck in "Grading"
+1. `/admin/exams` → **Run grader now**. The message says whether AI grading is configured.
+2. `select grade_status, grade_tries, next_try_at, last_error from exams.answers where grade_status in ('queued','needs_review') order by next_try_at;`
+   `hub 401/403` = wrong `LLM_HUB_API_KEY` (key needs `tier-smart,tier-code`); `hub 503` / 429 = free quotas exhausted, it backs off
+   (max 1 h) and goes to `needs_review` after 5 tries.
+3. Staff can always finish an attempt by hand: review page → **Save grade** per answer (audited). **Re-run AI grading** re-queues.
+4. Attempts stuck `in_progress` past their deadline close on the next page load or worker tick (`select exams.expire_overdue();` as postgres).
+
 ## Supabase project paused (free tier)
 Dashboard → project → Restore. Takes a few minutes; then re-run the last Deploy if migrations were pending.
 

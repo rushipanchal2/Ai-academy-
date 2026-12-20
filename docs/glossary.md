@@ -15,7 +15,7 @@
 | Place of supply | GST rule deciding CGST + SGST (same state as seller) vs IGST (other state) |
 | Paise | Integer minor unit of INR; all money is stored in paise |
 | FY | Indian financial year (Apr–Mar); invoice numbers are gapless per FY |
-| LLM hub | `services/llm-hub` (PR #11): our provider-agnostic LLM gateway with free-tier routing |
+| LLM hub | `services/llm-hub`: our provider-agnostic LLM gateway with free-tier routing |
 | Alias / tier | LLM hub route name (`tier-free`, `tier-content`, `tier-private`, …) mapped to a provider chain |
 | Gate (G0–G4) | Human approval points in the agent-run operating model (news, lesson plan, content pack, grading, money) |
 | ntfy | Push-notification service used for CI/deploy/security alerts to the operator's phone |

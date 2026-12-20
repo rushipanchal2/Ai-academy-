@@ -1050,6 +1050,78 @@ export type Database = {
       };
     };
     Functions: {
+      exam_attempt: {
+        Args: { _attempt_id: string };
+        Returns: Json;
+      };
+      exam_list_for_course: {
+        Args: { _course_id: string };
+        Returns: Json;
+      };
+      exam_log_event: {
+        Args: { _attempt_id: string; _detail?: Json; _kind: string };
+        Returns: undefined;
+      };
+      exam_overview: {
+        Args: { _exam_id: string };
+        Returns: Json;
+      };
+      exam_save_answer: {
+        Args: { _attempt_id: string; _question_id: string; _response: Json };
+        Returns: string;
+      };
+      exam_start: {
+        Args: { _exam_id: string; _idempotency_key: string; _user_agent?: string };
+        Returns: string;
+      };
+      exam_submit: {
+        Args: { _attempt_id: string; _responses?: Json };
+        Returns: Json;
+      };
+      my_exams: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      staff_attempt_detail: {
+        Args: { _attempt_id: string };
+        Returns: Json;
+      };
+      staff_exam_attempts: {
+        Args: { _exam_id: string };
+        Returns: Json;
+      };
+      staff_exam_duplicate: {
+        Args: { _exam_id: string };
+        Returns: string;
+      };
+      staff_exam_get: {
+        Args: { _exam_id: string };
+        Returns: Json;
+      };
+      staff_exam_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      staff_exam_save: {
+        Args: { _course_id: string; _data: Json; _exam_id: string | null };
+        Returns: string;
+      };
+      staff_exam_set_questions: {
+        Args: { _exam_id: string; _questions: Json };
+        Returns: number;
+      };
+      staff_exam_set_status: {
+        Args: { _exam_id: string; _status: Database["public"]["Enums"]["content_status"] };
+        Returns: undefined;
+      };
+      staff_grade_answer: {
+        Args: { _attempt_id: string; _feedback: string; _points: number; _question_id: string };
+        Returns: Json;
+      };
+      staff_regrade_attempt: {
+        Args: { _attempt_id: string };
+        Returns: number;
+      };
       marketing_mark_posted: {
         Args: { _id: string; _url?: string };
         Returns: string;

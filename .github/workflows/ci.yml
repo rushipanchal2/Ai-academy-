@@ -70,6 +70,13 @@ jobs:
           pnpm --filter @academy/billing test
         env:
           BILLING_TEST_DATABASE_URL: postgresql://billing_app:ci@localhost:5432/academy  # ephemeral CI container
+      - name: Exams grader against real Postgres (submit races, concurrent graders)
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "create role exams_app login password 'ci' in role exams_service"
+          pnpm install --frozen-lockfile --filter @academy/exams...
+          pnpm --filter @academy/exams test
+        env:
+          EXAMS_TEST_DATABASE_URL: postgresql://exams_app:ci@localhost:5432/academy  # ephemeral CI container
 
   images:
     runs-on: ubuntu-latest
@@ -82,6 +89,7 @@ jobs:
           - { name: llm-hub, dockerfile: services/llm-hub/Dockerfile }
           - { name: agents, dockerfile: services/agents/Dockerfile }
           - { name: billing, dockerfile: services/billing/Dockerfile }
+          - { name: exams, dockerfile: services/exams/Dockerfile }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

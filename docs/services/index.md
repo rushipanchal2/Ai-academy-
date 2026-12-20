@@ -8,12 +8,12 @@
 | llm-hub | `services/llm-hub` | main | 4000 (internal) | `llm_hub.*` | `llm_hub_service` | OpenAI-compatible API + `/v1/content/tasks` (virtual keys) | free-tier LLM providers, Ollama |
 | shared | `packages/shared` | main | library | n/a | n/a | n/a | n/a |
 | lms | `services/lms` | planned | | `lms.*` | `lms_service` | | |
-| exams (+ AI grading worker) | `services/exams` | planned (Phase 4) | | `exams.*` | | | |
+| exams (AI grading worker) | `services/exams` | main | 8084 (internal) | `exams.*` | `exams_service` (functions only) | `POST /v1/grading/run` (HMAC); rules are Postgres RPCs called by web | llm-hub, `notify.outbox` |
 | certificates | `services/certificates` | planned (Phase 5) | | `certs.*` | | | |
 | referrals / payouts | `services/referrals` | planned (Phase 6) | | `referrals.*` | | | |
 | agents | `services/agents` | **PR #17** (on #11) | 8083 (health only) | `public.agent_*`, `news_items`, `content_plans`, `review_items` (insert only), `pgboss.*` | `agents_service` | pg-boss cron | llm-hub, RSS/arXiv/HF feeds, ntfy |
 
-Pages: [web](web.md) · [notifications](notifications.md) · [billing](billing.md) · [llm-hub](llm-hub.md) · [agents](agents.md) · [shared contracts](shared.md).
+Pages: [web](web.md) · [notifications](notifications.md) · [billing](billing.md) · [exams](exams.md) · [llm-hub](llm-hub.md) · [agents](agents.md) · [shared contracts](shared.md).
 
 ## Adding a service (checklist)
 1. `services/<name>/` with `Dockerfile`, `.env.example`, `src/config.ts` (Zod-validated env), `/health` + `/ready`.

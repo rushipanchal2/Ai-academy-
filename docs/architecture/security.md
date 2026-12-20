@@ -60,7 +60,7 @@ alone (fetch the payment and compare order and amount); fulfil in one transactio
 mismatches with 200 + `rejected` so the provider stops retrying. Live keys are refused unless
 `APP_ENV=production` and `ALLOW_LIVE_PAYMENTS=true`.
 
-## LLM safety (PR #11)
+## LLM safety
 "LLM advises, code decides": access, grading outcomes, certificates and money never depend on model output alone.
 The hub drops providers that train on prompts for `tier-private` / sensitive requests (CI test), gates paid routes on
 budget, and logs requests to `llm_hub.request_logs`. Generated content is validated against Zod contracts and passes a

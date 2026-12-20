@@ -10,6 +10,7 @@ explains ownership, the conceptual model and the rules every migration follows.
 | `public` (LMS catalog, progress, assignments, live sessions) | `web` for now; moves to `lms.*` when `services/lms` exists | n/a | PostgREST under RLS; writes via RPCs | main |
 | `notify` | `services/notifications` | `notifications_service` | none (no policies for users) | main |
 | `billing` | `services/billing` | `billing_service` | none; reads through `public.billing_*` definer helpers | main |
+| `exams` | `services/exams` | `exams_service` (no table grants; claim/record functions only) | none; learners/staff via `public.exam_*` / `public.staff_exam_*` definer RPCs | main |
 | `llm_hub` | `services/llm-hub` | `llm_hub_service` | none (keys minted by CLI as owner) | main |
 | `public` (agents: `agent_*`, `news_items`, `content_plans`, `review_items`, `ai_shorts`, `marketing_*`) + `pgboss` | `services/agents` | `agents_service` (insert drafts, never decide) | admins read/configure under RLS; decisions via `review_decide()` / `marketing_mark_posted()`; `ai_shorts` anon read | main (#17 via #11) |
 
@@ -40,6 +41,11 @@ erDiagram
   ORDER ||--o| INVOICE : "gapless per FY, immutable"
   COUPON ||--o{ COUPON_REDEMPTION : ""
   ORDER ||--o| ENROLLMENT : "fulfilment"
+  COURSE ||--o{ EXAM : "exams.exams (no cross-schema FK)"
+  EXAM ||--o{ EXAM_QUESTION : "keys/rubrics never granted"
+  EXAM ||--o{ EXAM_ATTEMPT : "deadline on DB clock, one active per user"
+  EXAM_ATTEMPT ||--o{ EXAM_ANSWER : "auto | queued -> ai | needs_review | manual"
+  EXAM_ATTEMPT ||--o{ PROCTOR_EVENT : "integrity signals"
 ```
 
 ## RLS patterns in use

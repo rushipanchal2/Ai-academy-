@@ -11,7 +11,7 @@ _Last updated: 2026-12-19. Update this page in the PR that changes a phase, envi
 | 3 | Razorpay checkout, HMAC webhooks, coupons, 18% GST invoice PDFs (`services/billing`) | **Merged** (#12); Razorpay test keys pending (Rishi) |
 | Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`) | **Merged** (#11) |
 | Agent ops | 24/7 agents worker: course content factory, AI news + digest, marketing (brand voice, social/blog/newsletter drafts, campaign calendar), review queue, `/news` (`services/agents`) | **Merged** (#17, lands on main with #11) |
-| 4 | Exam engine: timed MCQ, coding/AI assessments, auto-scoring | not started |
+| 4 | Exam engine: timed exams (single/multi/short/descriptive/code), server deadlines, anti-cheat signals, SQL auto-scoring, LLM grading via the hub with staff review (`services/exams`, [ADR 0005](adr/0005-exam-engine.md)) | **Merged** (#20); needs `exams_app` role + hub key per env |
 | 5 | Scoring dashboard, leaderboards, QR-verifiable certificates | not started |
 | 6 | Referrals, commission ledger, withdrawals, payout approvals | not started |
 | 7 | Hardening, SEO, rate limiting, production deploy, runbook | not started |
@@ -19,9 +19,10 @@ _Last updated: 2026-12-19. Update this page in the PR that changes a phase, envi
 Each phase waits for Rishi's approval before the next starts.
 
 ## Merge-order hazard: duplicate migration version
-Versions are taken: `20261219000100` cards (#13), `…000200` billing (#12), `…000300` llm_hub (#11), `…000500` agents, `…000600` marketing (#17). New migrations
-must use a later version. `supabase db push` records one version per file; CI fails on duplicate versions
-(`gen-schema.mjs --check`).
+Versions are taken: `20261219000100` cards (#13), `…000200` billing (#12), `…000300` llm_hub (#11), `…000500` agents,
+`…000600` marketing (#17), `…000700` exams (#20). New migrations must use a later version. Deploy passes `--include-all`
+so lower versions merged later still apply (every migration is idempotent and schema-scoped). `supabase db push` records
+one version per file; CI fails on duplicate versions (`gen-schema.mjs --check`).
 
 ## Environments
 See [Environments](operations/environments.md). Test web: Vercel Hobby on Supabase `eavcyvnrwrgkcunjqaxx`.
@@ -35,8 +36,10 @@ no migrations applied yet.
 - [ ] GHCR push `denied` for `ai-academy-web` / `ai-academy-notifications`: grant the repo Actions write access on each package.
 - [ ] Follow-up migration: revoke `execute` on trigger functions from `authenticated` (advisor 0029); index `user_roles.granted_by`.
 - [ ] Oracle Always Free A1 VM for test services (steps in [Servers](operations/servers.md#set-up-the-oracle-vm-one-time-about-30-minutes)),
-      then `DEPLOY_SERVER=true`, `MANAGE_HOST=true`, `SERVER_PROFILES=llm` on `test`. Infra code: **Merged** (#18).
-- [ ] Agents on the free server: `agents_app` DB user, hub key `agents`, profile `agents` ([steps](operations/agents-vm.md)).
+Versions are taken: `20261219000100` cards (#13), `…000200` billing (#12), `…000300` llm_hub (#11), `…000500` agents,
+`…000600` marketing (#17), `…000700` exams (#20). New migrations must use a later version. Deploy passes `--include-all`
+so lower versions merged later still apply (every migration is idempotent and schema-scoped). `supabase db push` records
+one version per file; CI fails on duplicate versions (`gen-schema.mjs --check`).
 - [ ] Enable this docs site: Settings → Pages → Source "GitHub Actions", then repo variable `DOCS_PAGES=true`.
 - [ ] Decide: close docs PRs #4 and #5 (superseded by this site; they still name the old test project `dcqwtk…`).
 
@@ -49,5 +52,8 @@ no migrations applied yet.
 | 2026-12-19 | Test Supabase moved to `eavcyvnrwrgkcunjqaxx` (#10) |
 | 2026-12-19 | Phase 3 (Razorpay) approved; LLM hub replaces the Bifrost plan (ADR 0002, PR #11) |
 | 2026-12-19 | Docs as code: VitePress site from `docs/`, CI drift check |
-| 2026-12-19 | Agents on pg-boss; publish gate enforced in Postgres; nothing posts externally without approval (ADR 0003) |
+Versions are taken: `20261219000100` cards (#13), `…000200` billing (#12), `…000300` llm_hub (#11), `…000500` agents,
+`…000600` marketing (#17), `…000700` exams (#20). New migrations must use a later version. Deploy passes `--include-all`
+so lower versions merged later still apply (every migration is idempotent and schema-scoped). `supabase db push` records
+one version per file; CI fails on duplicate versions (`gen-schema.mjs --check`).
 | 2026-12-19 | Services + Ollama + monitoring on Oracle free Arm VM; host-level edge Caddy; Beszel + Uptime Kuma ([ADR 0004](adr/0004-free-arm-host-edge-proxy.md), #18) |

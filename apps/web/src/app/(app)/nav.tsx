@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bot, BookOpen, Compass, Cpu, IndianRupee, LayoutDashboard, LibraryBig, Megaphone, Menu, Newspaper, Receipt, ScrollText, ShieldCheck, UserRound, Users, X } from "lucide-react";
+import { Bot, BookOpen, ClipboardCheck, Compass, Cpu, IndianRupee, LayoutDashboard, LibraryBig, Megaphone, Menu, Newspaper, Receipt, ScrollText, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -23,6 +23,7 @@ const SECTIONS = [
     items: [
       { href: "/admin", label: "Overview", icon: ShieldCheck, exact: true },
       { href: "/admin/courses", label: "Courses", icon: LibraryBig },
+      { href: "/admin/exams", label: "Exams", icon: ClipboardCheck },
       { href: "/admin/billing", label: "Billing", icon: IndianRupee },
       { href: "/admin/users", label: "Users & roles", icon: Users },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },

@@ -86,6 +86,29 @@ sequenceDiagram
   DB-->>W: score, explanations
 ```
 
+## Exam: timed attempt, submit, LLM grading
+```mermaid
+sequenceDiagram
+  actor L as Learner
+  participant W as web
+  participant DB as Postgres (exams.*)
+  participant X as exams worker
+  participant H as llm-hub
+  L->>W: Start (idempotency key)
+  W->>DB: rpc exam_start: enrolled? window? attempts left? advisory lock,<br/>shuffle, deadline = least(now + duration, closes_at)
+  loop while the timer runs
+    L->>W: answer (debounced autosave), tab/paste signals
+    W->>DB: rpc exam_save_answer (refused after deadline + 30 s) / exam_log_event
+  end
+  L->>W: Submit (or auto at 0; overdue attempts are also closed lazily and by the worker)
+  W->>DB: rpc exam_submit: row lock, final flush, auto-score MCQ/short,<br/>queue descriptive/code, recompute; replays return the stored result
+  W-->>X: after(): signed POST /v1/grading/run (or embedded pass)
+  X->>DB: claim_grading (SKIP LOCKED + lease): question, rubric, answer only
+  X->>H: tier-smart / tier-code, JSON mode, T=0
+  X->>DB: record_grade (clamped; confidence < 0.6 → needs_review) → recompute → exam_result email via outbox
+```
+Staff overrides (`staff_grade_answer`) are final and audited. Design: [services/exams](../services/exams.md).
+
 ## Payment and fulfilment
 ```mermaid
 sequenceDiagram
@@ -106,7 +129,7 @@ sequenceDiagram
 ```
 Callback and webhook race safely; whichever arrives second is a no-op. Full design: [billing.md](../billing.md).
 
-## Content generation via the LLM hub (PR #11, pending)
+## Content generation via the LLM hub
 Agent or batch CLI → `POST /v1/content/tasks` (`card_deck`, `quiz`, `short_card`) with a virtual key → alias
 (`tier-content`, …) → candidate providers filtered by privacy class, eval-terms flag, budget, open circuits and quota
 headroom → structured output validated against `@academy/shared/cards` → human review gate → seed/import. See

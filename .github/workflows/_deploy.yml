@@ -52,7 +52,9 @@ jobs:
             fi
             seed=(--include-seed)
           fi
-          supabase db push --remote="$SUPABASE_DB_URL" --yes "${seed[@]}"
+          # --include-all: PRs merge out of version order (e.g. #11's 000300 after Phase 4's 000700). Every migration is
+          # idempotent and schema-scoped, so applying a lower version late is safe (docs/status.md, merge-order hazard).
+          supabase db push --remote="$SUPABASE_DB_URL" --yes --include-all "${seed[@]}"
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SEED_SAMPLE_DATA: ${{ vars.SEED_SAMPLE_DATA }}
@@ -92,6 +94,7 @@ jobs:
             echo "llm_hub_image=$(has llm && echo "ghcr.io/$owner/ai-academy-llm-hub:$IMAGE_TAG")"
             echo "agents_image=$(has agents && echo "ghcr.io/$owner/ai-academy-agents:$IMAGE_TAG")"
             echo "billing_image=$(has web && echo "ghcr.io/$owner/ai-academy-billing:$IMAGE_TAG")"
+            echo "exams_image=$(has web && echo "ghcr.io/$owner/ai-academy-exams:$IMAGE_TAG")"
           } >> "$GITHUB_OUTPUT"
           echo "profiles: ${joined:-<none>}"
 
@@ -149,6 +152,9 @@ jobs:
           RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
           RAZORPAY_WEBHOOK_SECRET: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
           SELLER_GSTIN: ${{ secrets.SELLER_GSTIN }}
+          EXAMS_IMAGE: ${{ steps.plan.outputs.exams_image }}
+          EXAMS_DB_URL: ${{ secrets.EXAMS_DB_URL }}
+          EXAMS_LLM_HUB_API_KEY: ${{ secrets.EXAMS_LLM_HUB_API_KEY }}
         run: |
           umask 077
           {
@@ -173,6 +179,10 @@ jobs:
             echo "SELLER_STATE_CODE=${{ vars.SELLER_STATE_CODE }}"
             echo "SELLER_ADDRESS=${{ vars.SELLER_ADDRESS }}"
             echo "SELLER_GSTIN=$SELLER_GSTIN"
+            echo "EXAMS_IMAGE=$EXAMS_IMAGE"
+            echo "EXAMS_DB_URL=$EXAMS_DB_URL"
+            echo "EXAMS_LLM_HUB_URL=${{ vars.EXAMS_LLM_HUB_URL || 'http://llm-hub:4000' }}"
+            echo "EXAMS_LLM_HUB_API_KEY=$EXAMS_LLM_HUB_API_KEY"
           } > deploy/.env
           # Sites for the host edge Caddy (infra/host/Caddyfile imports /etc/caddy/sites/*.caddy).
           {
