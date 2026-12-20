@@ -31,6 +31,28 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
           `<p><a href="${esc(siteUrl)}/dashboard">Start learning</a> · <a href="${esc(siteUrl)}/billing">Invoices</a></p>`,
       };
     }
+    case "exam_result": {
+      const exam = String(data.examTitle ?? "your exam");
+      const score = `${Number(data.score ?? 0)}/${Number(data.maxScore ?? 0)}`;
+      const verdict = data.passed ? "passed" : "did not pass";
+      const url = `${siteUrl}/exams/${String(data.examId ?? "")}/attempt/${String(data.attemptId ?? "")}`;
+      return {
+        subject: `Result: ${exam}`,
+        text: `Hi ${name},\n\nYour answers for ${exam} have been graded: ${score}, you ${verdict}.\n\nSee the feedback: ${url}\n`,
+        html: `<p>Hi ${esc(name)},</p><p>Your answers for <b>${esc(exam)}</b> have been graded: <b>${esc(score)}</b>, you ${esc(verdict)}.</p>` +
+          `<p><a href="${esc(url)}">See the feedback</a></p>`,
+      };
+    }
+    case "certificate_issued": {
+      const course = String(data.courseTitle ?? "your course");
+      const url = `${siteUrl}/verify/${String(data.code ?? "")}`;
+      return {
+        subject: `Your certificate: ${course}`,
+        text: `Hi ${name},\n\nCongratulations on completing ${course}. Your certificate ${String(data.code ?? "")} is ready.\n\nView, download or add it to LinkedIn: ${url}\n`,
+        html: `<p>Hi ${esc(name)},</p><p>Congratulations on completing <b>${esc(course)}</b>. Your certificate <b>${esc(data.code)}</b> is ready.</p>` +
+          `<p><a href="${esc(url)}">View, download or add it to LinkedIn</a></p>`,
+      };
+    }
     case "generic":
       return { subject: String(data.subject ?? "AI Academy"), text: String(data.text ?? ""), html: `<p>${esc(data.text)}</p>` };
     default:

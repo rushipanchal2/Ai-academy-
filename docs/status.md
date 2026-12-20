@@ -11,7 +11,7 @@ _Last updated: 2026-12-19. Update this page in the PR that changes a phase, envi
 | 3 | Razorpay checkout, HMAC webhooks, coupons, 18% GST invoice PDFs (`services/billing`) | **Merged** (#12); Razorpay test keys pending (Rishi) |
 | Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`) | **PR #11 open** |
 | 4 | Exam engine: timed exams (single/multi/short/descriptive/code), server deadlines, anti-cheat signals, SQL auto-scoring, LLM grading via the hub with staff review (`services/exams`, [ADR 0005](adr/0005-exam-engine.md)) | **Merged** (#20); needs `exams_app` role + hub key per env |
-| 5 | Scoring dashboard, leaderboards, QR-verifiable certificates | not started |
+| 5 | Scoring dashboard (XP, rank, streak, heatmap), leaderboards (week/30d/all, per course, opt-out), QR-verifiable certificates (idempotent claim, revoke/reissue, PDF, Open Badges 3.0 VC-JWT via `services/certificates`, [ADR 0006](adr/0006-certificates.md)), admin analytics | built (PR #22); `CERT_SIGNING_KEY` per env |
 | 6 | Referrals, commission ledger, withdrawals, payout approvals | not started |
 | 7 | Hardening, SEO, rate limiting, production deploy, runbook | not started |
 
@@ -19,7 +19,7 @@ Each phase waits for Rishi's approval before the next starts.
 
 ## Merge-order hazard: duplicate migration version
 #13 merged `20261219000100_card_lessons.sql`; #12 renumbered billing to `20261219000200_phase3_billing.sql`.
-Open PR #11 (`llm_hub`) must take `…000300`. Phase 4 takes `20261219000700` (after #11/#17's `000300`/`000500`/`000600`).
+Open PR #11 (`llm_hub`) must take `…000300`. Phase 5 (#22) takes `20261220000500`; `20261220000100` is reserved for the hub's pending credentials migration. Phase 4 takes `20261219000700` (after #11/#17's `000300`/`000500`/`000600`).
 If Phase 4 deploys first, #11's lower versions are "before the last remote migration": the Deploy step passes
 `--include-all` so `db push` still applies them (every migration is idempotent and schema-scoped). `supabase db push` records one version per file; CI fails on duplicate
 versions (`gen-schema.mjs --check`).
@@ -40,6 +40,7 @@ no migrations applied yet.
 - [ ] Phase 4 per environment: `create role exams_app … in role exams_service` → `EXAMS_DB_URL` (server) or
       `EXAMS_DATABASE_URL` (Vercel, transaction pooler :6543); hub key `exams-grader` → `EXAMS_LLM_HUB_API_KEY` / `LLM_HUB_*`.
 - [ ] Code answers are read, not run: pick a sandbox (Judge0 / Piston) before code-heavy certification exams (ADR 0005).
+- [ ] Phase 5 per environment: `CERT_SIGNING_KEY` secret (required on production; optional on test, where credentials are unsigned without it).
 - [ ] Enable this docs site: Settings → Pages → Source "GitHub Actions", then repo variable `DOCS_PAGES=true`.
 - [ ] Decide: close docs PRs #4 and #5 (superseded by this site; they still name the old test project `dcqwtk…`).
 
@@ -53,4 +54,5 @@ no migrations applied yet.
 | 2026-12-19 | Phase 3 (Razorpay) approved; LLM hub replaces the Bifrost plan (ADR 0002, PR #11) |
 | 2026-12-19 | Docs as code: VitePress site from `docs/`, CI drift check |
 | 2026-12-19 | Exam rules in Postgres RPCs, stateless LLM grader, assignments = untimed exams ([ADR 0005](adr/0005-exam-engine.md)) |
+| 2026-12-20 | Certificates/XP in Postgres RPCs; learner claims; stateless signer service; VC-JWT RS256 ([ADR 0006](adr/0006-certificates.md)) |
 | 2026-12-19 | Services + Ollama + monitoring on Oracle free Arm VM; host-level edge Caddy; Beszel + Uptime Kuma ([ADR 0004](adr/0004-free-arm-host-edge-proxy.md), #18) |

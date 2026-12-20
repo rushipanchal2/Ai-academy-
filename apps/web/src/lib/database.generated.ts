@@ -688,6 +688,42 @@ export type Database = {
         Args: { _attempt_id: string; _responses?: Json };
         Returns: Json;
       };
+      certificate_claim: {
+        Args: { _course_id: string };
+        Returns: Json;
+      };
+      certificate_verify: {
+        Args: { _code: string };
+        Returns: Json;
+      };
+      leaderboard: {
+        Args: { _period?: string; _course_id?: string | null; _limit?: number };
+        Returns: Json;
+      };
+      my_progress: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      set_leaderboard_visible: {
+        Args: { _visible: boolean };
+        Returns: undefined;
+      };
+      staff_certificate_reissue: {
+        Args: { _id: string };
+        Returns: Json;
+      };
+      staff_certificate_set_revoked: {
+        Args: { _id: string; _revoked: boolean; _reason?: string | null };
+        Returns: undefined;
+      };
+      staff_certificates: {
+        Args: { _query?: string | null; _limit?: number };
+        Returns: Json;
+      };
+      staff_course_analytics: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       my_exams: {
         Args: Record<PropertyKey, never>;
         Returns: Json;

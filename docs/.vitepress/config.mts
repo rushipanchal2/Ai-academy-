@@ -78,6 +78,7 @@ export default defineConfig({
         { text: "notifications", link: "/services/notifications" },
         { text: "billing", link: "/services/billing" },
         { text: "exams", link: "/services/exams" },
+        { text: "certificates", link: "/services/certificates" },
         { text: "shared contracts", link: "/services/shared" },
       ] },
       { text: "Operations", items: [

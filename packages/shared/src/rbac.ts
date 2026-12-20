@@ -17,6 +17,8 @@ export const ROUTE_ACL: Record<string, readonly AppRole[]> = {
   "/exams": [],
   "/checkout": [],
   "/billing": [],
+  "/progress": [],
+  "/leaderboard": [],
   "/admin": ["admin"],
   "/instructor": ["instructor", "admin"],
   "/affiliate": ["affiliate", "admin"],
