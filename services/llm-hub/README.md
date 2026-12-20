@@ -73,7 +73,7 @@ Each response carries the headers `x-omnillm-provider`, `x-omnillm-model`, `x-om
 
 Jobs are idempotent: the key is your `idempotencyKey`, or a hash of the input and prompt version. Repeating a request returns the stored draft for free. Output is a draft. Publishing it to a lesson stays a separate decision.
 
-Batch a whole course with `pnpm --filter @academy/llm-hub content plan.json out/`. It needs `OMNILLM_BASE_URL` and `OMNILLM_API_KEY`.
+Batch generation runs in the agents worker (`content-factory`: queue plans in `/admin/agents`, drafts land in the review queue). One-off drafts: the content runner on `/admin/llm-hub`. The old file-writing batch CLI was removed (superseded, and it wrote network output straight to disk).
 
 ## Operations
 

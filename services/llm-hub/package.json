@@ -15,7 +15,6 @@
     "lint": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "keys": "tsx scripts/keys.ts",
-    "content": "tsx scripts/generate-content.ts",
     "providers": "tsx scripts/providers.ts"
   },
   "dependencies": {

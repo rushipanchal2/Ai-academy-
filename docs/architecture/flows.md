@@ -130,7 +130,7 @@ sequenceDiagram
 Callback and webhook race safely; whichever arrives second is a no-op. Full design: [billing.md](../billing.md).
 
 ## Content generation via the LLM hub
-Agent or batch CLI → `POST /v1/content/tasks` (`card_deck`, `quiz`, `short_card`) with a virtual key → alias
+Agents worker (`content-factory`) or the `/admin/llm-hub` content runner → `POST /v1/content/tasks` (`card_deck`, `quiz`, `short_card`) with a virtual key → alias
 (`tier-content`, …) → candidate providers filtered by privacy class, eval-terms flag, budget, open circuits and quota
 headroom → structured output validated against `@academy/shared/cards` → human review gate → seed/import. See
 [ADR 0002 on the PR branch](https://github.com/rushipanchal2/ai-academy-/pull/11).
