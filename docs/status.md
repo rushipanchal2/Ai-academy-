@@ -10,7 +10,7 @@ _Last updated: 2026-12-20. Update this page in the PR that changes a phase, envi
 | 2.x | Free card-deck course "LLM Foundations for Builders" (`cards` lesson kind, content pipeline) | **Merged** (#13) |
 | Content | Flagship paid course "Applied LLM Engineering" (10 modules, 20 decks, 9 checkpoints, 4 rubric-graded projects, capstone, 90-min final; ₹39,999 list + `FOUNDING10K` ₹10,000 launch coupon), free course module 5 + final check, exams/coupons in the content pipeline, Deploy publishes `supabase/seeds/*.sql` to the deploy environment | **Merged** (#27); deploy publish fix for `@` in DB password: **#28 open** |
 | 3 | Razorpay checkout, HMAC webhooks, coupons, 18% GST invoice PDFs (`services/billing`) | **Merged** (#12); Razorpay test keys pending (Rishi) |
-| Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`); provider accounts + encrypted key store | **Merged** (#11, #23); not running until a server exists |
+| Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`); provider accounts + encrypted key store | **Merged** (#11, #23); TEST host = Render free via `render.yaml` (pending PR) |
 | Agent ops | 24/7 agents worker: course content factory, AI news + digest, marketing (brand voice, social/blog/newsletter drafts, campaign calendar), review queue, `/news` (`services/agents`) | **Merged** (#17, landed with #11) |
 | 4 | Exam engine: timed exams (single/multi/short/descriptive/code), server deadlines, anti-cheat signals, SQL auto-scoring, LLM grading via the hub with staff review (`services/exams`, [ADR 0005](adr/0005-exam-engine.md)) | **Merged** (#20); needs `exams_app` role + hub key per env |
 | 5 | Scoring dashboard (XP, rank, streak, heatmap), leaderboards (week/30d/all, per course, opt-out), QR-verifiable certificates (idempotent claim, revoke/reissue, PDF, Open Badges 3.0 VC-JWT via `services/certificates`, [ADR 0006](adr/0006-certificates.md)), admin analytics | **Merged** (#22); `CERT_SIGNING_KEY` per env |
@@ -46,7 +46,8 @@ setup for when a server is switched on.
 - [ ] Backups: `BACKUP_AGE_RECIPIENT` (+ optional rclone remote), first run, restore drill.
 - [ ] Error tracking host (GlitchTip or Bugsink) once a server exists; `ERROR_DSN`.
 - [ ] (Parked) A server (any Ubuntu VPS via `infra/bootstrap.sh`; Oracle parked) for services, then `DEPLOY_SERVER=true`.
-- [ ] LLM hub + agents per environment: `supabase/bootstrap_llm_hub.sql` (#23), server `llm-hub.env` / `agents.env`,
+- [ ] LLM hub on Render (TEST): run `supabase/bootstrap_llm_hub.sql` (prints DB URL + `admin-console` key), Render Blueprint, Vercel `LLM_HUB_*`.
+- [ ] Agents per environment: server `agents.env`,
       hub keys `admin-console`, `agents`, `exams-grader`; Vercel `LLM_HUB_*` ([llm-hub](services/llm-hub.md), [agents](operations/agents-vm.md)).
 - [ ] Phase 4 per environment: `create role exams_app … in role exams_service` → `EXAMS_DB_URL` (server) or
       `EXAMS_DATABASE_URL` (Vercel, transaction pooler :6543); hub key `exams-grader` → `EXAMS_LLM_HUB_API_KEY` / `LLM_HUB_*`.

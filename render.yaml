@@ -1,0 +1,34 @@
+# Render Blueprint: LLM hub on Render's free plan (interim host for the single TEST environment).
+# Portable on purpose: Render builds the same services/llm-hub/Dockerfile any host runs; no Render-only APIs.
+# Free instances sleep after 15 min without inbound traffic; the Uptime workflow pings /health every 10 min.
+# Setup and caveats: docs/services/llm-hub.md ("Hosting: Render free").
+services:
+  - type: web
+    name: ai-academy-llm-hub
+    runtime: docker
+    plan: free
+    region: frankfurt # nearest Render region to Supabase eu-west-1
+    dockerfilePath: ./services/llm-hub/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - services/llm-hub/**
+        - packages/shared/**
+        - pnpm-lock.yaml
+        - render.yaml
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      # Session pooler URL printed by supabase/bootstrap_llm_hub.sql (user llm_hub_app.<ref>).
+      - key: DATABASE_URL
+        sync: false
+      # 256-bit base64, generated once by Render. Copy the same value to Vercel as LLM_HUB_AGENT_SECRET.
+      - key: AGENT_SECRET
+        generateValue: true
+      # Encrypts provider accounts added in /admin/llm-hub. Back it up: losing it means re-adding the keys.
+      - key: KEY_STORE_KEY
+        generateValue: true
+      - key: NTFY_TOPIC_URL
+        sync: false

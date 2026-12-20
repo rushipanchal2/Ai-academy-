@@ -93,4 +93,4 @@ Batch generation runs in the agents worker (`content-factory`: queue plans in `/
 - `GET /internal/state` shows breakers, quota counters and configured providers. `GET /internal/usage?days=7` shows tokens, fallback %, cache %, p50/p95 latency and cost per alias and provider. Both need `Authorization: Bearer $AGENT_SECRET`.
 - Revoke a key with `keys revoke <prefix>`. Revocation takes effect within 30 s.
 - Rotate provider keys every 90 days: edit `.env` and restart. Keys live only in env and never in the database.
-- Bind the hub to 127.0.0.1 or a private interface such as Tailscale or the Docker network. Don't publish port 4000.
+- On a box you control, bind the hub to 127.0.0.1 or a private interface (Tailscale, Docker network) behind the edge proxy. On a PaaS (TEST runs on Render free, see `render.yaml` and docs/services/llm-hub.md) it is public HTTPS: `/v1/*` needs a virtual key and `/internal/*` the `AGENT_SECRET`; only `/health` is open.

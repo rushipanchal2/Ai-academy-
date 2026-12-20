@@ -135,7 +135,7 @@ Used by the Infra workflow (host stack) and the Uptime workflow. Per environment
 | `SERVER_ARCH` | **repo** var | `arm64` builds `web` on an arm runner (needed only when an arm server runs profile `web`) |
 | `UPTIME_URLS` | **repo** var | space-separated URLs probed every 15 min from GitHub; ntfy when down |
 
-`llm-hub` and `agents` secrets are not in GitHub: they live in `/opt/ai-academy/<env>/llm-hub.env` and `agents.env`
+`llm-hub` and `agents` secrets are not in GitHub: they live in the host's env (TEST hub: Render service env, see `render.yaml`) or `/opt/ai-academy/<env>/llm-hub.env` and `agents.env`
 on the server (mode 600); contracts in `services/<name>/.env.example`. Server-side database URLs must use the Supabase **session pooler**
 (the Oracle VM has no IPv6), with users like `llm_hub_app.<ref>` / `notifications_app.<ref>`.
 `llm-hub.env` template: [`docs/secrets/llm-hub.env`](secrets/llm-hub.env); it includes `KEY_STORE_KEY` (32 random bytes, base64,

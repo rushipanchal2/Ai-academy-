@@ -1,10 +1,11 @@
 # Outside-in uptime check. Uptime Kuma runs on the server it watches, so it can't report the server itself being
 # down; this does. Repository variable UPTIME_URLS = space-separated health URLs (unset = no-op).
 # Scheduled runs can lag by several minutes and stop after 60 days without repo activity; good enough as a backstop.
+# Every 10 min also keeps free hosts that sleep after 15 idle min (Render: llm-hub) awake; -m 60 rides out a cold start.
 name: Uptime
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -22,7 +23,7 @@ jobs:
           down=()
           for u in $URLS; do
             # two tries 20 s apart, so a deploy restart doesn't page
-            curl -fsS -m 15 -o /dev/null "$u" || { sleep 20; curl -fsS -m 15 -o /dev/null "$u" || down+=("$u"); }
+            curl -fsS -m 60 -o /dev/null "$u" || { sleep 20; curl -fsS -m 15 -o /dev/null "$u" || down+=("$u"); }
           done
           if [ ${#down[@]} -gt 0 ]; then
             printf 'down=%s\n' "${down[*]}" >> "$GITHUB_OUTPUT"; echo "DOWN: ${down[*]}"
