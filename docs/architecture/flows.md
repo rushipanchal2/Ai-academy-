@@ -149,6 +149,28 @@ sequenceDiagram
 ```
 Callback and webhook race safely; whichever arrives second is a no-op. Full design: [billing.md](../billing.md).
 
+## Referral: click, attribution, commission, payout
+```mermaid
+sequenceDiagram
+  actor V as Visitor
+  actor A as Affiliate
+  actor M as Admin
+  participant W as web
+  participant DB as Postgres (referrals.* + billing.*)
+  V->>W: GET /r/ARJUN20?next=/courses/x
+  W->>DB: referral_track_click (anon; dedupe on sha256(ip|ua|day))
+  W-->>V: 307 + first-touch cookie aia_ref (30 d)
+  V->>W: sign in (OAuth / magic link / OTP)
+  W->>DB: referral_attribute: once per user; no self, cycles, existing customers
+  Note over DB: later: billing.mark_order_paid (HMAC-verified, captured)
+  DB->>DB: AFTER trigger on billing.orders → accrue_for_order (same txn, savepoint):<br/>commission (unique order_id) + ledger row effective paid_at + hold, email via outbox
+  A->>W: request withdrawal (idempotency key)
+  W->>DB: referral_request_withdrawal: account row lock, ≤ available, TDS on FY gross, ledger debit
+  M->>W: /admin/payouts approve (not own) → bank/UPI transfer → mark paid with UTR
+  W->>DB: staff_withdrawal_decide / mark_paid (audited; reject or fail re-credits)
+```
+Design: [referrals](../services/referrals.md), [ADR 0007](../adr/0007-referrals-ledger.md).
+
 ## Content generation via the LLM hub (PR #11, pending)
 Agent or batch CLI → `POST /v1/content/tasks` (`card_deck`, `quiz`, `short_card`) with a virtual key → alias
 (`tier-content`, …) → candidate providers filtered by privacy class, eval-terms flag, budget, open circuits and quota
