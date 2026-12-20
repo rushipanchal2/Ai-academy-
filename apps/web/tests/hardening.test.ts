@@ -74,7 +74,7 @@ describe("course structured data", () => {
     expect(ld).toMatchObject({ "@type": "Course", provider: { "@type": "Organization" }, isAccessibleForFree: false });
     expect(ld.offers[0]).toMatchObject({ price: "1499.00", priceCurrency: "INR", category: "Paid" });
     expect(ld.hasCourseInstance[0]).toMatchObject({ courseMode: "Online", courseWorkload: "PT3H" });
-    expect(ld.url).toBe("https://academy.example.in/courses/llm-foundations");
+    expect(ld.url).toBe(new URL("/courses/llm-foundations", process.env.NEXT_PUBLIC_SITE_URL).toString());
     expect(jsonLd(ld).__html).not.toContain("</script>");
   });
 });
