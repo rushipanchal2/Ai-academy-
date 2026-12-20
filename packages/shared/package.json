@@ -27,6 +27,10 @@
     "./billing": {
       "types": "./dist/billing.d.ts",
       "default": "./dist/billing.js"
+    },
+    "./exams": {
+      "types": "./dist/exams.d.ts",
+      "default": "./dist/exams.js"
     }
   },
   "scripts": {

@@ -10,6 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CourseCover } from "@/components/lms/course-cover";
 import { Curriculum } from "@/components/lms/curriculum";
+import { CourseExams } from "@/components/exams/course-exams";
 import { PriceTag } from "@/components/lms/course-card";
 import { getSessionUser } from "@/lib/auth/dal";
 import { getCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
@@ -151,6 +152,7 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
             </div>
             <Curriculum course={course} completed={panel.completedIds} canOpen={enrolledOrFree} tracking={panel.enrolled} />
           </section>
+          {panel.signedIn && <CourseExams courseId={course.id} />}
         </div>
       </div>
     </>

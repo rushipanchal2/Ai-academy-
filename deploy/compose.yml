@@ -20,6 +20,7 @@ services:
     environment:
       NOTIFICATIONS_URL: http://notifications:8081
       BILLING_URL: http://billing:8082
+      EXAMS_URL: http://exams:8084
       INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
     expose: ["3000"]
     networks:
@@ -68,6 +69,23 @@ services:
       SELLER_GSTIN: ${SELLER_GSTIN:-}
     expose: ["8082"]   # internal only, default network
     deploy: { resources: { limits: { memory: 384m } } }
+
+  # Exam grading worker (services/exams): expires overdue attempts and grades written/code answers through the LLM
+  # hub. Learners never reach it (web calls Postgres RPCs); web only nudges it after a submit. Profile `web` like
+  # billing; without a hub key it still expires attempts and leaves answers for staff.
+  exams:
+    profiles: [web]
+    image: ${EXAMS_IMAGE:-}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      APP_ENV: ${APP_ENV}
+      EXAMS_DATABASE_URL: ${EXAMS_DB_URL}
+      INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
+      LLM_HUB_URL: ${EXAMS_LLM_HUB_URL:-}
+      LLM_HUB_API_KEY: ${EXAMS_LLM_HUB_API_KEY:-}
+    expose: ["8084"]   # internal only, default network
+    deploy: { resources: { limits: { memory: 256m } } }
 
   # Code, Dockerfile and env contract: services/llm-hub (PR #11). Secrets (DATABASE_URL, AGENT_SECRET, KEY_STORE_KEY,
   # provider keys) live only in /opt/ai-academy/<env>/llm-hub.env on the server (mode 600), never in GitHub.
