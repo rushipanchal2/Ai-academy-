@@ -84,6 +84,7 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `SELLER_GSTIN` | optional on test, required on production (billing refuses to start without it) |
 | `EXAMS_DB_URL` | `postgresql://exams_app:<password>@…` (role from [services/exams](services/exams.md#config)); session pooler form on IPv4-only servers. Profile `web` only |
 | `EXAMS_LLM_HUB_API_KEY` | hub virtual key with `tier-smart,tier-code`; empty = no AI grading (staff grade written/code answers) |
+| `CERT_SIGNING_KEY` | base64 PKCS#8 RSA key for Open Badges VC-JWTs ([certificates](services/certificates.md#config)); optional on test, **required on production** (the service refuses to start without it). Profile `web` only |
 
 **Repository secrets** (not per environment): `NTFY_TOPIC_URL` (+ optional `NTFY_TOKEN`) for phone alerts, see [github.md](github.md).
 

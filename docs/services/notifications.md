@@ -10,7 +10,9 @@ Hono HTTP API + outbox worker in one process. Delivers email (Resend; console pr
 | `GET /ready` | none | `select 1` on the pool |
 | `POST /v1/send` | HMAC (`x-academy-signature`) | Zod `sendRequest` → enqueue; 202 new, 200 duplicate, 401, 413 (> 16 KB), 422 |
 
-Templates (`src/templates.ts`): `welcome`, `role_granted`, `purchase_receipt` (queued by `billing.mark_order_paid`), `generic`.
+Templates (`src/templates.ts`): `welcome`, `role_granted`, `purchase_receipt` (queued by `billing.mark_order_paid`),
+`exam_result` (queued by `exams.recompute_attempt` when async grading finishes), `certificate_issued`
+(`public.certificate_claim`), `generic`. Every template the database enqueues must exist here, or the row goes dead.
 
 ## Worker
 Claims up to `WORKER_BATCH` (20) rows with `FOR UPDATE SKIP LOCKED`, sends, marks `sent` or reschedules with

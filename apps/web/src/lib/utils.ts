@@ -11,3 +11,5 @@ export const formatINR = (paise: number) => inr.format(paise / 100);
 
 const dt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
 export const formatDateTime = (iso: string) => dt.format(new Date(iso));
+const d = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" });
+export const formatDate = (iso: string) => d.format(new Date(iso));

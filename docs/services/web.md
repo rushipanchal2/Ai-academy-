@@ -28,6 +28,10 @@ Exams (Phase 4) adds `/exams/[examId]` (rules + attempts), `/exams/[examId]/atte
 result), `/admin/exams` (list, create, JSON question editor, attempts, per-answer review/override), an Assessments
 section on course pages and an Exams card on the dashboard. All exam reads/writes are `public.exam_*` RPCs with the
 user's JWT (`src/app/exams/actions.ts`); `src/lib/exams/grading.ts` only nudges the grader.
+Phase 5 adds `/progress` (XP, rank, streak, heatmap, per-course progress + certificate claim), `/leaderboard`,
+public `/verify` + `/verify/[code]`, `/api/certificates/{[code]/pdf,[code]/credential,issuer}`, `/admin/certificates`,
+`/admin/analytics`, a standing card on the dashboard, `src/app/achievements/actions.ts` and
+`src/lib/achievements/certificates.ts` (signed calls, or the embedded certificates app when `CERTIFICATES_URL` is unset).
 `src/components/cards/*` renders card-deck lessons (`lesson_kind = 'cards'`) from `@academy/shared/cards`;
 course content source lives in `content/courses/*` and compiles to `supabase/seeds/*.sql` (`pnpm content:seed`).
 
@@ -42,6 +46,7 @@ publishing calls `updateTag("catalog")`. Anything user-specific is uncached and 
 | `NEXT_PUBLIC_SITE_URL` | build arg | canonical origin for auth redirects |
 | `NOTIFICATIONS_URL`, `INTERNAL_HMAC_SECRET` | runtime | internal calls |
 | `EXAMS_URL` (self-hosted) or `EXAMS_DATABASE_URL` + `LLM_HUB_URL` + `LLM_HUB_API_KEY` (embedded grader); none = staff grade by hand | runtime | see [exams](exams.md) |
+| `CERTIFICATES_URL` (self-hosted) or, when unset, embedded with optional `CERT_SIGNING_KEY`, `ISSUER_NAME` | runtime | see [certificates](certificates.md) |
 | `BILLING_URL` (self-hosted) or, when unset, the billing service env (`BILLING_DATABASE_URL`, `RAZORPAY_*`, `SELLER_*`, `APP_ENV`) for the embedded app | runtime | see [billing](billing.md) |
 
 ## Tests

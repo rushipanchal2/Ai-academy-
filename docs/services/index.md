@@ -9,11 +9,11 @@
 | shared | `packages/shared` | main | library | n/a | n/a | n/a | n/a |
 | lms | `services/lms` | planned | | `lms.*` | `lms_service` | | |
 | exams (AI grading worker) | `services/exams` | Phase 4 PR | 8084 (internal) | `exams.*` | `exams_service` (functions only) | `POST /v1/grading/run` (HMAC); rules are Postgres RPCs called by web | llm-hub, `notify.outbox` |
-| certificates | `services/certificates` | planned (Phase 5) | | `certs.*` | | | |
+| certificates | `services/certificates` | Phase 5 PR | 8085 (internal) | nothing (rules + data in `achievements.*`, SQL RPCs) | none (stateless) | `POST /v1/pdf`, `/v1/credential`, `/v1/issuer` (HMAC) | none |
 | referrals / payouts | `services/referrals` | planned (Phase 6) | | `referrals.*` | | | |
 | jobs worker | pg-boss on Postgres | proposed | | `pgboss.*` | | | |
 
-Pages: [web](web.md) · [notifications](notifications.md) · [billing](billing.md) · [exams](exams.md) · [shared contracts](shared.md).
+Pages: [web](web.md) · [notifications](notifications.md) · [billing](billing.md) · [exams](exams.md) · [certificates](certificates.md) · [shared contracts](shared.md).
 Pending services are documented in their PRs (`services/llm-hub/README.md` + ADR 0002 in #11); their pages move here
 when they merge.
 
