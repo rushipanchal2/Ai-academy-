@@ -14,7 +14,7 @@ _Last updated: 2026-12-20. Update this page in the PR that changes a phase, envi
 | 4 | Exam engine: timed exams (single/multi/short/descriptive/code), server deadlines, anti-cheat signals, SQL auto-scoring, LLM grading via the hub with staff review (`services/exams`, [ADR 0005](adr/0005-exam-engine.md)) | **Merged** (#20); needs `exams_app` role + hub key per env |
 | 5 | Scoring dashboard (XP, rank, streak, heatmap), leaderboards (week/30d/all, per course, opt-out), QR-verifiable certificates (idempotent claim, revoke/reissue, PDF, Open Badges 3.0 VC-JWT via `services/certificates`, [ADR 0006](adr/0006-certificates.md)), admin analytics | **Merged** (#22); `CERT_SIGNING_KEY` per env |
 | 6 | Referral/affiliate codes, click + first-touch attribution, commission accrued from billing fulfilment (trigger, idempotent), append-only wallet ledger with hold period, withdrawals with TDS, four-eyes admin payout panel, Razorpay-Payouts-ready ([referrals](services/referrals.md), [ADR 0007](adr/0007-referrals-ledger.md)) | **Merged** (#24); payouts manual |
-| 7 | Postgres rate limiting (PostgREST hook + web, [ADR 0008](adr/0008-postgres-rate-limiting.md)), CSP/security headers, advisor fixes + CI schema invariants, SEO (metadata, sitemap, robots, OG images, Course JSON-LD), error tracking (GlitchTip/Bugsink-compatible), single environment with health-gated deploy + auto/manual rollback ([ADR 0009](adr/0009-single-environment.md)), nightly encrypted backups, [launch checklist](operations/launch.md) | built (Phase 7 PR, pending) |
+| 7 | Postgres rate limiting (PostgREST hook + web, [ADR 0008](adr/0008-postgres-rate-limiting.md)), CSP/security headers, advisor fixes + CI schema invariants, SEO (metadata, sitemap, robots, OG images, Course JSON-LD), error tracking (GlitchTip/Bugsink-compatible), single environment with health-gated deploy + auto/manual rollback ([ADR 0009](adr/0009-single-environment.md)), nightly encrypted backups, [launch checklist](operations/launch.md) | **Merged** (#25); environment retargeted to test (follow-up PR) |
 
 Each phase waits for Rishi's approval before the next starts.
 
@@ -25,10 +25,10 @@ New migrations must use a later version. Deploy passes `--include-all` so lower 
 (every migration is idempotent and schema-scoped). CI fails on duplicate versions (`gen-schema.mjs --check`).
 
 ## Environments
-One environment since 2026-12-20 ([Environments](operations/environments.md)): Supabase `ai-academy-prod`
-(`svspqgjnfktwywpcgcta`, Mumbai), web on Vercel deployed by the Deploy workflow once `WEB_HOST=vercel` + `VERCEL_*`
-are set. The old test project `eavcyvnrwrgkcunjqaxx` is retired. Server deploys stay off (`DEPLOY_SERVER` unset)
-until a server and domain exist. Setup steps: [Launch checklist](operations/launch.md).
+One deployed environment, **test** (Rishi, 2026-12-20: build properly on test, production later): Supabase
+`eavcyvnrwrgkcunjqaxx`, web on Vercel `ai-academy-sepia` deployed by the Deploy workflow once `WEB_HOST=vercel` +
+`VERCEL_*` are set (until then Vercel serves a stale build). Steps: [Launch checklist](operations/launch.md).
+`ai-academy-prod` exists but is not deployed to. Server deploys stay off (`DEPLOY_SERVER` unset).
 
 ## Open items
 - [ ] Supabase Auth dashboard per project: providers (Google needs a Google Cloud OAuth client), URL configuration,
@@ -63,6 +63,6 @@ until a server and domain exist. Setup steps: [Launch checklist](operations/laun
 | 2026-12-19 | Exam rules in Postgres RPCs, stateless LLM grader, assignments = untimed exams ([ADR 0005](adr/0005-exam-engine.md)) |
 | 2026-12-20 | Certificates/XP in Postgres RPCs; learner claims; stateless signer service; VC-JWT RS256 ([ADR 0006](adr/0006-certificates.md)) |
 | 2026-12-20 | Referral money in an append-only ledger, accrued by a trigger on billing fulfilment; TDS at payout; manual four-eyes payouts ([ADR 0007](adr/0007-referrals-ledger.md)) |
-| 2026-12-20 | One environment (`ai-academy-prod`, Mumbai) with health-gated deploys and rollback; test project retired ([ADR 0009](adr/0009-single-environment.md)) |
+| 2026-12-20 | One environment with health-gated deploys and rollback ([ADR 0009](adr/0009-single-environment.md)); it is `test` (eavcy + Vercel sepia) until Rishi moves to production |
 | 2026-12-20 | Rate limits in Postgres (GCRA) at the PostgREST hook + web; static CSP over nonces to keep PPR ([ADR 0008](adr/0008-postgres-rate-limiting.md)) |
 | 2026-12-19 | Services + Ollama + monitoring on Oracle free Arm VM; host-level edge Caddy; Beszel + Uptime Kuma ([ADR 0004](adr/0004-free-arm-host-edge-proxy.md), #18) |

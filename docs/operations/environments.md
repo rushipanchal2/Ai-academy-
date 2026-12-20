@@ -1,22 +1,25 @@
 # Environments
 
-One live environment since 2026-12-20 ([ADR 0009](../adr/0009-single-environment.md)); local is for development.
+One deployed environment since 2026-12-20 ([ADR 0009](../adr/0009-single-environment.md)). Rishi, 2026-12-20: build it
+properly on **test** first; production waits. The pipeline is environment-agnostic: repository variable
+`DEPLOY_ENVIRONMENT` (default `test`) names the GitHub environment, whose secrets pick the Supabase project.
+Moving to production later = create that environment's secrets, set `DEPLOY_ENVIRONMENT=production`, run Deploy.
 
-| | Local | Production (the only deployed environment) |
+| | Local | Test (the only deployed environment today) |
 |---|---|---|
-| Purpose | dev, RLS experiments, e2e | real learners |
+| Purpose | dev, RLS experiments, e2e | click-through of everything on `main`, Razorpay **test mode**, sample data |
 | Web | `pnpm dev` (:3000) | now: Vercel, built and deployed by the Deploy workflow (`WEB_HOST=vercel`); before taking money: own server (MilesWeb / VPS) via Compose + Caddy |
 | Services | `docker compose up` (optional) | containers on a server once one exists (`DEPLOY_SERVER=true`); until then billing/exams/certificates run embedded in web, outbox rows stay `pending` |
-| Supabase | `supabase start` (Docker) | `svspqgjnfktwywpcgcta` `ai-academy-prod` (free, ap-south-1 Mumbai) |
+| Supabase | `supabase start` (Docker) | `eavcyvnrwrgkcunjqaxx` (free, eu-west-1). Later production: `svspqgjnfktwywpcgcta` `ai-academy-prod` (Mumbai), unused for now |
 | Migrations | applied by `supabase start` / `db reset` | Deploy workflow, `supabase db push --include-all` over the session pooler, on every merge |
-| Seed data | `supabase/seed.sql` always | never (workflow refuses `SEED_SAMPLE_DATA` on production) |
-| Payments | none | Razorpay test keys until go-live; live keys only with `APP_ENV=production` + `ALLOW_LIVE_PAYMENTS=true` on self-hosted web |
-| Indexing | n/a | `robots.txt` allows crawlers only when `APP_ENV=production` |
+| Seed data | `supabase/seed.sql` always | `SEED_SAMPLE_DATA=true` (refused if the environment is named `production`) |
+| Payments | none | Razorpay test keys only (live keys need `APP_ENV=production` + `ALLOW_LIVE_PAYMENTS=true`) |
+| Indexing | n/a | `APP_ENV=test` → `robots.txt` disallows everything |
 | Rollback | n/a | automatic on a failed health gate; Actions → Rollback for any earlier commit |
-| GitHub environment | n/a | `production` (no required reviewers, `main` only) |
+| GitHub environment | n/a | `test` (no required reviewers, `main` only) |
 
-History: test projects `dcqwtkahhvyiguhbsack` (replaced in #10) and `eavcyvnrwrgkcunjqaxx` (eu-west-1, retired by the
-single-environment switch) are no longer deployed to. Docs or PRs that name them are out of date.
+History: the first test project `dcqwtkahhvyiguhbsack` was replaced by `eavcyvnrwrgkcunjqaxx` in #10. PR #25 briefly
+pointed the single environment at `ai-academy-prod`; Rishi moved it back to test the same day.
 
 ## Configuration sources
 - **Build-time public config** (`NEXT_PUBLIC_*`): GitHub environment *variables* → Docker build args → inlined.

@@ -109,7 +109,7 @@ newsletters/social/blog are never sent by code.
 ## Secrets
 | Where | What |
 |---|---|
-| GitHub environment secrets (`production`) | DB URLs, HMAC secret, SSH key + pinned known_hosts, Resend, Razorpay |
+| GitHub environment secrets (the deployed environment: `test` today) | DB URLs, HMAC secret, SSH key + pinned known_hosts, Resend, Razorpay |
 | Server `/opt/ai-academy/<env>/.env` | rendered from the above on each deploy, never committed |
 | Repo / Dependabot secrets | `NTFY_TOPIC_URL` (+ token) |
 | llm-hub host env | `AGENT_SECRET`, `KEY_STORE_KEY` (+ provider keys if not in the key store) |
