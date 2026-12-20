@@ -1,5 +1,6 @@
 # ADR 0004: Free Oracle Arm VM as the service host, one edge proxy per host, Beszel + Uptime Kuma for monitoring
-- Status: accepted (merged in #18, 2026-12-19)
+- Status: accepted (merged in #18, 2026-12-19); host **parked** 2026-12-20 (no server running; the bootstrap and edge
+  design still apply to any future Ubuntu host)
 - Context: services (`notifications`, `llm-hub`, the coming `agents` worker) and a small local model must run 24/7
   at ₹0 until production moves to Rishi's own servers. Vercel can't host long-running workers. One operator, phone alerts.
 

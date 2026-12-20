@@ -1,8 +1,12 @@
 # Running the agents worker (free server)
 
+> **Parked (2026-12-20):** production and the Oracle VM are on hold. The only deployed environment is **test**
+> (Supabase `eavcyvnrwrgkcunjqaxx` + Vercel `ai-academy-sepia`). This page describes the server setup for when a
+> server is switched on; nothing here runs today.
+
 The worker ships as one more service in the server stack: compose profile `agents`, image built by the Deploy
 workflow for amd64 + arm64, secrets in a server-only `agents.env` (mode 600). The server, edge network and
-profiles are owned by the server setup (PR #18: `docs/operations/servers.md`); this page lists only what the
+profiles are owned by the server setup ([Servers](servers.md)); this page lists only what the
 worker itself needs. It runs best next to the LLM hub (profile `llm`) on the Oracle free Arm VM.
 
 | Needs | Value |

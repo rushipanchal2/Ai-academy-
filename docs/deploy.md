@@ -67,7 +67,7 @@ on the environment that owns the server.
 
 ### Agents worker (compose profile `agents`)
 Secrets (`agents_app` DB URL, hub key `LLM_HUB_API_KEY`, `LLM_HUB_AGENT_SECRET`, `NTFY_TOPIC_URL`) live only in a
-server-side `agents.env`, never in GitHub. Server wiring comes with PR #18; worker setup:
+server-side `agents.env`, never in GitHub. Server wiring: [Servers](operations/servers.md) (parked 2026-12-20); worker setup:
 [Agents worker on the server](operations/agents-vm.md).
 
 ### GitHub → Settings → Environments
