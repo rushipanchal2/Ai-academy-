@@ -67,10 +67,25 @@ jobs:
       - name: Publish course content
         run: |
           command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          # libpq rejects URIs whose password has unescaped reserved characters (e.g. '@'), which the Supabase CLI
+          # tolerates. Split the URI on its LAST '@' and hand psql the parts as PG* variables instead.
+          eval "$(python3 - <<'PY'
+          import os, shlex, urllib.parse as u
+          scheme, rest = os.environ["SUPABASE_DB_URL"].split("://", 1)
+          cred, hostpart = rest.rsplit("@", 1)
+          user, _, pw = cred.partition(":")
+          p = u.urlsplit(f"{scheme}://{hostpart}")
+          secret = u.unquote(pw)
+          print(f"echo ::add-mask::{shlex.quote(secret)}")
+          parts = zip(("HOST", "PORT", "DATABASE", "USER", "PASSWORD", "SSLMODE"),
+                      (p.hostname, str(p.port or 5432), p.path.lstrip("/") or "postgres", u.unquote(user), secret, "require"))
+          print("\n".join(f"export PG{k}={shlex.quote(v)}" for k, v in parts))
+          PY
+          )"
           shopt -s nullglob
           for f in supabase/seeds/*.sql; do
             echo "publishing $f"
-            psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"
+            psql -X -q -v ON_ERROR_STOP=1 -f "$f"
           done
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

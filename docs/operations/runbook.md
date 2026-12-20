@@ -6,6 +6,10 @@ Short, action-first procedures. Alerts arrive on ntfy ([GitHub automation](../gi
 1. Open the failed Deploy run. Which job?
    - **migrate**: read the `supabase db push` error. Duplicate or out-of-order version → renumber the migration in a
      new PR. SQL error → fix forward with a new migration; never edit an applied one.
+   - **Publish course content**: `could not translate host name "…@…pooler.supabase.com"` = libpq choking on an
+     unescaped `@` in the password (fixed: the step now passes PG* variables). A SQL error names the seed file: fix the
+     source in `content/`, `pnpm content:seed`, ship a new PR. "would delete exam questions that learners answered" is
+     deliberate: restore the question or retire the exam. The web deploy is skipped until this step passes.
    - **image push `denied`**: GHCR package lacks Actions access for this repo (package → Settings → Manage Actions
      access → add repo with Write).
    - **SSH / compose**: check `SSH_KNOWN_HOSTS` matches the server, the `deploy` user is in the `docker` group, disk space.
