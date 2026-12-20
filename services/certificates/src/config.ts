@@ -19,14 +19,18 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => sche
 
 export type SigningKey = { privateKey: KeyObject; publicJwk: JsonWebKey; kid: string };
 
+/** RS256 needs RSA; refuse keys under 2048 bits. Separate so tests needn't generate weak keys. */
+export function assertSigningKeyShape(type: string | undefined, bits: number | undefined): void {
+  if (type !== "rsa") throw new Error("CERT_SIGNING_KEY must be an RSA key (RS256)");
+  if ((bits ?? 0) < 2048) throw new Error("CERT_SIGNING_KEY must be at least 2048 bits");
+}
+
 /** Base64 of a PKCS#8 PEM (one env line), or the PEM itself. RSA >= 2048 bits only (Open Badges 3.0 VC-JWT uses RS256). */
 export function loadSigningKey(raw: string | undefined): SigningKey | null {
   if (!raw) return null;
   const pem = raw.includes("-----BEGIN") ? raw.replace(/\\n/g, "\n") : Buffer.from(raw, "base64").toString("utf8");
   const privateKey = createPrivateKey(pem);
-  if (privateKey.asymmetricKeyType !== "rsa") throw new Error("CERT_SIGNING_KEY must be an RSA key (RS256)");
-  const bits = privateKey.asymmetricKeyDetails?.modulusLength ?? 0;
-  if (bits < 2048) throw new Error("CERT_SIGNING_KEY must be at least 2048 bits");
+  assertSigningKeyShape(privateKey.asymmetricKeyType, privateKey.asymmetricKeyDetails?.modulusLength);
   const jwk = createPublicKey(privateKey).export({ format: "jwk" });
   const publicJwk: JsonWebKey = { kty: jwk.kty, n: jwk.n, e: jwk.e };
   // RFC 7638 thumbprint as the key id, so rotations are visible in issued JWTs.

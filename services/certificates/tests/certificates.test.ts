@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { signRequest, SIGNATURE_HEADER } from "@academy/shared/service-auth";
 import type { CertificateView } from "@academy/shared/certificates";
 import { createApp } from "../src/app.js";
-import { loadConfig, loadSigningKey } from "../src/config.js";
+import { assertSigningKeyShape, loadConfig, loadSigningKey } from "../src/config.js";
 import { buildCredential } from "../src/credential.js";
 import { qrPath } from "../src/pdf.js";
 
@@ -77,7 +77,8 @@ describe("certificates service", () => {
     const base = { INTERNAL_HMAC_SECRET: SECRET, SITE_URL: "https://a.in" };
     expect(() => loadConfig({ ...base, APP_ENV: "production" })).toThrow(/CERT_SIGNING_KEY/);
     expect(loadConfig({ ...base, APP_ENV: "test", CERT_SIGNING_KEY: "" }).CERT_SIGNING_KEY).toBeUndefined();
-    const small = generateKeyPairSync("rsa", { modulusLength: 1024 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
-    expect(() => loadSigningKey(small)).toThrow(/2048/);
+    expect(() => assertSigningKeyShape("rsa", 1024)).toThrow(/2048/);
+    expect(() => assertSigningKeyShape("ec", 4096)).toThrow(/RSA/);
+    expect(() => assertSigningKeyShape("rsa", 3072)).not.toThrow();
   });
 });
