@@ -16,7 +16,7 @@ jobs:
   backup:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    environment: ${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
+    environment: ${{ vars.DEPLOY_ENVIRONMENT || 'test' }}
     steps:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with: { version: 3.7.0 }

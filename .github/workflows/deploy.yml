@@ -73,6 +73,6 @@ jobs:
     uses: ./.github/workflows/_deploy.yml
     secrets: inherit   # repo-level secrets (e.g. NTFY_TOPIC_URL); env secrets resolve in the callee
     with:
-      environment: ${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
+      environment: ${{ vars.DEPLOY_ENVIRONMENT || 'test' }}
       image_tag: ${{ needs.service-manifests.outputs.tag }}
       services: ${{ needs.discover.outputs.services }}
