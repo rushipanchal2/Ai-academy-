@@ -111,6 +111,9 @@ Used by the Infra workflow (host stack) and the Uptime workflow. Per environment
 `llm-hub` and `agents` secrets are not in GitHub: they live in `/opt/ai-academy/<env>/llm-hub.env` and `agents.env`
 on the server (mode 600); contracts in `services/<name>/.env.example`. Server-side database URLs must use the Supabase **session pooler**
 (the Oracle VM has no IPv6), with users like `llm_hub_app.<ref>` / `notifications_app.<ref>`.
+`llm-hub.env` template: [`docs/secrets/llm-hub.env`](secrets/llm-hub.env); it includes `KEY_STORE_KEY` (32 random bytes, base64,
+per environment) that seals provider keys added in `/admin/llm-hub`. Losing it makes stored keys unreadable (re-add them);
+rotate via `KEY_STORE_PREVIOUS_KEYS`. Login user: `supabase/bootstrap_llm_hub.sql`.
 
 ### Set them all at once (gh CLI)
 Templates in [`docs/secrets/`](secrets/) (one file per environment and kind, because `gh ... -f` sets every key in a
