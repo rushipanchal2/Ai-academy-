@@ -1,34 +1,45 @@
 # Deployment
 
 ## Flow
+One environment (Rishi, 2026-12-20; [ADR 0009](adr/0009-single-environment.md)). Every merge to `main` ships;
+safety comes from CI, a health gate on the exact release, automatic web rollback and a one-click Rollback workflow.
+```mermaid
+flowchart LR
+  pr[feature/* PR] -->|CI green, squash| main
+  main --> imgs[service images<br/>ghcr …:sha, amd64+arm64]
+  imgs --> mig[supabase db push<br/>forward-only]
+  mig --> web{WEB_HOST}
+  web -->|vercel| v[vercel build + deploy --prod]
+  web -->|server| s[web image :sha-env<br/>SSH compose up --wait]
+  v --> gate[/api/health.release == sha?/]
+  s --> gate
+  gate -->|yes| done[live, releases.log]
+  gate -->|no, 150 s| rb[auto-rollback:<br/>vercel rollback prev / .env.prev] --> fail[run fails, ntfy]
 ```
-feature/<name> ──push──▶ CI (lint, typecheck, tests, RLS suite, image builds)
-      │ PR
-      ▼
-     main ──▶ Deploy workflow
-                ├─ service images: every services/*/Dockerfile → ghcr.io/<owner>/ai-academy-<svc>:<sha>
-                │                  (amd64 + arm64 on native runners, one multi-arch manifest, built once)
-                ├─ test        : supabase db push → [web image if profile web] → SSH: compose up --wait,
-                │                write sites/test.caddy, reload edge → health checks
-                └─ production  : ⏸ waits for your approval → same steps with prod config
-     main ──▶ Infra workflow (only when infra/** changes): host stack (edge Caddy, monitoring, Ollama)
-```
+- **Health gate.** `/api/health` returns `release` = commit SHA inlined at build (`next.config` `env.APP_RELEASE`),
+  so the gate proves the *new* build is serving, not just that something answers.
+- **Automatic rollback.** Vercel: the deployment that was live before the run (Vercel API) is restored with
+  `vercel rollback`. Server: the previous `.env` + `compose.yml` (image tags) are restored and `compose up --wait`.
+- **Manual rollback.** Actions → **Rollback** → enter a commit SHA on `main`. Vercel: promotes that commit's earlier
+  production deployment (found by `meta.gitSha`). Server: repoints every `*_IMAGE` tag to that SHA, pulls first (aborts
+  before touching anything if an image is missing), then `compose up --wait`. Config and secrets stay current.
+- **Schema never rolls back.** Migrations are forward-only and must be *expand/contract*: a release may only add
+  (tables, nullable columns, functions); removing or renaming waits until no live or rollback-target release uses it.
+  To undo a schema change, ship a new migration.
+- Queue: job-level `deploy-<env>` concurrency, shared by Deploy and Rollback, so they never overlap.
+- Builds from before this pipeline report `release: null`; Rollback accepts any healthy answer for those.
+
 Servers are built once with `infra/bootstrap.sh`; see [Servers & monitoring](operations/servers.md).
-- Branches: `feature/*` for every change, PR into `main`, squash-merge. Protect `main` (require PR + CI green).
-- Queues: one per environment (`deploy-test`, `deploy-production` job concurrency). A run waiting for production
-  approval never blocks the next test deploy; a newer run waiting for production replaces an older waiting one,
-  so you always approve the latest commit.
-- Rollback: re-run the Deploy workflow for an older commit (`workflow_dispatch` on that SHA), or on the server set
-  `WEB_IMAGE`/`NOTIFICATIONS_IMAGE`/`LLM_HUB_IMAGE` in `/opt/ai-academy/<env>/.env` to the previous tag and `docker compose up -d`.
-  Migrations are forward-only: write a new migration to undo schema changes.
+Backups: [Backups & restore](operations/backups.md). Go-live: [Launch checklist](operations/launch.md).
 
 ## One-time setup
 
-### Supabase (free tier; test in eu-west-1)
+### Supabase
 | Environment | Project | Ref | URL |
 |---|---|---|---|
-| test | ai-academy-test (Rishi's account) | `eavcyvnrwrgkcunjqaxx` | https://eavcyvnrwrgkcunjqaxx.supabase.co |
-| production | ai-academy-prod | `svspqgjnfktwywpcgcta` | https://svspqgjnfktwywpcgcta.supabase.co |
+| `production` (the only one) | ai-academy-prod, ap-south-1 (Mumbai) | `svspqgjnfktwywpcgcta` | https://svspqgjnfktwywpcgcta.supabase.co |
+
+The former test project `eavcyvnrwrgkcunjqaxx` (eu-west-1) is retired: nothing deploys to it.
 
 Per project: Auth → providers (Email OTP, Google), URL configuration (`https://<DOMAIN>`, `/auth/callback`, `/auth/confirm`),
 Magic Link template (see README). CI connects with the session pooler URI (`SUPABASE_DB_URL`), no access token needed.
@@ -45,8 +56,8 @@ IPv6-capable server. On IPv4-only servers (Oracle default) use the session poole
 Built once by [`infra/bootstrap.sh`](../infra/bootstrap.sh) (Oracle: paste `infra/oracle/cloud-init.yaml` when
 creating the instance). It installs Docker, a key-only `deploy` user, swap, firewall rules for 80/443, the host
 stack (edge Caddy on 80/443 + monitoring) and a watchdog timer. Step by step: [Servers & monitoring](operations/servers.md).
-Point DNS (or an sslip.io name) at the server; the edge Caddy gets TLS certificates automatically. Test and production
-can share one server: each environment adds its own `sites/<env>.caddy`. Set `MANAGE_HOST=true` on only one of them.
+Point DNS (or an sslip.io name) at the server; the edge Caddy gets TLS certificates automatically. Set `MANAGE_HOST=true`
+on the environment that owns the server.
 
 ### Agents worker (compose profile `agents`)
 Secrets (`agents_app` DB URL, hub key `LLM_HUB_API_KEY`, `LLM_HUB_AGENT_SECRET`, `NTFY_TOPIC_URL`) live only in a
@@ -54,11 +65,18 @@ server-side `agents.env`, never in GitHub. Server wiring comes with PR #18; work
 [Agents worker on the server](operations/agents-vm.md).
 
 ### GitHub → Settings → Environments
-Create `test` and `production`. On `production`: Required reviewers = you; Deployment branches = `main` only.
+One environment, `production` (or the name in repository variable `DEPLOY_ENVIRONMENT`). Deployment branches =
+`main` only. **Remove required reviewers**: with one environment every merge ships, and a reviewer would also park
+the nightly Backup job. Delete the old `test` environment.
 
-**Variables** (per environment, not secret):
-| Name | test | production |
+**Variables** (environment, not secret). The middle column is kept for reference only; set the right-hand values:
+| Name | (retired test) | production |
 |---|---|---|
+| `WEB_HOST` | | `vercel` = Deploy builds and ships web to Vercel (needs the three `VERCEL_*` below); unset = web only via the server (`DEPLOY_SERVER` + profile `web`) |
+| `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | | from `vercel link` (`.vercel/project.json`) or Vercel → Project → Settings |
+| `TRUSTED_PROXY_HOPS` | | proxies that append `X-Forwarded-For` in front of web; edge Caddy only = `1` (default), Cloudflare → Caddy = `2` |
+| `BACKUP_AGE_RECIPIENT` | | age public key (`age1…`) for nightly backups ([Backups](operations/backups.md)) |
+| `BACKUP_REMOTE` | | optional rclone target, e.g. `r2:academy-backups` |
 | `DOMAIN` | e.g. `test.yourdomain.in` | e.g. `app.yourdomain.in` |
 | `SUPABASE_PROJECT_REF` | `eavcyvnrwrgkcunjqaxx` | `svspqgjnfktwywpcgcta` |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://eavcyvnrwrgkcunjqaxx.supabase.co` | `https://svspqgjnfktwywpcgcta.supabase.co` |
@@ -68,8 +86,8 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `DEPLOY_SERVER` | `true` once the server is bootstrapped; unset = migrations only | same |
 | `SERVER_PROFILES` | what runs on the server: `web`, `llm` (llm-hub), `agents` (worker), comma-separated; default `web`. Oracle test: `llm,agents` | e.g. `web,llm,agents` |
 | `HUB_DOMAIN` | public hostname for llm-hub (Vercel web calls it), e.g. `hub.<a-b-c-d>.sslip.io`; unset = internal only | same |
-| `SITE_URL` | optional, links in emails; default `https://DOMAIN`. Test: the Vercel URL | |
-| `SEED_SAMPLE_DATA` | `true` = also load `supabase/seed.sql` + `supabase/seeds/*.sql` (sample courses + the free card course) | never set (workflow refuses) |
+| `SITE_URL` | | public origin; the health gate polls `SITE_URL/api/health`. With `WEB_HOST=vercel`: the Vercel production URL or your domain on it |
+| `SEED_SAMPLE_DATA` | (was `true`) | never set (workflow refuses on `production`) |
 | `SELLER_LEGAL_NAME`, `SELLER_STATE_CODE`, `SELLER_ADDRESS` | seller details on GST invoices | same |
 | `ALLOW_LIVE_PAYMENTS` | unset (live keys refused) | `true` only at go-live ([billing.md](billing.md)) |
 | `EXAMS_LLM_HUB_URL` | optional; default `http://llm-hub:4000` (same compose project). Set to `https://HUB_DOMAIN` when the hub runs elsewhere | same |
@@ -89,6 +107,9 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `SELLER_GSTIN` | optional on test, required on production (billing refuses to start without it) |
 | `EXAMS_DB_URL` | `postgresql://exams_app:<password>@…` (role from [services/exams](services/exams.md#config)); session pooler form on IPv4-only servers. Profile `web` only |
 | `EXAMS_LLM_HUB_API_KEY` | hub virtual key with `tier-smart,tier-code`; empty = no AI grading (staff grade written/code answers) |
+| `VERCEL_TOKEN` | Vercel → Account Settings → Tokens (scope: the project's team). Only with `WEB_HOST=vercel` |
+| `ERROR_DSN` | optional Sentry-protocol DSN (self-hosted GlitchTip/Bugsink, or Sentry) for web errors; on Vercel set it in the Vercel project env instead |
+| `RCLONE_CONFIG` | optional, contents of an `rclone.conf` with the `BACKUP_REMOTE` remote ([Backups](operations/backups.md)) |
 | `CERT_SIGNING_KEY` | base64 PKCS#8 RSA key for Open Badges VC-JWTs ([certificates](services/certificates.md#config)); optional on test, **required on production** (the service refuses to start without it). Profile `web` only |
 
 **Repository secrets** (not per environment): `NTFY_TOPIC_URL` (+ optional `NTFY_TOKEN`) for phone alerts, see [github.md](github.md).
@@ -120,13 +141,10 @@ Templates in [`docs/secrets/`](secrets/) (one file per environment and kind, bec
 file the same way). Copy to `.secrets/` (gitignored), fill, delete empty optional lines, then:
 ```bash
 mkdir -p .secrets && cp docs/secrets/*.env .secrets/   # then edit .secrets/*.secrets.env
-# environments `test` and `production` must exist first (Settings -> Environments)
-gh variable set -f docs/secrets/test.vars.env --env test
+# environment `production` must exist first (Settings -> Environments)
 gh variable set -f docs/secrets/production.vars.env --env production
-gh secret set -f .secrets/test.secrets.env --env test
 gh secret set -f .secrets/production.secrets.env --env production
-gh secret set SSH_KEY --env test < ~/.ssh/academy_test_deploy           # multi-line: from the key file
-gh secret set SSH_KEY --env production < ~/.ssh/academy_production_deploy
+gh secret set SSH_KEY --env production < ~/.ssh/academy_production_deploy  # multi-line: from the key file
 gh variable set -f docs/secrets/repo.vars.env                           # UPTIME_URLS, SERVER_ARCH
 gh secret set -f .secrets/repo.secrets.env                              # NTFY_TOPIC_URL etc. (Actions)
 gh secret set -f .secrets/repo.secrets.env --app dependabot             # same, for Dependabot runs
@@ -134,3 +152,11 @@ rm -rf .secrets
 ```
 
 Publishable keys are safe in variables (RLS is the boundary). Never put the service-role key anywhere in this pipeline.
+
+### Web on Vercel: what lives where
+With `WEB_HOST=vercel`, `vercel pull` fetches the project's **Production** env from Vercel, so runtime config for web
+(`NEXT_PUBLIC_*`, `APP_ENV=production`, `INTERNAL_HMAC_SECRET`, `BILLING_DATABASE_URL`, Razorpay, `EXAMS_*`,
+`CERT_SIGNING_KEY`, `LLM_HUB_*`, optional `ERROR_DSN`, `TRUSTED_PROXY_HOPS`) is set in Vercel → Project → Settings →
+Environment Variables, not in GitHub. Turn off Vercel's own Git deployments (Project → Settings → Git → disconnect,
+or Ignored Build Step `exit 0`) so only the gated pipeline ships. Vercel Hobby is non-commercial: take live payments
+only from the self-hosted web.

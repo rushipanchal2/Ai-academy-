@@ -13,6 +13,8 @@ new ADR plus a "Superseded by" line in the old one; never rewrite history.
 | [0005](0005-exam-engine.md) | Exam rules in Postgres RPCs; stateless LLM grading worker; assignments = untimed exams | accepted (Phase 4 PR, 2026-12-19) |
 | [0006](0006-certificates.md) | Certificates/XP in Postgres RPCs; stateless service renders PDFs and signs Open Badges 3.0 VC-JWTs | accepted (Phase 5 PR, 2026-12-20) |
 | [0007](0007-referrals-ledger.md) | Referral money in an append-only ledger; commission accrued by a trigger on billing fulfilment; TDS at payout; manual four-eyes payouts | accepted (Phase 6 PR, 2026-12-20) |
+| [0008](0008-postgres-rate-limiting.md) | Rate limiting in Postgres (GCRA) at the PostgREST pre-request hook and in web; no Redis | accepted (Phase 7 PR, 2026-12-20) |
+| [0009](0009-single-environment.md) | One environment with health-gated deploys, automatic web rollback and a Rollback workflow | accepted (Rishi, 2026-12-20) |
 
 ## Decisions recorded elsewhere (candidates for ADRs)
 | Decision | Where today |

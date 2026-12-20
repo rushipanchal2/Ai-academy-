@@ -4,6 +4,8 @@ import { z } from "zod";
 import { formatRefCookie, normalizeReferralCode, parseRefCookie, REF_COOKIE, REF_COOKIE_MAX_AGE_S } from "@academy/shared/referrals";
 import { safeNextPath } from "@academy/shared/rbac";
 import { createClient } from "@/lib/supabase/server";
+import { limitRoute } from "@/lib/security/rate-limit";
+import { clientIp } from "@/lib/security/client-ip";
 
 const query = z.object({ next: z.string().max(300).optional() });
 
@@ -21,11 +23,13 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/r/[code]">) 
   const res = NextResponse.redirect(new URL(next, request.nextUrl.origin));
   const code = normalizeReferralCode(raw);
   if (!code) return res;
+  // Over the limit: still redirect (never break a link), just don't count the click or bind.
+  if (await limitRoute(request, "referral_click_ip")) return res;
 
-  const ip = (request.headers.get("x-forwarded-for")?.split(",")[0] ?? request.headers.get("x-real-ip") ?? "").trim();
+  const ip = clientIp(request.headers);   // trusted hop, not the client-controlled left-most XFF entry
   const ua = request.headers.get("user-agent") ?? "";
   const day = new Date().toISOString().slice(0, 10);
-  const visitorHash = ip || ua ? createHash("sha256").update(`${ip}|${ua}|${day}`).digest("hex") : null;
+  const visitorHash = ip !== "unknown" || ua ? createHash("sha256").update(`${ip}|${ua}|${day}`).digest("hex") : null;
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("referral_track_click", { _code: code, _path: next, _visitor_hash: visitorHash });

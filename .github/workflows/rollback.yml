@@ -1,0 +1,103 @@
+# Manual rollback of the single environment to an earlier commit on main: Actions -> Rollback -> Run workflow.
+# Reverts CODE only (web + service images built for that commit); the database stays on the latest schema because
+# migrations are forward-only and expand/contract-compatible. Config/secrets stay current. To undo a schema change,
+# ship a new forward migration instead. Shares the deploy concurrency group, so it never races a deploy.
+name: Rollback
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Full 40-char commit SHA on main to roll back to (see the environment's deployment history)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: ${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
+      url: ${{ vars.SITE_URL || format('https://{0}', vars.DOMAIN) }}
+    concurrency:
+      group: deploy-${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
+      cancel-in-progress: false
+    permissions: { contents: read, packages: read }
+    env:
+      APP_ENVIRONMENT: ${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
+      APP_DIR: /opt/ai-academy/${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
+      TARGET: ${{ inputs.sha }}
+      SITE_URL: ${{ vars.SITE_URL || format('https://{0}', vars.DOMAIN) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Validate target
+        run: |
+          [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a full 40-char lowercase commit SHA"; exit 1; }
+          git merge-base --is-ancestor "$TARGET" origin/main || { echo "::error::$TARGET is not on main"; exit 1; }
+          echo "Rolling $APP_ENVIRONMENT back to $TARGET ($(git log -1 --format=%s "$TARGET"))"
+          newer=$(git diff --name-only "$TARGET" origin/main -- supabase/migrations | wc -l)
+          [ "$newer" -eq 0 ] || echo "::warning::$newer migration file(s) landed after $TARGET; the schema stays at the latest version (forward-only)."
+
+      - name: Roll back web on Vercel
+        if: vars.WEB_HOST == 'vercel'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_CLI: vercel@69.6.0
+        run: |
+          team=; [[ "$VERCEL_ORG_ID" == team_* ]] && team="&teamId=$VERCEL_ORG_ID"
+          uid=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v6/deployments?projectId=$VERCEL_PROJECT_ID&target=production&state=READY&limit=100$team" \
+            | jq -r --arg sha "$TARGET" '[.deployments[] | select(.meta.gitSha == $sha)][0].uid // empty')
+          [ -n "$uid" ] || { echo "::error::No READY production deployment for $TARGET on Vercel (older than 100 deploys, or deployed before the Deploy workflow shipped web)."; exit 1; }
+          npx --yes "$VERCEL_CLI" rollback "$uid" --yes --token "$VERCEL_TOKEN"
+
+      - name: Configure SSH (pinned host key, no TOFU)
+        if: vars.DEPLOY_SERVER == 'true'
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CFG
+          Host target
+            HostName ${{ secrets.SSH_HOST }}
+            User ${{ secrets.SSH_USER }}
+            Port ${{ vars.SSH_PORT || 22 }}
+            IdentityFile ~/.ssh/id_deploy
+            StrictHostKeyChecking yes
+          CFG
+
+      - name: Roll back the server stack
+        if: vars.DEPLOY_SERVER == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Repoint every *_IMAGE tag in the live .env at the target commit (web images are tagged <sha>-<env>),
+          # pull first so a missing image aborts before anything running is touched.
+          ssh target "cd $APP_DIR && sed -E \
+            -e 's#^(WEB_IMAGE=.*:)[0-9a-f]{40}(-.*)?\$#\1$TARGET-$APP_ENVIRONMENT#' \
+            -e '/^WEB_IMAGE=/!s#^([A-Z_]+_IMAGE=.+:)[0-9a-f]{40}\$#\1$TARGET#' \
+            -e 's#^APP_RELEASE=.*#APP_RELEASE=$TARGET#' .env > .env.rollback && grep _IMAGE= .env.rollback"
+          echo "$GH_TOKEN" | ssh target "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin"
+          ssh target "cd $APP_DIR && docker compose --env-file .env.rollback pull; rc=\$?; docker logout ghcr.io; exit \$rc" \
+            || { echo "::error::images for $TARGET are not in GHCR (built only when Deploy ran on that commit)"; exit 1; }
+          ssh target "cd $APP_DIR && cp -p .env .env.prev && mv .env.rollback .env && docker compose up -d --remove-orphans --wait --wait-timeout 180"
+
+      - name: Verify
+        run: |
+          for _ in $(seq 1 30); do
+            rel=$(curl -fsS "$SITE_URL/api/health" | jq -r '.release // empty' || true)
+            # Builds from before health reported a release answer null: accept any 200 for those.
+            if [ "$rel" = "$TARGET" ] || { [ -z "$rel" ] && curl -fsS "$SITE_URL/api/health" >/dev/null; }; then
+              echo "### Rolled back to \`$TARGET\` (${rel:-release not reported})" >> "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::$SITE_URL is not serving $TARGET"; exit 1

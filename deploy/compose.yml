@@ -22,7 +22,10 @@ services:
       BILLING_URL: http://billing:8082
       EXAMS_URL: http://exams:8084
       CERTIFICATES_URL: http://certificates:8085
-      INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}
+      INTERNAL_HMAC_SECRET: ${INTERNAL_HMAC_SECRET}   # also keys the rate limiter (HMAC of IP / email / user)
+      APP_ENV: ${APP_ENV}                             # production = indexable robots.txt, live-payment guard
+      ERROR_DSN: ${ERROR_DSN:-}                       # Sentry-protocol collector (GlitchTip / Bugsink); empty = logs only
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}    # proxies in front that append X-Forwarded-For (edge Caddy = 1)
     expose: ["3000"]
     networks:
       default: {}

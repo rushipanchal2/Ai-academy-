@@ -6,11 +6,15 @@ import { bindReferralFromCookie } from "@/lib/referrals/attribution";
 import { safeNextPath } from "@academy/shared/rbac";
 import { publicEnv } from "@/lib/env";
 import { oauthStartSchema, otpRequestSchema, otpVerifySchema } from "@/lib/validation/auth";
+import { rateLimitAll, requestIp, tooManyMessage } from "@/lib/security/rate-limit";
 
-// Brute force / email bombing is throttled by Supabase Auth rate limits (per-IP + per-email).
-// App-level limits (Upstash/Vercel KV) land in Phase 7.
+// Two layers: our Postgres limits per IP *and* per address (inbox bombing, 6-digit brute force), then Supabase
+// Auth's own project-wide limits. Limits live in ratelimit.policies.
 
 export const requestOtp = action({ schema: otpRequestSchema, roles: "public" }, async ({ email, next }) => {
+  const ip = await requestIp();
+  const rl = await rateLimitAll([["otp_request_ip", `ip:${ip}`], ["otp_request_email", `email:${email}`]]);
+  if (!rl.ok) return { status: "error", message: tooManyMessage(rl.retryAfter) };
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
@@ -25,6 +29,9 @@ export const requestOtp = action({ schema: otpRequestSchema, roles: "public" }, 
 });
 
 export const verifyOtp = action({ schema: otpVerifySchema, roles: "public" }, async ({ email, token, next }) => {
+  const ip = await requestIp();
+  const rl = await rateLimitAll([["otp_verify_ip", `ip:${ip}`], ["otp_verify_email", `email:${email}`]]);
+  if (!rl.ok) return { status: "error", message: tooManyMessage(rl.retryAfter), fieldErrors: { token: ["Too many attempts"] } };
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
   if (error) return { status: "error", message: "That code is invalid or has expired.", fieldErrors: { token: ["Invalid code"] } };
@@ -48,7 +55,7 @@ async function providerEnabled(provider: string): Promise<boolean> {
   }
 }
 
-export const signInWithOAuth = action({ schema: oauthStartSchema, roles: "public" }, async ({ provider, next }) => {
+export const signInWithOAuth = action({ schema: oauthStartSchema, roles: "public", limit: "oauth_ip" }, async ({ provider, next }) => {
   if (!(await providerEnabled(provider))) {
     return { status: "error", message: "Google sign-in isn't set up yet. Use the email code below." };
   }

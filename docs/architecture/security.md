@@ -44,6 +44,40 @@ A bug in layer 1 or 2 must not leak data: layer 3 is the boundary. The publishab
 
 Multi-role per user. Source of truth: `public.user_roles`; constants in `packages/shared/src/roles.ts`.
 
+## Rate limiting (Phase 7, [ADR 0008](../adr/0008-postgres-rate-limiting.md))
+One GCRA limiter in Postgres (`ratelimit.take`; policies in `ratelimit.policies`, tunable with an `UPDATE`).
+- **Data API:** PostgREST `db_pre_request` = `ratelimit.pre_request()`: every signed-in write, keyed by JWT `sub`,
+  bucket `rest:<path>` (exams, quiz, claims, withdrawals, referral binding…) or `rest:*` (600/min). 429 + `Retry-After`,
+  code `RL429` (web maps it to a friendly message). Applies to direct PostgREST callers too.
+- **web:** `rateLimit()` / `limitRoute()` / `action({ limit })` via `public.rate_limit`: OTP request (10/10 min per IP,
+  5 per address), OTP verify (30 per IP, 10 per address), Google start, checkout (30/10 min per user), Razorpay webhook
+  (600/min per IP; Razorpay retries 429), `/r/<code>`, `/api/*`, certificate renders, error/CSP reports.
+  Keys are `HMAC(INTERNAL_HMAC_SECRET, bucket, identity)`: no IPs/emails stored, and the anon RPC accepts only 64-hex
+  keys on `app:` buckets.
+- Client IP = right-most trusted `X-Forwarded-For` hop (`TRUSTED_PROXY_HOPS`), IPv6 per /64; the left-most entry is
+  attacker-controlled and never used (the referral click hash used it before Phase 7).
+- Fails open on limiter errors (logged). Failed writes don't count at the hook (same transaction).
+
+## HTTP security headers
+Set by `next.config.ts` on every response (and HSTS/nosniff again by the edge Caddy):
+`Content-Security-Policy` (below), HSTS 1 y, `X-Frame-Options: DENY` + `frame-ancestors 'none'`, `nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin`, `COOP: same-origin-allow-popups` (Razorpay popups),
+`Permissions-Policy` (no camera/mic/geo/topics; payment only for self + Razorpay), no `X-Powered-By`,
+`X-Robots-Tag: noindex` on private areas.
+
+**CSP trade-off.** Nonce-based CSP forces every page to render per request, which discards the static/PPR shells of
+the catalog, course and news pages. We ship a static policy instead: `script-src 'self' 'unsafe-inline'
+checkout.razorpay.com`, with `object-src 'none'`, `base-uri 'self'`, `form-action` self + Supabase + Google,
+`frame-src` Razorpay + YouTube-nocookie, `connect-src` self + Supabase (https/wss) + Razorpay. Inline-script XSS is
+therefore mitigated by React escaping and Markdown without raw HTML, not by CSP; exfiltration and framing are still
+constrained. Violations post to `/api/csp-report` (logged). Revisit with Next's SRI/hash support once it covers
+inline RSC payloads.
+
+## Error tracking
+`instrumentation.ts` `onRequestError` + client error boundaries → one JSON log line each, and, if `ERROR_DSN` is set,
+a Sentry envelope to a self-hosted GlitchTip/Bugsink (no SDK, no build plugin). Path without query string, user id
+only, no headers/cookies/bodies. Browser reports go through `/api/client-errors` (rate limited, Zod, size-capped).
+
 ## Service-to-service
 - Services never publish ports; only the host's edge Caddy listens on 80/443. Public routes: `web`, and `llm-hub` at
   `HUB_DOMAIN` (bearer virtual keys / `AGENT_SECRET`). Monitoring UIs are published only with `MONITOR_PASSWORD` set.
@@ -75,7 +109,7 @@ newsletters/social/blog are never sent by code.
 ## Secrets
 | Where | What |
 |---|---|
-| GitHub environment secrets (`test`, `production`) | DB URLs, HMAC secret, SSH key + pinned known_hosts, Resend, Razorpay |
+| GitHub environment secrets (`production`) | DB URLs, HMAC secret, SSH key + pinned known_hosts, Resend, Razorpay |
 | Server `/opt/ai-academy/<env>/.env` | rendered from the above on each deploy, never committed |
 | Repo / Dependabot secrets | `NTFY_TOPIC_URL` (+ token) |
 | llm-hub host env | `AGENT_SECRET`, `KEY_STORE_KEY` (+ provider keys if not in the key store) |
@@ -97,8 +131,15 @@ admins cannot decide their own; bank account numbers and PAN are returned only t
 tracking stores `sha256(ip|ua|day)`, never the IP. See [referrals](../services/referrals.md).
 
 ## Known gaps
-- Trigger functions `handle_new_user`, `handle_user_email_change`, `audit_profile_update` are still executable by
-  `authenticated` (Supabase advisor 0029; calling them errors, so nothing is exposed). Revoke in a follow-up migration.
-- No rate limiting yet beyond Supabase Auth's own (Phase 7); `referral_track_click` is anon-callable, so click counts can be inflated (no money effect).
+- `referral_track_click` is anon-callable from any IP via PostgREST (the web route is limited, a direct caller is not),
+  so click counts can be inflated (no money effect).
+- Anonymous Data API traffic is not rate limited by Postgres; volumetric abuse needs the edge (Caddy/Cloudflare).
+- CSP allows inline scripts (see trade-off above).
 - Referral farming with multiple accounts of one person is not detected; the hold period + manual payout review are the control.
 - Coupon global cap can overrun by the number of concurrent checkouts (accepted for launch codes).
+
+## Schema invariants checked in CI
+`supabase/tests/95_hardening_test.sql` fails the build if any table in an app schema has RLS off, a `SECURITY DEFINER`
+function lacks a pinned `search_path` (advisor 0011), a trigger function is executable by `anon`/`authenticated`
+(advisor 0029), a `public` view is not `security_invoker`, or the set of anon-callable definer RPCs changes
+(`certificate_verify`, `is_staff`, `rate_limit`, `referral_track_click`).

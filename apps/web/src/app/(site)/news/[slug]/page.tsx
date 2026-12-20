@@ -9,7 +9,11 @@ import { getShort, type ShortReport } from "@/lib/news";
 
 export async function generateMetadata({ params }: PageProps<"/news/[slug]">): Promise<Metadata> {
   const s = await getShort((await params).slug);
-  return s ? { title: s.headline, description: s.summary.slice(0, 160) } : { title: "Not found" };
+  if (!s) return { title: "Not found", robots: { index: false } };
+  return {
+    title: s.headline, description: s.summary.slice(0, 160), alternates: { canonical: `/news/${s.slug}` },
+    openGraph: { type: "article", title: s.headline, description: s.summary.slice(0, 200), publishedTime: s.published_at },
+  };
 }
 
 const SECTIONS: Array<[keyof ShortReport, string]> = [

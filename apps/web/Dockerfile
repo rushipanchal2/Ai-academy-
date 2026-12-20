@@ -5,6 +5,8 @@ WORKDIR /repo
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_SITE_URL
+# Commit SHA, inlined by next.config `env`: /api/health and error reports name the exact build.
+ARG APP_RELEASE
 COPY . .
 RUN pnpm install --frozen-lockfile --filter @academy/web... && pnpm --filter @academy/web... build
 

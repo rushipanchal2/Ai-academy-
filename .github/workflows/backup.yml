@@ -1,0 +1,63 @@
+# Nightly logical backup of the environment's Supabase database (free tier has no downloadable backups / PITR).
+# roles + schema + data (+ migration history) via `supabase db dump` (Supabase's documented, restorable format),
+# encrypted with age to BACKUP_AGE_RECIPIENT (public key; the private key lives only with Rishi, offline). The repo
+# is public, so nothing unencrypted ever leaves the runner. Stored as a 14-day workflow artifact and, if
+# RCLONE_CONFIG + BACKUP_REMOTE are set, copied off GitHub (R2 / B2 / Drive). Restore: docs/operations/backups.md.
+name: Backup
+on:
+  schedule:
+    - cron: "30 21 * * *"   # 03:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: ${{ vars.DEPLOY_ENVIRONMENT || 'production' }}
+    steps:
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with: { version: 3.7.0 }
+      - name: Dump and encrypt
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::SUPABASE_DB_URL is not set"; exit 1; }
+          [[ "$AGE_RECIPIENT" == age1* ]] || { echo "::error::Set variable BACKUP_AGE_RECIPIENT (age public key). Refusing to store an unencrypted dump."; exit 1; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq age >/dev/null
+          umask 077; d=$(mktemp -d); stamp=$(date -u +%Y%m%dT%H%MZ)
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$d/roles.sql" --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$d/schema.sql"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$d/data.sql" --use-copy --data-only \
+            -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "ratelimit.buckets"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$d/history_schema.sql" --schema supabase_migrations
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$d/history_data.sql" --use-copy --data-only --schema supabase_migrations
+          (cd "$d" && sha256sum ./*.sql > SHA256SUMS && echo "$GITHUB_SHA $stamp" > SOURCE)
+          tar -C "$d" -czf - . | age -r "$AGE_RECIPIENT" -o "backup-$stamp.tar.gz.age"
+          rm -rf "$d"
+          ls -l backup-*.age
+          echo "FILE=backup-$stamp.tar.gz.age" >> "$GITHUB_ENV"
+          echo "### Backup \`backup-$stamp.tar.gz.age\` ($(du -h backup-*.age | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
+      - name: Copy off GitHub (rclone)
+        env:
+          RCLONE_CONFIG_CONTENT: ${{ secrets.RCLONE_CONFIG }}
+          BACKUP_REMOTE: ${{ vars.BACKUP_REMOTE }}
+        run: |
+          if [ -z "$RCLONE_CONFIG_CONTENT" ] || [ -z "$BACKUP_REMOTE" ]; then
+            echo "::notice::RCLONE_CONFIG / BACKUP_REMOTE not set: artifact only (14 days)"; exit 0
+          fi
+          sudo apt-get install -y -qq rclone >/dev/null
+          umask 077; printf '%s\n' "$RCLONE_CONFIG_CONTENT" > rclone.conf
+          rclone --config rclone.conf copy "$FILE" "$BACKUP_REMOTE/"
+          # keep 35 days off-site
+          rclone --config rclone.conf delete --min-age 35d "$BACKUP_REMOTE/" || true
+          rm -f rclone.conf
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.FILE }}
+          path: ${{ env.FILE }}
+          retention-days: 14
+          if-no-files-found: error

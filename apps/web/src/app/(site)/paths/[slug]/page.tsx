@@ -19,7 +19,9 @@ import { enrollPath } from "@/app/learn/actions";
 
 export async function generateMetadata({ params }: PageProps<"/paths/[slug]">): Promise<Metadata> {
   const path = await getPath((await params).slug);
-  return path ? { title: path.title, description: path.subtitle ?? undefined } : { title: "Path not found" };
+  return path
+    ? { title: path.title, description: path.subtitle ?? undefined, alternates: { canonical: `/paths/${path.slug}` } }
+    : { title: "Path not found", robots: { index: false } };
 }
 
 async function PathContent({ params }: { params: PageProps<"/paths/[slug]">["params"] }) {
