@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "design-review",
+      "title": "A design review is a conversation about trade-offs",
+      "eyebrow": "Module 10 · Defend",
+      "body": "Reviewers aren't looking for a perfect system. They want to see that you know where it breaks, what each choice cost, and what evidence backs your claims. Answer 'why this, not that?' with numbers from your evals and cost model.",
+      "takeaway": "'I measured it' beats 'I believe' every time.",
+      "tone": "violet"
+    },
+    {
+      "id": "structure",
+      "title": "A 10-minute review structure",
+      "eyebrow": "Format",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Problem and users",
+            "detail": "Who, what job, what budget",
+            "icon": "user"
+          },
+          {
+            "title": "Architecture",
+            "detail": "One diagram, data flow, model tiers",
+            "icon": "layers"
+          },
+          {
+            "title": "Evidence",
+            "detail": "Eval results by slice, p95, ₹ per request",
+            "icon": "gauge"
+          },
+          {
+            "title": "Risks",
+            "detail": "Threat model, failure modes, mitigations",
+            "icon": "shield"
+          },
+          {
+            "title": "Next steps",
+            "detail": "What you'd do with another month",
+            "icon": "target"
+          }
+        ]
+      },
+      "tone": "sky"
+    },
+    {
+      "id": "hard-questions",
+      "title": "Questions you will be asked",
+      "eyebrow": "Prepare",
+      "bullets": [
+        "What happens when the primary provider is down for an hour?",
+        "Show me a failure case from your golden set and why it fails",
+        "What does this cost at 10× users, and what breaks first?",
+        "How would an attacker get data out of this system?",
+        "Why not just use a bigger model?"
+      ],
+      "tone": "amber"
+    },
+    {
+      "id": "good-vs-weak",
+      "title": "Strong answers vs weak answers",
+      "eyebrow": "Answers",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Weak",
+          "tone": "bad",
+          "items": [
+            "'The model is very accurate'",
+            "'It's cheap because it's a free tier'",
+            "'We use a good system prompt for safety'"
+          ]
+        },
+        "right": {
+          "title": "Strong",
+          "tone": "good",
+          "items": [
+            "'91% on 120 cases; Hinglish is 78%, here's why'",
+            "'₹0.22 per answer; at 10× we hit the free-tier RPM, so we'd route to X'",
+            "'The agent can't send anything without approval; here's the gate'"
+          ]
+        }
+      },
+      "tone": "emerald"
+    },
+    {
+      "id": "portfolio",
+      "title": "Turn the capstone into a portfolio piece",
+      "eyebrow": "Career",
+      "bullets": [
+        "A README that leads with the problem and the numbers",
+        "Architecture diagram and the eval report in the repo",
+        "A short write-up or post: what failed and what you learned",
+        "Add your verifiable certificate link to LinkedIn"
+      ],
+      "takeaway": "Hiring managers read evals and trade-offs. Make them easy to find.",
+      "tone": "indigo"
+    },
+    {
+      "id": "final-exam-prep",
+      "title": "Before the final exam",
+      "eyebrow": "Final exam",
+      "bullets": [
+        "Redo the ten checkpoints; read every explanation",
+        "Re-read the 'Quick check' cards: the final reuses their ideas",
+        "Final: 90 minutes, multiple choice, short answers, two design questions",
+        "Up to three attempts; best score counts; pass mark 70%"
+      ],
+      "tone": "rose"
+    },
+    {
+      "id": "check-defend",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "A reviewer asks why you didn't fine-tune. Best answer?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Fine-tuning is too hard"
+          },
+          {
+            "id": "b",
+            "text": "Evals show prompting + retrieval already meet the quality bar within budget, so it is not justified yet"
+          },
+          {
+            "id": "c",
+            "text": "We ran out of time"
+          },
+          {
+            "id": "d",
+            "text": "Fine-tuning is always worse"
+          }
+        ],
+        "answer": "b",
+        "explain": "Tie the decision to the ladder from Module 7 and to your evidence."
+      },
+      "tone": "violet"
+    }
+  ]
+}

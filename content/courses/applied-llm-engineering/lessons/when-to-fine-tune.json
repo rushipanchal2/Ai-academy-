@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "ladder",
+      "title": "Climb the ladder before you fine-tune",
+      "eyebrow": "Module 7 · Fine-tuning",
+      "body": "Fine-tuning is the most expensive lever to build and maintain. Most problems are solved earlier on the ladder. Fine-tune when you have a narrow, stable, high-volume task, evals that prove the cheaper levers plateaued, and enough good data.",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Better prompt + examples",
+            "detail": "Hours. Fix instructions, add few-shot",
+            "icon": "text"
+          },
+          {
+            "title": "Structured output + validation",
+            "detail": "Days. Fix format failures",
+            "icon": "braces"
+          },
+          {
+            "title": "Retrieval",
+            "detail": "Days-weeks. Fix missing knowledge",
+            "icon": "database"
+          },
+          {
+            "title": "Fine-tune",
+            "detail": "Weeks. Fix behaviour, style, cost at scale",
+            "icon": "flask"
+          }
+        ]
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "what-ft-fixes",
+      "title": "What fine-tuning fixes, and what it doesn't",
+      "eyebrow": "Fit",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Good fit",
+          "tone": "good",
+          "items": [
+            "Consistent format or style at high volume",
+            "Narrow classification or extraction",
+            "Distilling a big model's skill into a small one",
+            "Cutting prompt length and latency"
+          ]
+        },
+        "right": {
+          "title": "Poor fit",
+          "tone": "bad",
+          "items": [
+            "Adding fresh or changing facts (use RAG)",
+            "Fixing missing evals or unclear specs",
+            "Tasks with a few hundred calls a month",
+            "Anything you can't measure"
+          ]
+        }
+      },
+      "takeaway": "Fine-tune for behaviour; retrieve for knowledge.",
+      "tone": "sky"
+    },
+    {
+      "id": "economics",
+      "title": "The economics: small tuned model vs large prompted model",
+      "eyebrow": "Cost",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "Frontier model, long prompt",
+            "value": 100,
+            "note": "baseline"
+          },
+          {
+            "label": "Mid model, few-shot",
+            "value": 22
+          },
+          {
+            "label": "8B fine-tuned, short prompt",
+            "value": 6,
+            "note": "self-hosted",
+            "highlight": true
+          },
+          {
+            "label": "3B distilled, short prompt",
+            "value": 3,
+            "note": "CPU/edge possible"
+          }
+        ],
+        "unit": "relative cost",
+        "caption": "Illustrative cost per 1M requests for a narrow extraction task. Includes amortised training only at high volume."
+      },
+      "tone": "emerald"
+    },
+    {
+      "id": "data-quality",
+      "title": "Data is the whole game",
+      "eyebrow": "Data",
+      "bullets": [
+        "Start from real inputs; outputs written or verified by experts",
+        "Hundreds of clean examples beat tens of thousands of noisy ones",
+        "Cover the edge cases and the 'refuse' cases",
+        "Deduplicate; split train/validation/test by source, not randomly",
+        "Keep a held-out set the training never sees"
+      ],
+      "takeaway": "Your eval set from Module 5 is not training data. Keep them separate.",
+      "tone": "amber"
+    },
+    {
+      "id": "synthetic-data",
+      "title": "Synthetic data, carefully",
+      "eyebrow": "Synthetic data",
+      "body": "A strong model can generate or label training data for a small one (distillation). Filter every example with your validators and judge, deduplicate, and mix in real data. Check the provider's terms: some prohibit using outputs to train competing models.",
+      "takeaway": "Filter synthetic data as hard as you'd filter a contractor's work.",
+      "tone": "rose"
+    },
+    {
+      "id": "decision-record",
+      "title": "Write the decision down",
+      "eyebrow": "Process",
+      "visual": {
+        "type": "code",
+        "lang": "text",
+        "code": "Decision: fine-tune 3B model for invoice line-item extraction\nVolume: ~400k docs/month, growing\nBaseline: mid-tier hosted model, few-shot, 93.1% field accuracy, ₹0.21/doc\nCandidate: QLoRA on 2,400 verified examples\nResult (held-out, 600 docs): 94.4% accuracy, ₹0.03/doc, p95 0.9s\nRisks: drift on new invoice formats -> weekly eval on fresh sample\nRollback: route alias back to hosted model (config change)",
+        "caption": "A one-screen record that a reviewer can challenge."
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "check-ft",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "Your assistant gives outdated answers about this month's pricing. Fine-tune?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Yes, retrain monthly"
+          },
+          {
+            "id": "b",
+            "text": "No: this is a knowledge problem, solve it with retrieval from the pricing source"
+          },
+          {
+            "id": "c",
+            "text": "Yes, with synthetic data"
+          },
+          {
+            "id": "d",
+            "text": "No, raise the temperature"
+          }
+        ],
+        "answer": "b",
+        "explain": "Changing facts belong in retrieval. Fine-tuning bakes in a snapshot that goes stale."
+      },
+      "tone": "violet"
+    }
+  ]
+}

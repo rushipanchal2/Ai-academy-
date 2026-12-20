@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "ladder",
+      "prompt": "Which should you try before fine-tuning? (Select all)",
+      "multi": true,
+      "options": [
+        {
+          "id": "a",
+          "text": "Better prompts and examples"
+        },
+        {
+          "id": "b",
+          "text": "Structured output with validation"
+        },
+        {
+          "id": "c",
+          "text": "Retrieval for missing knowledge"
+        },
+        {
+          "id": "d",
+          "text": "Training a model from scratch"
+        }
+      ],
+      "correct": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "Fine-tuning comes after cheaper levers plateau; training from scratch is almost never the answer."
+    },
+    {
+      "key": "knowledge",
+      "prompt": "Fine-tuning is a poor fit for:",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Consistent output style at high volume"
+        },
+        {
+          "id": "b",
+          "text": "Keeping answers current with frequently changing facts"
+        },
+        {
+          "id": "c",
+          "text": "Distilling a skill into a smaller model"
+        },
+        {
+          "id": "d",
+          "text": "Narrow classification"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Changing facts belong in retrieval."
+    },
+    {
+      "key": "lora",
+      "prompt": "LoRA reduces training cost mainly because:",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "It trains on fewer examples"
+        },
+        {
+          "id": "b",
+          "text": "It freezes base weights and trains small low-rank adapter matrices"
+        },
+        {
+          "id": "c",
+          "text": "It uses a smaller tokenizer"
+        },
+        {
+          "id": "d",
+          "text": "It skips the backward pass"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Only a tiny fraction of parameters is trained."
+    },
+    {
+      "key": "qlora",
+      "prompt": "QLoRA differs from LoRA in that:",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "It doesn't use adapters"
+        },
+        {
+          "id": "b",
+          "text": "The frozen base model is loaded in 4-bit to cut memory"
+        },
+        {
+          "id": "c",
+          "text": "It requires multiple GPUs"
+        },
+        {
+          "id": "d",
+          "text": "It only works for embeddings"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "4-bit base weights let 7-8B models train on a single modest GPU."
+    },
+    {
+      "key": "overfit",
+      "prompt": "Which is a sign of overfitting?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Validation loss rising while training loss falls"
+        },
+        {
+          "id": "b",
+          "text": "Both losses falling"
+        },
+        {
+          "id": "c",
+          "text": "Faster inference"
+        },
+        {
+          "id": "d",
+          "text": "Smaller adapter files"
+        }
+      ],
+      "correct": [
+        "a"
+      ],
+      "explanation": "Divergence between training and validation loss is the classic signal."
+    }
+  ]
+}

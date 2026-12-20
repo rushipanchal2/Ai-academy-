@@ -61,6 +61,20 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SEED_SAMPLE_DATA: ${{ vars.SEED_SAMPLE_DATA }}
 
+      # Course content is code: content/courses/* compiles to supabase/seeds/*.sql (pnpm content:seed, CI checks it is
+      # current). Each file is one transaction of deterministic-id upserts that never touch learner data, so re-running
+      # on every deploy is safe. Sample data (supabase/seed.sql) is NOT applied here.
+      - name: Publish course content
+        run: |
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          shopt -s nullglob
+          for f in supabase/seeds/*.sql; do
+            echo "publishing $f"
+            psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"
+          done
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
       # ---------------------------------------------------------------- web on Vercel (WEB_HOST=vercel)
       # Built here from this exact commit (turn Vercel's own Git deploys off, or the two race). The health gate
       # waits until SITE_URL serves *this* release; otherwise it rolls the alias back to the deployment that was live

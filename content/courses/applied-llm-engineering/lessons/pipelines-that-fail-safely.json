@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "chains-not-chats",
+      "title": "Most production LLM work is a pipeline, not a chat",
+      "eyebrow": "Module 2 · Pipelines",
+      "body": "Extract → classify → enrich → validate → store. Each step has a typed input and output, its own model tier, its own retry policy and its own eval. Pipelines are easier to test, cheaper to run and safer to change than one giant prompt doing everything.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "x",
+            "label": "Extract",
+            "detail": "small model, JSON",
+            "icon": "file"
+          },
+          {
+            "id": "c",
+            "label": "Classify",
+            "detail": "tiny model or rules",
+            "icon": "filter"
+          },
+          {
+            "id": "e",
+            "label": "Enrich",
+            "detail": "DB lookup, no LLM",
+            "icon": "database"
+          },
+          {
+            "id": "v",
+            "label": "Validate",
+            "detail": "schema + business rules",
+            "icon": "check"
+          },
+          {
+            "id": "s",
+            "label": "Store",
+            "detail": "idempotent upsert",
+            "icon": "server"
+          }
+        ]
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "validate-repair-retry",
+      "title": "Validate, repair, retry, then degrade",
+      "eyebrow": "Recovery ladder",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Validate",
+            "detail": "Parse with the schema; collect exact errors",
+            "icon": "check"
+          },
+          {
+            "title": "Repair",
+            "detail": "Send errors back once: 'fix these fields only'",
+            "icon": "refresh"
+          },
+          {
+            "title": "Retry on a stronger tier",
+            "detail": "Only if the repair also fails",
+            "icon": "zap"
+          },
+          {
+            "title": "Degrade safely",
+            "detail": "Partial result + flag for review, never invent",
+            "icon": "alert"
+          }
+        ]
+      },
+      "takeaway": "Every step needs a defined 'give up' state that is safe for users.",
+      "tone": "amber"
+    },
+    {
+      "id": "structured-output-modes",
+      "title": "Prefer native structured output when the provider has it",
+      "eyebrow": "Structured output",
+      "body": "Most major APIs can constrain output to a JSON schema (structured outputs / JSON mode / grammar-constrained decoding in open-source servers like vLLM). Constrained decoding guarantees shape, not truth, so you still validate meaning and keep the repair step for providers without it.",
+      "takeaway": "Constrained decoding removes parse errors; it doesn't remove wrong answers.",
+      "tone": "sky"
+    },
+    {
+      "id": "deterministic-first",
+      "title": "Use code wherever code can do it",
+      "eyebrow": "Cost and reliability",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "LLM step",
+          "tone": "neutral",
+          "items": [
+            "Reading messy free text",
+            "Judging tone or intent",
+            "Summarising for humans"
+          ]
+        },
+        "right": {
+          "title": "Code step",
+          "tone": "good",
+          "items": [
+            "Dates, currency, GSTIN checksum",
+            "Lookups, joins, dedup",
+            "Totals, tax maths, rounding"
+          ]
+        }
+      },
+      "takeaway": "LLMs extract; code computes. Never ask a model to add up GST.",
+      "tone": "emerald"
+    },
+    {
+      "id": "gstin-example",
+      "title": "Example: extracting an Indian GST invoice",
+      "eyebrow": "Worked example",
+      "visual": {
+        "type": "code",
+        "lang": "python",
+        "code": "class Invoice(BaseModel):\n    seller_gstin: str = Field(pattern=r\"^\\d{2}[A-Z]{5}\\d{4}[A-Z]\\dZ[A-Z\\d]$\")\n    invoice_no: str\n    invoice_date: date\n    taxable_paise: int\n    cgst_paise: int = 0\n    sgst_paise: int = 0\n    igst_paise: int = 0\n\ndef business_checks(inv: Invoice) -> list[str]:\n    errs = []\n    intra = inv.cgst_paise or inv.sgst_paise\n    if intra and inv.igst_paise:\n        errs.append(\"IGST and CGST/SGST cannot both be set\")\n    if intra and inv.cgst_paise != inv.sgst_paise:\n        errs.append(\"CGST must equal SGST\")\n    return errs",
+        "highlight": [
+          2,
+          13,
+          15
+        ],
+        "caption": "Shape in the schema, GST rules in code. Feed errs back in the repair prompt."
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "observability",
+      "title": "Log every step with the same trace id",
+      "eyebrow": "Observability",
+      "bullets": [
+        "Trace id from the request through every model and tool call",
+        "Per step: model, prompt version, tokens, latency, cost, outcome",
+        "Store failing inputs: they become tomorrow's golden-set cases",
+        "Redact PII before logs leave your boundary"
+      ],
+      "tone": "rose"
+    },
+    {
+      "id": "check-pipeline",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "Your extractor returns valid JSON where CGST ≠ SGST. What should the pipeline do first?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Store it, the schema passed"
+          },
+          {
+            "id": "b",
+            "text": "Send the specific rule error back for one repair attempt"
+          },
+          {
+            "id": "c",
+            "text": "Switch providers permanently"
+          },
+          {
+            "id": "d",
+            "text": "Ask the model to calculate GST itself"
+          }
+        ],
+        "answer": "b",
+        "explain": "Business-rule errors go into a targeted repair prompt. If repair fails, escalate a tier, then degrade to review, never silently store."
+      },
+      "tone": "violet"
+    }
+  ]
+}

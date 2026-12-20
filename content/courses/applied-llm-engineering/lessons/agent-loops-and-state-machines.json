@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "agent-definition",
+      "title": "An agent is a loop with a model choosing the next step",
+      "eyebrow": "Module 6 · Agents",
+      "body": "Observe → decide → act → observe again, until done or out of budget. That loop is powerful and dangerous in equal measure: each iteration costs money, can take an action, and can drift. Production agents make the loop explicit, bounded and observable.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "obs",
+            "label": "Observe",
+            "detail": "state + tool results",
+            "icon": "search"
+          },
+          {
+            "id": "plan",
+            "label": "Decide",
+            "detail": "model picks next action",
+            "icon": "brain"
+          },
+          {
+            "id": "guard",
+            "label": "Guard",
+            "detail": "budget, permission, policy",
+            "icon": "shield"
+          },
+          {
+            "id": "act",
+            "label": "Act",
+            "detail": "tool call",
+            "icon": "zap"
+          }
+        ],
+        "loop": {
+          "from": "act",
+          "to": "obs",
+          "label": "loop until done or budget spent"
+        }
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "workflow-vs-agent",
+      "title": "Prefer workflows; earn the agent",
+      "eyebrow": "Design choice",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Workflow (fixed steps)",
+          "tone": "good",
+          "items": [
+            "Steps known in advance",
+            "Predictable cost and latency",
+            "Easy to test each step",
+            "Most business processes fit here"
+          ]
+        },
+        "right": {
+          "title": "Agent (model-chosen steps)",
+          "tone": "neutral",
+          "items": [
+            "Path depends on what it finds",
+            "Variable cost; needs budgets",
+            "Needs trajectory-level evals",
+            "Research, debugging, open-ended ops"
+          ]
+        }
+      },
+      "takeaway": "Start with a workflow. Add model-chosen branching only where fixed steps truly fail.",
+      "tone": "amber"
+    },
+    {
+      "id": "state-machine",
+      "title": "Model the agent as a state machine",
+      "eyebrow": "Architecture",
+      "body": "Name the states (gathering, drafting, awaiting_approval, executing, done, failed) and the allowed transitions. The model proposes a transition; code checks it's legal. You get resumability after crashes, clear audit logs and a place to insert humans.",
+      "visual": {
+        "type": "code",
+        "lang": "ts",
+        "code": "type State = \"gathering\" | \"drafting\" | \"awaiting_approval\" | \"executing\" | \"done\" | \"failed\";\nconst allowed: Record<State, State[]> = {\n  gathering: [\"gathering\", \"drafting\", \"failed\"],\n  drafting: [\"awaiting_approval\", \"gathering\", \"failed\"],\n  awaiting_approval: [\"executing\", \"drafting\"],   // only a human moves this\n  executing: [\"done\", \"failed\"],\n  done: [], failed: [],\n};\nfunction transition(run: Run, next: State, by: \"model\" | \"human\") {\n  if (!allowed[run.state].includes(next)) throw new Error(\"illegal transition\");\n  if (run.state === \"awaiting_approval\" && by !== \"human\") throw new Error(\"needs human\");\n  return persist({ ...run, state: next, step: run.step + 1 });\n}",
+        "highlight": [
+          5,
+          11
+        ]
+      },
+      "tone": "sky"
+    },
+    {
+      "id": "budgets",
+      "title": "Every agent run carries hard budgets",
+      "eyebrow": "Budgets",
+      "visual": {
+        "type": "stats",
+        "items": [
+          {
+            "value": 12,
+            "label": "max steps per run",
+            "prefix": "",
+            "suffix": ""
+          },
+          {
+            "value": 25,
+            "label": "max cost per run",
+            "prefix": "₹",
+            "suffix": ""
+          },
+          {
+            "value": 180,
+            "label": "wall-clock limit",
+            "prefix": "",
+            "suffix": "s"
+          },
+          {
+            "value": 3,
+            "label": "max repeats of same tool+args",
+            "prefix": "",
+            "suffix": ""
+          }
+        ]
+      },
+      "takeaway": "When a budget runs out, stop and hand over with a summary. Never 'just one more step'.",
+      "tone": "rose"
+    },
+    {
+      "id": "loop-pathologies",
+      "title": "How agent loops go wrong",
+      "eyebrow": "Failure modes",
+      "bullets": [
+        "Repeating the same failing tool call: detect and break",
+        "Drifting from the goal: restate the goal each step",
+        "Context bloat: summarise old tool results",
+        "Hallucinated success: verify outcomes with a read-back",
+        "Over-delegation: sub-agents with no shared budget"
+      ],
+      "tone": "amber"
+    },
+    {
+      "id": "evaluate-trajectories",
+      "title": "Evaluate trajectories, not just final answers",
+      "eyebrow": "Agent evals",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Task suite",
+            "detail": "Realistic tasks with a checkable end state",
+            "icon": "target"
+          },
+          {
+            "title": "Run in a sandbox",
+            "detail": "Fake or test-mode tools, seeded data",
+            "icon": "flask"
+          },
+          {
+            "title": "Check the end state",
+            "detail": "Did the DB/files end up correct?",
+            "icon": "check"
+          },
+          {
+            "title": "Score the path",
+            "detail": "Steps, cost, illegal attempts, approvals asked",
+            "icon": "gauge"
+          }
+        ]
+      },
+      "tone": "emerald"
+    },
+    {
+      "id": "check-agent",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "A support process always does: look up order, check policy, draft reply. What should you build?",
+        "options": [
+          {
+            "id": "a",
+            "text": "A fully autonomous agent with all tools"
+          },
+          {
+            "id": "b",
+            "text": "A fixed workflow with an LLM in the draft step"
+          },
+          {
+            "id": "c",
+            "text": "A multi-agent swarm"
+          },
+          {
+            "id": "d",
+            "text": "A fine-tuned model"
+          }
+        ],
+        "answer": "b",
+        "explain": "The steps are known, so a workflow is cheaper, more predictable and easier to test."
+      },
+      "tone": "violet"
+    }
+  ]
+}

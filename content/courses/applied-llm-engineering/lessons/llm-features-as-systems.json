@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "prompt-is-the-small-part",
+      "title": "The prompt is the smallest part of an LLM feature",
+      "eyebrow": "Module 1 · Systems",
+      "body": "A demo is a prompt and an API key. A production feature is a **system**: input validation, retrieval, the model call, output validation, fallbacks, caching, logging, evals and a human escalation path. Most incidents happen in the parts around the model, not in the model itself.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "in",
+            "label": "Request",
+            "detail": "validate + authorize",
+            "icon": "shield"
+          },
+          {
+            "id": "ctx",
+            "label": "Context",
+            "detail": "retrieve, trim, redact",
+            "icon": "database"
+          },
+          {
+            "id": "model",
+            "label": "Model call",
+            "detail": "via gateway, with budget",
+            "icon": "brain"
+          },
+          {
+            "id": "check",
+            "label": "Validate",
+            "detail": "schema + policy checks",
+            "icon": "check"
+          },
+          {
+            "id": "out",
+            "label": "Respond",
+            "detail": "or fall back / escalate",
+            "icon": "message"
+          }
+        ]
+      },
+      "takeaway": "Design the system first; the prompt is one configurable component inside it.",
+      "tone": "violet"
+    },
+    {
+      "id": "three-budgets",
+      "title": "Every feature has three budgets: latency, cost, quality",
+      "eyebrow": "Budgets first",
+      "body": "Write them down before you choose a model. A support bot might need p95 under 4 s, under ₹0.40 per conversation, and 95% correct answers on a golden set. Without numbers, every model debate is opinion.",
+      "visual": {
+        "type": "stats",
+        "items": [
+          {
+            "value": 4,
+            "label": "p95 latency target",
+            "prefix": "",
+            "suffix": "s"
+          },
+          {
+            "value": 0.4,
+            "label": "cost per conversation",
+            "prefix": "₹",
+            "suffix": ""
+          },
+          {
+            "value": 95,
+            "label": "golden-set accuracy",
+            "prefix": "",
+            "suffix": "%"
+          }
+        ]
+      },
+      "takeaway": "A budget turns 'which model is best?' into 'which model meets our numbers cheapest?'",
+      "tone": "amber"
+    },
+    {
+      "id": "latency-anatomy",
+      "title": "Where the seconds go",
+      "eyebrow": "Latency",
+      "body": "Latency is time to first token (queueing + prompt processing, grows with input length) plus output tokens × per-token time. Long prompts hurt TTFT; long answers hurt total time. Streaming hides total time from users but not from downstream code that waits for the full JSON.",
+      "visual": {
+        "type": "stack",
+        "total": 4000,
+        "segments": [
+          {
+            "label": "network + auth",
+            "value": 150,
+            "tone": "sky"
+          },
+          {
+            "label": "retrieval",
+            "value": 350,
+            "tone": "indigo"
+          },
+          {
+            "label": "time to first token",
+            "value": 700,
+            "tone": "violet"
+          },
+          {
+            "label": "output tokens (300)",
+            "value": 2400,
+            "tone": "amber"
+          },
+          {
+            "label": "validation",
+            "value": 100,
+            "tone": "emerald"
+          }
+        ],
+        "unit": "ms",
+        "caption": "Illustrative p50 for a RAG answer on a hosted API. Measure yours."
+      },
+      "takeaway": "Cut output tokens first: they usually dominate wall-clock time.",
+      "tone": "sky"
+    },
+    {
+      "id": "cost-anatomy",
+      "title": "Cost is tokens × price × calls",
+      "eyebrow": "Cost",
+      "body": "Per request cost = input tokens × input price + output tokens × output price, multiplied by how many model calls one user action triggers. Agents and retries multiply calls silently. Output tokens are typically priced several times higher than input tokens.",
+      "visual": {
+        "type": "code",
+        "lang": "python",
+        "code": "def cost_inr(inp, out, calls, in_per_m, out_per_m, usd_inr=85):\n    usd = calls * (inp * in_per_m + out * out_per_m) / 1e6\n    return usd * usd_inr\n\n# 2,000 in / 400 out tokens, 3 calls per action,\n# $0.50 in / $1.50 out per million tokens\nprint(round(cost_inr(2000, 400, 3, 0.50, 1.50), 3))  # ≈ ₹0.408",
+        "highlight": [
+          2
+        ],
+        "caption": "Keep a cost function in your repo and run it on real traces, not guesses."
+      },
+      "takeaway": "Count calls per user action, not just tokens per call.",
+      "tone": "emerald"
+    },
+    {
+      "id": "quality-is-measured",
+      "title": "Quality is a number you measure, not a feeling",
+      "eyebrow": "Quality",
+      "bullets": [
+        "Golden set: 50-300 real inputs with expected outputs or rubrics",
+        "Deterministic checks first: schema valid, citations exist, no PII",
+        "LLM judge only for what code cannot check, and calibrate it",
+        "Track per-slice scores (language, document type, user tier)"
+      ],
+      "takeaway": "If you can't score it automatically, you can't change models or prompts safely.",
+      "tone": "rose"
+    },
+    {
+      "id": "failure-modes",
+      "title": "Design for the four ways LLM calls fail",
+      "eyebrow": "Failure modes",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "What breaks",
+          "tone": "bad",
+          "items": [
+            "Provider error, timeout or 429 rate limit",
+            "Valid JSON, wrong content",
+            "Invalid output (schema, refusal, truncation)",
+            "Slow tail: p99 10× p50"
+          ]
+        },
+        "right": {
+          "title": "What you build",
+          "tone": "good",
+          "items": [
+            "Retries with backoff + fallback model via gateway",
+            "Evals + post-checks + human review queue",
+            "Validate-repair-retry, then a safe default",
+            "Timeouts, streaming, async jobs for long work"
+          ]
+        }
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "sync-vs-async",
+      "title": "Not everything belongs in the request path",
+      "eyebrow": "Architecture",
+      "body": "If a task can take more than a few seconds or needs several model calls, run it as a job: enqueue, return an id, notify when done. Queues give you retries, rate limiting and backpressure for free. This academy grades exams that way: a worker leases answers with SKIP LOCKED and calls the model.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "api",
+            "label": "API",
+            "detail": "enqueue, return 202",
+            "icon": "server"
+          },
+          {
+            "id": "q",
+            "label": "Queue",
+            "detail": "Postgres / pg-boss",
+            "icon": "layers"
+          },
+          {
+            "id": "w",
+            "label": "Worker",
+            "detail": "lease, call model",
+            "icon": "bot"
+          },
+          {
+            "id": "db",
+            "label": "Result",
+            "detail": "store + notify",
+            "icon": "database"
+          }
+        ],
+        "loop": {
+          "from": "w",
+          "to": "q",
+          "label": "retry with backoff"
+        }
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "check-budget",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "A feature makes 4 model calls per user action and you need to halve cost. What do you look at first?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Switch to the cheapest model everywhere"
+          },
+          {
+            "id": "b",
+            "text": "Whether all 4 calls are needed, and which call carries most output tokens"
+          },
+          {
+            "id": "c",
+            "text": "Shorten the system prompt by 10%"
+          },
+          {
+            "id": "d",
+            "text": "Turn off streaming"
+          }
+        ],
+        "answer": "b",
+        "explain": "Call count and output tokens dominate. Removing or shrinking one call often beats a model swap that may break quality."
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "lab",
+      "title": "Lab for the weekend session",
+      "eyebrow": "Your turn",
+      "bullets": [
+        "Pick one LLM feature you have built or want to build",
+        "Write its latency, cost and quality budgets as numbers",
+        "Sketch the system: every box from request to response",
+        "Mark each box with how it fails and what the fallback is"
+      ],
+      "takeaway": "Bring the sketch to the live session; we review a few in design-review format.",
+      "tone": "emerald"
+    }
+  ]
+}

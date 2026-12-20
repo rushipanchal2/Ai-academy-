@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "why-hybrid",
+      "title": "Vectors miss exact terms; keywords miss meaning",
+      "eyebrow": "Module 3 · Hybrid search",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Vector search wins",
+          "tone": "good",
+          "items": [
+            "Paraphrases: 'money back' ≈ 'refund'",
+            "Cross-lingual matches",
+            "Vague natural-language questions"
+          ]
+        },
+        "right": {
+          "title": "Keyword (BM25/FTS) wins",
+          "tone": "good",
+          "items": [
+            "Codes and ids: GSTIN, SKU, error E-4012",
+            "Rare names and acronyms",
+            "Exact phrases from legal text"
+          ]
+        }
+      },
+      "takeaway": "Run both and fuse the rankings. It is the cheapest big win in retrieval.",
+      "tone": "violet"
+    },
+    {
+      "id": "pgvector",
+      "title": "pgvector: vectors next to your data",
+      "eyebrow": "pgvector",
+      "body": "Keeping vectors in Postgres means one transaction for documents, chunks and permissions, RLS on retrieval, and joins with business tables. HNSW indexes give fast approximate search; tune ef_search for the recall you need. Dedicated vector databases earn their place at much larger scale.",
+      "visual": {
+        "type": "code",
+        "lang": "sql",
+        "code": "create index on chunks using hnsw (embedding vector_cosine_ops)\n  with (m = 16, ef_construction = 64);\ncreate index on chunks using gin (fts);\n\nset hnsw.ef_search = 80;  -- higher = better recall, slower",
+        "highlight": [
+          1,
+          5
+        ]
+      },
+      "tone": "sky"
+    },
+    {
+      "id": "rrf",
+      "title": "Reciprocal Rank Fusion merges rankings without tuning",
+      "eyebrow": "Fusion",
+      "body": "RRF scores each document as the sum of 1 / (k + rank) over every ranked list it appears in, with k ≈ 60. Scores from different retrievers are not comparable, but ranks are, which is why RRF works well with no training.",
+      "visual": {
+        "type": "code",
+        "lang": "sql",
+        "code": "with v as (\n  select id, row_number() over (order by embedding <=> $1) as r\n  from chunks where tenant_id = $3 order by embedding <=> $1 limit 40\n), k as (\n  select id, row_number() over (order by ts_rank_cd(fts, q) desc) as r\n  from chunks, websearch_to_tsquery('simple', $2) q\n  where tenant_id = $3 and fts @@ q order by ts_rank_cd(fts, q) desc limit 40\n)\nselect id, sum(1.0 / (60 + r)) as score\nfrom (select * from v union all select * from k) both_lists\ngroup by id order by score desc limit 10;",
+        "highlight": [
+          9,
+          10
+        ],
+        "caption": "Hybrid retrieval in one SQL query. $3 = tenant filter applied in both branches."
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "filters-first",
+      "title": "Filter before you rank",
+      "eyebrow": "Filters",
+      "bullets": [
+        "Apply tenant, permission and date filters inside both retrievers",
+        "Post-filtering top-k can leave zero allowed results",
+        "With HNSW + selective filters, check recall: use iterative scans or partial indexes",
+        "Log how many candidates each retriever returned"
+      ],
+      "tone": "rose"
+    },
+    {
+      "id": "latency-budget",
+      "title": "Retrieval latency budget",
+      "eyebrow": "Performance",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "Query embedding (local)",
+            "value": 25,
+            "note": "ms"
+          },
+          {
+            "label": "HNSW top-40",
+            "value": 15
+          },
+          {
+            "label": "Full-text top-40",
+            "value": 10
+          },
+          {
+            "label": "RRF fuse",
+            "value": 2
+          },
+          {
+            "label": "Rerank 40 → 8",
+            "value": 180,
+            "note": "cross-encoder",
+            "highlight": true
+          }
+        ],
+        "unit": "ms",
+        "caption": "Illustrative numbers on a modest server with ~1M chunks. Reranking dominates; size candidates accordingly."
+      },
+      "tone": "emerald"
+    },
+    {
+      "id": "multilingual",
+      "title": "India-first: Hinglish, Hindi and transliteration",
+      "eyebrow": "Multilingual",
+      "body": "Users type 'refund kab milega' or mix scripts. Use a multilingual embedding model, keep the 'simple' text-search configuration (no English stemming on Hindi), and consider indexing a transliterated copy of key fields. Test with real queries in every language you support.",
+      "takeaway": "Build a golden set per language; averages hide a broken language.",
+      "tone": "indigo"
+    },
+    {
+      "id": "check-hybrid",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "A user searches for GSTIN 27AAPFU0939F1ZV and vector search returns nothing useful. Best fix?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Increase vector dimensions"
+          },
+          {
+            "id": "b",
+            "text": "Add keyword (full-text) retrieval and fuse it with RRF"
+          },
+          {
+            "id": "c",
+            "text": "Lower the similarity threshold to zero"
+          },
+          {
+            "id": "d",
+            "text": "Fine-tune the LLM"
+          }
+        ],
+        "answer": "b",
+        "explain": "Exact identifiers are a keyword problem. Hybrid retrieval catches them without hurting semantic recall."
+      },
+      "tone": "violet"
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "why-evals",
+      "title": "Change prompts and models with evidence, not vibes",
+      "eyebrow": "Module 5 · Evals",
+      "body": "An eval is a small set of real inputs with what a good output must contain, plus code that scores your system on them. With it, a prompt tweak or model swap becomes an experiment: run, compare, keep or revert.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "set",
+            "label": "Golden set",
+            "detail": "30-100 real inputs",
+            "icon": "target"
+          },
+          {
+            "id": "run",
+            "label": "Run system",
+            "detail": "same settings",
+            "icon": "flask"
+          },
+          {
+            "id": "score",
+            "label": "Score",
+            "detail": "code checks first",
+            "icon": "check"
+          },
+          {
+            "id": "cmp",
+            "label": "Compare",
+            "detail": "vs last version",
+            "icon": "gauge"
+          }
+        ]
+      },
+      "tone": "sky"
+    },
+    {
+      "id": "start-small",
+      "title": "Start with 30 cases this week",
+      "eyebrow": "Getting started",
+      "bullets": [
+        "Copy real questions from users, tickets or logs",
+        "Write what a good answer must include and must not include",
+        "Tag each case: language, topic, difficulty",
+        "Include a few that should be refused or answered 'I don't know'"
+      ],
+      "takeaway": "Thirty real cases beat three hundred invented ones.",
+      "tone": "emerald"
+    },
+    {
+      "id": "code-checks",
+      "title": "Score with code wherever you can",
+      "eyebrow": "Scoring",
+      "visual": {
+        "type": "code",
+        "lang": "python",
+        "code": "def score(case, output):\n    checks = {\n        \"valid_json\": is_valid_json(output),\n        \"has_facts\": all(f in output for f in case[\"must_include\"]),\n        \"no_banned\": not any(b in output for b in case[\"must_not\"]),\n        \"cites_source\": bool(re.search(r\"\\[\\d+\\]\", output)),\n    }\n    return all(checks.values()), checks",
+        "caption": "Fast, free and repeatable. Use an LLM judge only for what code can't check."
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "averages-hide",
+      "title": "Look at slices, not just the average",
+      "eyebrow": "Reading results",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "English",
+            "value": 92
+          },
+          {
+            "label": "Hindi",
+            "value": 85
+          },
+          {
+            "label": "Hinglish",
+            "value": 64,
+            "note": "needs work",
+            "highlight": true
+          },
+          {
+            "label": "Follow-ups",
+            "value": 80
+          }
+        ],
+        "unit": "% pass",
+        "caption": "One average of 84% would hide the Hinglish problem."
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "next-steps",
+      "title": "Where to go from here",
+      "eyebrow": "What's next",
+      "body": "You now know tokens, prompting, structured output, retrieval, tools and evals. The paid **Applied LLM Engineering** program goes deep on each: production RAG with reranking, calibrated LLM judges and CI gates, guarded agents, fine-tuning small models, serving costs and AI security, with graded projects and live weekend sessions.",
+      "takeaway": "Pass the final check below to claim your free, verifiable certificate.",
+      "tone": "violet"
+    },
+    {
+      "id": "check-evals",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "You change a prompt and it 'feels better'. What should you do before shipping?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Ship it"
+          },
+          {
+            "id": "b",
+            "text": "Run your golden set and compare to the previous version, slice by slice"
+          },
+          {
+            "id": "c",
+            "text": "Ask a friend"
+          },
+          {
+            "id": "d",
+            "text": "Switch to a bigger model too"
+          }
+        ],
+        "answer": "b",
+        "explain": "Evals turn 'feels better' into a measured result and catch regressions you didn't notice."
+      },
+      "tone": "sky"
+    }
+  ]
+}

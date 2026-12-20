@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "links",
+      "kind": "descriptive",
+      "prompt": "Repository link, demo link (or 5-minute recording) and a one-paragraph summary: the user, the problem, and what your product does.",
+      "points": 10,
+      "rubric": "Full marks: working links; a specific user and problem; clear description of the product. Zero if links are missing or secrets are committed."
+    },
+    {
+      "key": "architecture",
+      "kind": "descriptive",
+      "prompt": "Architecture and trade-offs: describe the data flow end to end, the model tiers and gateway routes, and at least three significant trade-offs you made with the alternatives you rejected.",
+      "points": 25,
+      "rubric": "Score against: clear end-to-end flow; gateway with aliases and fallback; at least three trade-offs, each with the alternative and the reason (ideally evidence); uses at least three course modules appropriately. Weight 25% of the capstone rubric."
+    },
+    {
+      "key": "evaluation",
+      "kind": "descriptive",
+      "prompt": "Evaluation report: golden set size and sources, slices, metrics (deterministic and judge-based), results per slice, judge calibration if used, and the top three failure modes with analysis.",
+      "points": 25,
+      "rubric": "Score against: ≥50 cases; per-slice results; appropriate metrics for the system type; calibration evidence for any judge; honest failure analysis with next steps. Honest weaknesses with analysis score higher than unexplained perfect numbers. Weight 25%."
+    },
+    {
+      "key": "reliability",
+      "kind": "descriptive",
+      "prompt": "Reliability and safety: validation on model outputs, retries and fallbacks, approval gates, threat model (data flows, three-leg check, mitigations) and how personal data is handled (redaction, retention, consent).",
+      "points": 20,
+      "rubric": "Score against: validation on every model output; bounded retries and fallback; approval for irreversible actions; a threat model naming injection and exfiltration paths with design-level mitigations; DPDP-aware handling of personal data. Weight 20%."
+    },
+    {
+      "key": "cost",
+      "kind": "descriptive",
+      "prompt": "Cost and performance: cost per request and per active user per month in ₹, p50/p95 latency, and what breaks first at 10× load and how you'd handle it.",
+      "points": 15,
+      "rubric": "Score against: numbers derived from measured tokens and real prices; latency measured, not estimated; a credible 10× analysis (rate limits, GPU capacity, DB) with a mitigation. Weight 15%."
+    },
+    {
+      "key": "reflection",
+      "kind": "descriptive",
+      "prompt": "What would you do with one more month, and what did you learn that changed how you build AI features?",
+      "points": 5,
+      "rubric": "Score against: specific, prioritised next steps tied to the evaluation results; genuine reflection. Communication and clarity across the whole submission also count here. Weight 5% plus overall communication."
+    }
+  ]
+}

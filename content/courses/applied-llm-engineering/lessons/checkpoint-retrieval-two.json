@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "cross",
+      "prompt": "A cross-encoder reranker is used on a short candidate list because:",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "It is less accurate than embeddings"
+        },
+        {
+          "id": "b",
+          "text": "Every query-document pair needs its own model pass, so cost grows with candidates"
+        },
+        {
+          "id": "c",
+          "text": "It can only read 10 documents"
+        },
+        {
+          "id": "d",
+          "text": "It needs a GPU per document"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "No precomputation is possible, so you apply it only to the top few dozen candidates."
+    },
+    {
+      "key": "rewrite",
+      "prompt": "A user asks 'and for annual plans?' after a pricing question. What should happen before retrieval?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Search the literal text"
+        },
+        {
+          "id": "b",
+          "text": "Rewrite into a standalone query using conversation history"
+        },
+        {
+          "id": "c",
+          "text": "Ask the user to rephrase"
+        },
+        {
+          "id": "d",
+          "text": "Skip retrieval"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Follow-ups lack context; a fast model rewrites them into standalone queries."
+    },
+    {
+      "key": "recall",
+      "prompt": "recall@k measures:",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "How many claims are supported"
+        },
+        {
+          "id": "b",
+          "text": "The share of questions where a gold passage appears in the top k"
+        },
+        {
+          "id": "c",
+          "text": "Answer length"
+        },
+        {
+          "id": "d",
+          "text": "Token cost"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "It's the core retrieval metric; set k to what you put in the prompt."
+    },
+    {
+      "key": "faith",
+      "prompt": "Which design makes an LLM faithfulness judge most auditable?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Ask for a 1-10 score"
+        },
+        {
+          "id": "b",
+          "text": "Require a supporting quote per claim and check it exists in the context"
+        },
+        {
+          "id": "c",
+          "text": "Use temperature 1"
+        },
+        {
+          "id": "d",
+          "text": "Use the same model that wrote the answer, unprompted"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Quotes can be verified by code, which catches judge hallucinations."
+    },
+    {
+      "key": "diagnose",
+      "prompt": "High recall but low faithfulness. Which actions help? (Select all)",
+      "multi": true,
+      "options": [
+        {
+          "id": "a",
+          "text": "Rerank to fewer, better passages"
+        },
+        {
+          "id": "b",
+          "text": "Verify citations and strip unsupported claims"
+        },
+        {
+          "id": "c",
+          "text": "Re-chunk the corpus"
+        },
+        {
+          "id": "d",
+          "text": "Tighten grounding instructions"
+        }
+      ],
+      "correct": [
+        "a",
+        "b",
+        "d"
+      ],
+      "explanation": "The retriever is fine; the fix is in generation and verification."
+    }
+  ]
+}

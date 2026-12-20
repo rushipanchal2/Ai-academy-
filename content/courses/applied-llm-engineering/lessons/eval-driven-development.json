@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "evals-are-tests",
+      "title": "Evals are the unit tests of AI features",
+      "eyebrow": "Module 5 · Evals",
+      "body": "Without evals, every prompt tweak or model swap is a gamble you discover in production. With them, you change things on purpose: write the failing case, change the system, watch the score move, check nothing else regressed.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "fail",
+            "label": "Failure found",
+            "detail": "prod trace or review",
+            "icon": "alert"
+          },
+          {
+            "id": "case",
+            "label": "Add eval case",
+            "detail": "to the golden set",
+            "icon": "target"
+          },
+          {
+            "id": "change",
+            "label": "Change system",
+            "detail": "prompt, model, retrieval",
+            "icon": "code"
+          },
+          {
+            "id": "run",
+            "label": "Run evals",
+            "detail": "all slices",
+            "icon": "flask"
+          },
+          {
+            "id": "ship",
+            "label": "Ship if no regressions",
+            "detail": "CI gate",
+            "icon": "check"
+          }
+        ],
+        "loop": {
+          "from": "run",
+          "to": "change",
+          "label": "iterate"
+        }
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "eval-pyramid",
+      "title": "The eval pyramid",
+      "eyebrow": "Layers",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "Deterministic checks",
+            "value": 70,
+            "note": "schema, regex, citations",
+            "highlight": true
+          },
+          {
+            "label": "Reference comparisons",
+            "value": 20,
+            "note": "exact / fuzzy / numeric"
+          },
+          {
+            "label": "LLM-as-judge",
+            "value": 8,
+            "note": "subjective quality"
+          },
+          {
+            "label": "Human review",
+            "value": 2,
+            "note": "calibration + edge cases"
+          }
+        ],
+        "unit": "% of checks",
+        "caption": "Push checks down the pyramid: cheaper, faster, never flaky."
+      },
+      "takeaway": "Every check you can write as code should be code.",
+      "tone": "sky"
+    },
+    {
+      "id": "golden-set-anatomy",
+      "title": "Anatomy of a golden-set case",
+      "eyebrow": "Data",
+      "visual": {
+        "type": "code",
+        "lang": "json",
+        "code": "{\n  \"id\": \"refund-017\",\n  \"slice\": [\"refunds\", \"hinglish\"],\n  \"input\": \"mera refund kab tak aayega? order ord_8f2k1m9x0q3z\",\n  \"expect\": {\n    \"must_include\": [\"5-7 working days\"],\n    \"must_cite\": [\"policy/refunds#timelines\"],\n    \"must_not\": [\"guarantee\", \"today\"],\n    \"rubric\": \"Polite, states the timeline, offers escalation if late\"\n  },\n  \"source\": \"ticket#44871 (redacted)\",\n  \"added\": \"2026-11-02\"\n}",
+        "highlight": [
+          3,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "judge-design",
+      "title": "Designing an LLM judge that you can trust",
+      "eyebrow": "LLM-as-judge",
+      "bullets": [
+        "One criterion per judge call; binary or 3-point scale, not 1-10",
+        "Give the rubric and a pass/fail example of each",
+        "Ask for reasoning plus a quote before the verdict",
+        "Use a different, stronger model than the one being judged",
+        "Randomise order in pairwise comparisons to cancel position bias"
+      ],
+      "tone": "rose"
+    },
+    {
+      "id": "calibrate",
+      "title": "Calibrate the judge against humans",
+      "eyebrow": "Calibration",
+      "body": "Label 50-100 cases yourself, run the judge, and measure agreement (accuracy or Cohen's kappa). Below ~0.8 agreement, fix the rubric or examples before trusting it. Re-check whenever you change the judge model or prompt, exactly like you would re-validate a test fixture.",
+      "visual": {
+        "type": "stats",
+        "items": [
+          {
+            "value": 0.86,
+            "label": "judge vs human agreement",
+            "prefix": "",
+            "suffix": ""
+          },
+          {
+            "value": 100,
+            "label": "human-labelled cases",
+            "prefix": "",
+            "suffix": ""
+          },
+          {
+            "value": 3,
+            "label": "rubric revisions",
+            "prefix": "",
+            "suffix": ""
+          }
+        ]
+      },
+      "takeaway": "An uncalibrated judge is a random number generator with confidence.",
+      "tone": "emerald"
+    },
+    {
+      "id": "slices",
+      "title": "Averages hide failures: report by slice",
+      "eyebrow": "Slices",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "English",
+            "value": 94
+          },
+          {
+            "label": "Hindi",
+            "value": 88
+          },
+          {
+            "label": "Hinglish",
+            "value": 71,
+            "note": "needs work",
+            "highlight": true
+          },
+          {
+            "label": "Tables in PDFs",
+            "value": 76
+          },
+          {
+            "label": "Follow-up questions",
+            "value": 83
+          }
+        ],
+        "unit": "% pass",
+        "caption": "One overall score of 87% would hide the Hinglish problem."
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "check-evals",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "Your judge rates answers 1-10 and scores drift between runs. Best first fix?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Average five runs"
+          },
+          {
+            "id": "b",
+            "text": "Switch to binary pass/fail per criterion with examples and a required quote"
+          },
+          {
+            "id": "c",
+            "text": "Use temperature 1.5"
+          },
+          {
+            "id": "d",
+            "text": "Remove the rubric"
+          }
+        ],
+        "answer": "b",
+        "explain": "Narrow, binary criteria with examples are far more stable and easy to calibrate against human labels."
+      },
+      "tone": "violet"
+    }
+  ]
+}

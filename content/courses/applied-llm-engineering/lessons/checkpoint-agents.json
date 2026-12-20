@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "workflow",
+      "prompt": "When should you build a fixed workflow instead of an autonomous agent?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Never; agents are always better"
+        },
+        {
+          "id": "b",
+          "text": "When the steps are known in advance"
+        },
+        {
+          "id": "c",
+          "text": "When you have a large budget"
+        },
+        {
+          "id": "d",
+          "text": "When the task uses tools"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Known steps mean predictable cost and easier testing; agents are for genuinely open-ended paths."
+    },
+    {
+      "key": "state",
+      "prompt": "What is the main benefit of modelling an agent as an explicit state machine?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Fewer tokens per call"
+        },
+        {
+          "id": "b",
+          "text": "Code enforces legal transitions, runs are resumable and auditable, and humans can be inserted at defined states"
+        },
+        {
+          "id": "c",
+          "text": "The model becomes smarter"
+        },
+        {
+          "id": "d",
+          "text": "No need for tools"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "The model proposes, code disposes. That's how you get control and audit."
+    },
+    {
+      "key": "budget",
+      "prompt": "An agent run hits its step budget. What should it do?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Continue until the task is done"
+        },
+        {
+          "id": "b",
+          "text": "Stop, summarise progress and hand over"
+        },
+        {
+          "id": "c",
+          "text": "Silently restart"
+        },
+        {
+          "id": "d",
+          "text": "Double the budget automatically"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Budgets are hard limits; hand-over keeps cost and behaviour bounded."
+    },
+    {
+      "key": "mcp",
+      "prompt": "Which statements about MCP servers are true? (Select all)",
+      "multi": true,
+      "options": [
+        {
+          "id": "a",
+          "text": "They run with the permissions you grant them"
+        },
+        {
+          "id": "b",
+          "text": "Their tool descriptions are untrusted input to the model"
+        },
+        {
+          "id": "c",
+          "text": "They make tool calls safe automatically"
+        },
+        {
+          "id": "d",
+          "text": "Third-party servers should be pinned and reviewed"
+        }
+      ],
+      "correct": [
+        "a",
+        "b",
+        "d"
+      ],
+      "explanation": "MCP standardises the interface; it doesn't make tools safe. Review, pin, scope."
+    },
+    {
+      "key": "approval",
+      "prompt": "Which actions should require human approval? (Select all)",
+      "multi": true,
+      "options": [
+        {
+          "id": "a",
+          "text": "Issuing a refund"
+        },
+        {
+          "id": "b",
+          "text": "Searching the knowledge base"
+        },
+        {
+          "id": "c",
+          "text": "Emailing customers"
+        },
+        {
+          "id": "d",
+          "text": "Deleting user data"
+        }
+      ],
+      "correct": [
+        "a",
+        "c",
+        "d"
+      ],
+      "explanation": "Irreversible or outward-facing actions need a human; reads don't."
+    }
+  ]
+}

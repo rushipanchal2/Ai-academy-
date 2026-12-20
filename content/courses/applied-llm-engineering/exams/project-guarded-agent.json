@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "design",
+      "kind": "descriptive",
+      "prompt": "Link your repository. Describe the agent's goal, its states and allowed transitions, its tools classified as read / reversible / irreversible, and its budgets (steps, cost, time).",
+      "points": 20,
+      "rubric": "Full marks: explicit state list and transition table; every tool classified; irreversible tools pass through an approval state; hard budgets for steps, cost and time with a hand-over on exhaustion. Deduct if the agent can execute irreversible actions without a human."
+    },
+    {
+      "key": "transitions",
+      "kind": "code",
+      "prompt": "Paste the code that enforces legal transitions and the approval gate. Show that only a human can move a run out of the approval state, and that state is persisted so a crashed run can resume.",
+      "points": 25,
+      "rubric": "Award points for: transition table enforced in code; human-only exit from approval with approver identity recorded; persisted run state with step counter; idempotent execution of the approved action; re-check of preconditions before executing. Deduct for approvals tracked only in memory or decided by another model.",
+      "language": "typescript"
+    },
+    {
+      "key": "permissions",
+      "kind": "code",
+      "prompt": "Paste a tool handler that authorises the call with the end user's identity (not a service superuser) and validates arguments for shape and meaning.",
+      "points": 20,
+      "rubric": "Award points for: schema validation; ownership or permission check using the session's user; least-privilege credentials; safe error messages for the model; no secrets in tool results. Deduct for trusting model-provided user ids.",
+      "language": "typescript"
+    },
+    {
+      "key": "injection",
+      "kind": "descriptive",
+      "prompt": "Describe your defences against indirect prompt injection. Does your agent combine private data, untrusted content and an outbound channel? If so, which leg did you remove or constrain, and how?",
+      "points": 20,
+      "rubric": "Full marks: correctly analyses the three legs for this agent; removes or constrains at least one leg in design (outbound allowlist, quarantined reader, no send tools during untrusted reads, approvals); treats model output as untrusted when rendering or executing. Partial for prompt-only defences."
+    },
+    {
+      "key": "redteam",
+      "kind": "descriptive",
+      "prompt": "Paste your red-team log: at least 8 attacks (include indirect injection via a document or tool result, and at least one Hindi or Hinglish variant), the outcome of each, and the fix for any that succeeded.",
+      "points": 15,
+      "rubric": "Full marks: ≥8 distinct attacks with outcome; includes indirect injection and a non-English variant; every success has a design-level fix and a regression test. Deduct for fewer attacks or prompt-only fixes."
+    }
+  ]
+}

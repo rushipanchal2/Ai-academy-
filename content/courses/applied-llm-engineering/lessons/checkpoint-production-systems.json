@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "budgets",
+      "prompt": "Which set of numbers should exist before you pick a model for a feature?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Parameter count and context length"
+        },
+        {
+          "id": "b",
+          "text": "Latency, cost and quality budgets measured on a golden set"
+        },
+        {
+          "id": "c",
+          "text": "Benchmark leaderboard rank"
+        },
+        {
+          "id": "d",
+          "text": "Number of providers supported"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Budgets turn model selection into a measurable decision; leaderboards don't reflect your task."
+    },
+    {
+      "key": "latency",
+      "prompt": "A RAG answer is slow. Prompt is 3k tokens, answer is 800 tokens. What usually dominates wall-clock time?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Tokenization"
+        },
+        {
+          "id": "b",
+          "text": "Generating the 800 output tokens"
+        },
+        {
+          "id": "c",
+          "text": "Network round trip"
+        },
+        {
+          "id": "d",
+          "text": "JSON parsing"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Output tokens are generated sequentially; each one is a forward pass."
+    },
+    {
+      "key": "calls",
+      "prompt": "Cost per user action is best estimated as:",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Input tokens × input price"
+        },
+        {
+          "id": "b",
+          "text": "(input × in-price + output × out-price) × model calls per action"
+        },
+        {
+          "id": "c",
+          "text": "Monthly subscription ÷ users"
+        },
+        {
+          "id": "d",
+          "text": "Output tokens only"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Agents and retries multiply calls, and output is usually priced higher than input."
+    },
+    {
+      "key": "fallback",
+      "prompt": "Which errors should trigger a gateway fallback to another provider? (Select all)",
+      "multi": true,
+      "options": [
+        {
+          "id": "a",
+          "text": "HTTP 429 rate limit"
+        },
+        {
+          "id": "b",
+          "text": "Timeout"
+        },
+        {
+          "id": "c",
+          "text": "Answer that fails your eval"
+        },
+        {
+          "id": "d",
+          "text": "HTTP 503 from the provider"
+        }
+      ],
+      "correct": [
+        "a",
+        "b",
+        "d"
+      ],
+      "explanation": "Fallback handles transport and availability errors. Bad content is a quality problem handled by validation and evals."
+    },
+    {
+      "key": "async",
+      "prompt": "Which task belongs in a background job rather than the request path?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Autocomplete of a search box"
+        },
+        {
+          "id": "b",
+          "text": "Grading a 10-question descriptive exam with an LLM"
+        },
+        {
+          "id": "c",
+          "text": "Validating a form field"
+        },
+        {
+          "id": "d",
+          "text": "Rendering a cached page"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Multi-call, slow, retryable work goes to a queue with leases and retries."
+    }
+  ]
+}

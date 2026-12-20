@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "overview",
+      "kind": "descriptive",
+      "prompt": "Link your repository and describe your corpus (source, size, languages), your chunking strategy and why, and your embedding model and why.",
+      "points": 15,
+      "rubric": "Full marks: repository link; corpus described with size and languages; chunking strategy justified (structure-aware or small-to-big preferred over naive fixed-size, or a measured reason otherwise); embedding model choice justified on multilingual needs, licence or measured recall; embedding model recorded per row for re-embedding. Deduct for no justification."
+    },
+    {
+      "key": "hybrid-sql",
+      "kind": "code",
+      "prompt": "Paste your hybrid retrieval query or function: vector + full-text retrieval with tenant or permission filters applied inside both retrievers, fused with Reciprocal Rank Fusion (or justify another fusion).",
+      "points": 25,
+      "rubric": "Award points for: both a vector (pgvector or equivalent) and a lexical (FTS/BM25) branch; filters applied inside each branch before limiting; RRF with k≈60 or a justified alternative; parameterised queries (no string-interpolated user input); a sensible candidate count for reranking. Deduct heavily for post-filtering only or SQL injection risk.",
+      "language": "sql"
+    },
+    {
+      "key": "citations",
+      "kind": "code",
+      "prompt": "Paste the code that verifies citations in the generated answer: every cited passage id must be among the retrieved passages, and every quoted span must appear in that passage. Show what happens to unsupported sentences.",
+      "points": 25,
+      "rubric": "Award points for: parsing citation markers; checking ids against retrieved set; verifying quotes appear (normalised whitespace) in the cited passage; dropping, flagging or regenerating unsupported sentences; returning 'not in the sources' when nothing is supported. Deduct for trusting the model's citations without checking.",
+      "language": "python"
+    },
+    {
+      "key": "evals",
+      "kind": "descriptive",
+      "prompt": "Report recall@k (k = passages you put in the prompt), MRR and faithfulness on a golden set of at least 30 questions, including some not-answerable questions. Compare at least two configurations (e.g. vector-only vs hybrid, or with vs without reranker).",
+      "points": 25,
+      "rubric": "Full marks: golden set ≥30 with not-answerable cases; recall@k, MRR and faithfulness reported for ≥2 configurations; faithfulness method described (claims + supporting quotes preferred); a conclusion tied to the numbers. Deduct for single configuration, missing metrics, or no not-answerable handling."
+    },
+    {
+      "key": "failure",
+      "kind": "descriptive",
+      "prompt": "Pick one failure from your golden set. Was it retrieval or generation? How do you know, and what change fixed or would fix it?",
+      "points": 10,
+      "rubric": "Full marks: correctly localises the failure using retrieval metrics vs faithfulness; proposes a fix that matches the stage (ingestion/rewrite/hybrid for retrieval; grounding/rerank/verification for generation); shows before/after if fixed."
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "lora",
+      "title": "LoRA: train a tiny adapter, not the whole model",
+      "eyebrow": "Module 7 · LoRA",
+      "body": "LoRA freezes the base weights and learns low-rank update matrices for selected layers (often the attention projections). Trainable parameters drop to well under 1% of the model, so training fits on one GPU, adapters are megabytes, and one base model can serve many adapters.",
+      "visual": {
+        "type": "stats",
+        "items": [
+          {
+            "value": 0.5,
+            "label": "of weights trained (typical)",
+            "prefix": "<",
+            "suffix": "%"
+          },
+          {
+            "value": 16,
+            "label": "rank r (common start)",
+            "prefix": "",
+            "suffix": ""
+          },
+          {
+            "value": 50,
+            "label": "adapter size",
+            "prefix": "~",
+            "suffix": " MB"
+          },
+          {
+            "value": 1,
+            "label": "GPU for a 7-8B model",
+            "prefix": "",
+            "suffix": ""
+          }
+        ]
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "qlora",
+      "title": "QLoRA: LoRA on a 4-bit quantized base",
+      "eyebrow": "QLoRA",
+      "body": "QLoRA loads the frozen base model in 4-bit (NF4) and trains LoRA adapters in higher precision on top. Memory drops enough to tune 7-8B models on a single free-tier T4 or P100 notebook GPU with small batches. Quality is usually close to full-precision LoRA for narrow tasks.",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "Full fine-tune 8B",
+            "value": 120,
+            "note": "multi-GPU"
+          },
+          {
+            "label": "LoRA 8B (bf16)",
+            "value": 22
+          },
+          {
+            "label": "QLoRA 8B (4-bit)",
+            "value": 10,
+            "note": "fits a 16 GB GPU",
+            "highlight": true
+          }
+        ],
+        "unit": "GB VRAM",
+        "caption": "Approximate training memory with short sequences and small batches. Long sequences need more."
+      },
+      "tone": "sky"
+    },
+    {
+      "id": "hyperparams",
+      "title": "Starting hyperparameters that usually work",
+      "eyebrow": "Recipe",
+      "visual": {
+        "type": "code",
+        "lang": "python",
+        "code": "peft_config = LoraConfig(\n    r=16, lora_alpha=32, lora_dropout=0.05,\n    target_modules=[\"q_proj\", \"k_proj\", \"v_proj\", \"o_proj\"],\n    task_type=\"CAUSAL_LM\",\n)\nargs = SFTConfig(\n    num_train_epochs=2, learning_rate=2e-4,\n    per_device_train_batch_size=4, gradient_accumulation_steps=4,\n    max_length=1024, eval_strategy=\"steps\", eval_steps=50,\n    bf16=True,  # use fp16 on GPUs without bf16 (T4)\n)",
+        "highlight": [
+          2,
+          7
+        ],
+        "caption": "Hugging Face PEFT + TRL. Watch validation loss; stop when it rises."
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "overfitting",
+      "title": "Signs you are overfitting",
+      "eyebrow": "Pitfalls",
+      "bullets": [
+        "Validation loss rises while training loss keeps falling",
+        "Outputs copy training examples word for word",
+        "General abilities degrade (catastrophic forgetting)",
+        "Great on held-out set from the same source, poor on fresh data"
+      ],
+      "takeaway": "Evaluate on fresh production samples, not just a random split.",
+      "tone": "rose"
+    },
+    {
+      "id": "distillation",
+      "title": "Distillation: a big teacher trains a small student",
+      "eyebrow": "Distillation",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "inputs",
+            "label": "Real inputs",
+            "detail": "unlabelled, diverse",
+            "icon": "files"
+          },
+          {
+            "id": "teacher",
+            "label": "Teacher model",
+            "detail": "frontier, careful prompt",
+            "icon": "brain"
+          },
+          {
+            "id": "filter",
+            "label": "Filter",
+            "detail": "validators + judge",
+            "icon": "filter"
+          },
+          {
+            "id": "student",
+            "label": "Student SLM",
+            "detail": "LoRA fine-tune",
+            "icon": "flask"
+          },
+          {
+            "id": "eval",
+            "label": "Eval vs teacher",
+            "detail": "held-out set",
+            "icon": "gauge"
+          }
+        ]
+      },
+      "takeaway": "The student is capped by the teacher and your filter. Invest in both.",
+      "tone": "emerald"
+    },
+    {
+      "id": "serving-adapters",
+      "title": "Shipping the tuned model",
+      "eyebrow": "Deployment",
+      "bullets": [
+        "Merge the adapter for one model, or serve many adapters on one base (vLLM multi-LoRA)",
+        "Quantize the merged model for serving (GGUF, AWQ) and re-run evals",
+        "Register model + adapter version in your gateway as a new alias",
+        "Canary it like any model upgrade"
+      ],
+      "tone": "indigo"
+    },
+    {
+      "id": "check-lora",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "Why can one GPU serve many LoRA fine-tunes of the same base model?",
+        "options": [
+          {
+            "id": "a",
+            "text": "LoRA models are tiny base models"
+          },
+          {
+            "id": "b",
+            "text": "Adapters are small deltas loaded on top of one shared frozen base"
+          },
+          {
+            "id": "c",
+            "text": "LoRA doesn't need a GPU"
+          },
+          {
+            "id": "d",
+            "text": "Each adapter is quantized to 1 bit"
+          }
+        ],
+        "answer": "b",
+        "explain": "The base weights are shared; each adapter adds only small low-rank matrices, so servers can swap or batch them."
+      },
+      "tone": "violet"
+    }
+  ]
+}

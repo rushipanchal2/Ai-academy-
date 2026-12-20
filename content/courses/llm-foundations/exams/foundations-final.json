@@ -1,0 +1,425 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "tokens",
+      "kind": "single",
+      "prompt": "What do LLMs actually read and write?",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Words"
+        },
+        {
+          "id": "b",
+          "text": "Characters"
+        },
+        {
+          "id": "c",
+          "text": "Tokens (integer ids for sub-word pieces)"
+        },
+        {
+          "id": "d",
+          "text": "Sentences"
+        }
+      ],
+      "correct_option_ids": [
+        "c"
+      ],
+      "explanation": "Tokenizers map text to integer token ids."
+    },
+    {
+      "key": "indic",
+      "kind": "single",
+      "prompt": "Why can Hindi text cost more than English for the same meaning?",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Hindi is longer"
+        },
+        {
+          "id": "b",
+          "text": "Tokenizers trained mostly on English split Indic scripts into more tokens"
+        },
+        {
+          "id": "c",
+          "text": "Providers charge more for Hindi"
+        },
+        {
+          "id": "d",
+          "text": "It doesn't"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "More tokens means more cost and less context room."
+    },
+    {
+      "key": "temp",
+      "kind": "single",
+      "prompt": "Temperature 0 makes decoding:",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Random"
+        },
+        {
+          "id": "b",
+          "text": "Greedy (most likely token)"
+        },
+        {
+          "id": "c",
+          "text": "Slower"
+        },
+        {
+          "id": "d",
+          "text": "Multilingual"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "T=0 picks the top token each step."
+    },
+    {
+      "key": "context",
+      "kind": "single",
+      "prompt": "What happens when prompt + answer exceed the context window?",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "The model compresses it"
+        },
+        {
+          "id": "b",
+          "text": "The request fails or input must be truncated"
+        },
+        {
+          "id": "c",
+          "text": "It's free"
+        },
+        {
+          "id": "d",
+          "text": "Nothing"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Budget the window: instructions, context, history and answer."
+    },
+    {
+      "key": "prompt-version",
+      "kind": "single",
+      "prompt": "Why version prompts?",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "To make them longer"
+        },
+        {
+          "id": "b",
+          "text": "So changes are reviewed, logged and can be rolled back with evals"
+        },
+        {
+          "id": "c",
+          "text": "Providers require it"
+        },
+        {
+          "id": "d",
+          "text": "To save tokens"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Prompts are code."
+    },
+    {
+      "key": "schema",
+      "kind": "single",
+      "prompt": "A JSON Schema in a request guarantees:",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Correct facts"
+        },
+        {
+          "id": "b",
+          "text": "Output shape you can validate"
+        },
+        {
+          "id": "c",
+          "text": "Faster answers"
+        },
+        {
+          "id": "d",
+          "text": "Lower cost"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Shape, not truth."
+    },
+    {
+      "key": "repair",
+      "kind": "single",
+      "prompt": "Model output fails validation. The best first step is:",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Store it anyway"
+        },
+        {
+          "id": "b",
+          "text": "Send the exact errors back for one repair attempt"
+        },
+        {
+          "id": "c",
+          "text": "Switch providers forever"
+        },
+        {
+          "id": "d",
+          "text": "Ask the user to fix it"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Validate, repair, retry, then degrade safely."
+    },
+    {
+      "key": "chunking",
+      "kind": "single",
+      "prompt": "Why chunk documents before embedding?",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Embeddings only accept one word"
+        },
+        {
+          "id": "b",
+          "text": "To retrieve focused passages that fit the context window"
+        },
+        {
+          "id": "c",
+          "text": "To reduce storage to zero"
+        },
+        {
+          "id": "d",
+          "text": "For styling"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Focused chunks retrieve precisely."
+    },
+    {
+      "key": "citations",
+      "kind": "single",
+      "prompt": "A RAG answer cites passage [3]. How do you trust it?",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Trust the model"
+        },
+        {
+          "id": "b",
+          "text": "Check in code that [3] was retrieved and supports the claim"
+        },
+        {
+          "id": "c",
+          "text": "Ask the model if it's sure"
+        },
+        {
+          "id": "d",
+          "text": "Raise temperature"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Citations must be verifiable by a program."
+    },
+    {
+      "key": "hybrid",
+      "kind": "single",
+      "prompt": "Which query is hardest for pure vector search?",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "'how do I get my money back'"
+        },
+        {
+          "id": "b",
+          "text": "An exact code like GSTIN 27AAPFU0939F1ZV"
+        },
+        {
+          "id": "c",
+          "text": "'is there a refund?'"
+        },
+        {
+          "id": "d",
+          "text": "'cancel my plan'"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Exact ids need keyword search."
+    },
+    {
+      "key": "tool-runs",
+      "kind": "single",
+      "prompt": "In tool calling, the model:",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Executes code on your server"
+        },
+        {
+          "id": "b",
+          "text": "Returns a request with a tool name and arguments"
+        },
+        {
+          "id": "c",
+          "text": "Has your database password"
+        },
+        {
+          "id": "d",
+          "text": "Sends emails directly"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Your code decides and acts."
+    },
+    {
+      "key": "tool-auth",
+      "kind": "single",
+      "prompt": "Tool arguments should be treated as:",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Trusted"
+        },
+        {
+          "id": "b",
+          "text": "Untrusted input: validate and authorise"
+        },
+        {
+          "id": "c",
+          "text": "Comments"
+        },
+        {
+          "id": "d",
+          "text": "Logs"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "They come from a model that may be wrong or manipulated."
+    },
+    {
+      "key": "eval-why",
+      "kind": "single",
+      "prompt": "The main purpose of an eval set is to:",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Train the model"
+        },
+        {
+          "id": "b",
+          "text": "Measure quality so changes are evidence-based"
+        },
+        {
+          "id": "c",
+          "text": "Reduce latency"
+        },
+        {
+          "id": "d",
+          "text": "Replace tests"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Measure before and after every change."
+    },
+    {
+      "key": "slices",
+      "kind": "single",
+      "prompt": "Your eval average rises but Hinglish drops sharply. You should:",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Ship"
+        },
+        {
+          "id": "b",
+          "text": "Investigate the slice before shipping"
+        },
+        {
+          "id": "c",
+          "text": "Delete Hinglish cases"
+        },
+        {
+          "id": "d",
+          "text": "Ignore it"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "Averages hide failures for specific users."
+    },
+    {
+      "key": "refuse",
+      "kind": "single",
+      "prompt": "When retrieved sources don't contain the answer, a good RAG system:",
+      "points": 1,
+      "options": [
+        {
+          "id": "a",
+          "text": "Guesses"
+        },
+        {
+          "id": "b",
+          "text": "Says it's not in the sources"
+        },
+        {
+          "id": "c",
+          "text": "Uses a bigger model"
+        },
+        {
+          "id": "d",
+          "text": "Returns an error page"
+        }
+      ],
+      "correct_option_ids": [
+        "b"
+      ],
+      "explanation": "'I don't know' beats a confident hallucination."
+    }
+  ]
+}

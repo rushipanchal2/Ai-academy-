@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "model-decides-code-acts",
+      "title": "The model decides, your code acts",
+      "eyebrow": "Module 2 · Tools",
+      "body": "With tool calling, the model never executes anything. It returns a **request**: a tool name plus JSON arguments. Your code validates the arguments, checks permissions, runs the tool and sends the result back. Every security property lives in that middle step.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "u",
+            "label": "User turn",
+            "detail": "question + tool list",
+            "icon": "user"
+          },
+          {
+            "id": "m",
+            "label": "Model",
+            "detail": "emits tool_call JSON",
+            "icon": "brain"
+          },
+          {
+            "id": "v",
+            "label": "Your code",
+            "detail": "validate, authorize",
+            "icon": "shield"
+          },
+          {
+            "id": "t",
+            "label": "Tool",
+            "detail": "runs with caller's rights",
+            "icon": "zap"
+          },
+          {
+            "id": "r",
+            "label": "Model",
+            "detail": "writes final answer",
+            "icon": "message"
+          }
+        ],
+        "loop": {
+          "from": "t",
+          "to": "m",
+          "label": "tool result as a message"
+        }
+      },
+      "takeaway": "Treat tool arguments like untrusted user input, because that is what they are.",
+      "tone": "violet"
+    },
+    {
+      "id": "tool-schema",
+      "title": "A tool definition is an API contract",
+      "eyebrow": "Schemas",
+      "visual": {
+        "type": "code",
+        "lang": "json",
+        "code": "{\n  \"name\": \"refund_order\",\n  \"description\": \"Refund a paid order. Only for orders the user owns. Ask before calling if the amount is unclear.\",\n  \"input_schema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"order_id\": { \"type\": \"string\", \"pattern\": \"^ord_[a-z0-9]{12}$\" },\n      \"amount_paise\": { \"type\": \"integer\", \"minimum\": 1 },\n      \"reason\": { \"type\": \"string\", \"enum\": [\"duplicate\", \"not_delivered\", \"other\"] }\n    },\n    \"required\": [\"order_id\", \"amount_paise\", \"reason\"],\n    \"additionalProperties\": false\n  }\n}",
+        "highlight": [
+          3,
+          7,
+          8,
+          9
+        ],
+        "caption": "Descriptions are prompts: say when to use the tool and when not to."
+      },
+      "takeaway": "Tight types (patterns, enums, integers in paise) remove whole classes of model mistakes.",
+      "tone": "sky"
+    },
+    {
+      "id": "descriptions-matter",
+      "title": "Tool descriptions steer behaviour more than system prompts",
+      "eyebrow": "Design",
+      "bullets": [
+        "Say what it does, when to use it and when NOT to",
+        "Name units explicitly: paise, UTC, ISO dates",
+        "Fewer, sharper tools beat many overlapping ones",
+        "Return compact, structured results with ids, not prose",
+        "Put error hints in results: 'order not found, ask for id'"
+      ],
+      "tone": "amber"
+    },
+    {
+      "id": "validate-twice",
+      "title": "Validate twice: shape, then meaning",
+      "eyebrow": "Validation",
+      "body": "Schema validation (Zod, Pydantic) catches wrong shapes. Then check **meaning** in code: does this user own the order, is the amount at most what was paid, is the refund window open? The model can produce perfectly typed arguments that are still not allowed.",
+      "visual": {
+        "type": "code",
+        "lang": "ts",
+        "code": "const args = RefundArgs.parse(call.arguments);          // shape\nconst order = await db.order(args.order_id);\nif (!order || order.userId !== session.userId) return err(\"not_found\");\nif (args.amount_paise > order.paidPaise) return err(\"amount_exceeds_paid\");\nreturn refunds.create(args, { idempotencyKey: call.id });  // meaning ok",
+        "highlight": [
+          3,
+          4,
+          5
+        ]
+      },
+      "tone": "rose"
+    },
+    {
+      "id": "idempotent-side-effects",
+      "title": "Side effects must be idempotent",
+      "eyebrow": "Idempotency",
+      "body": "Models repeat calls, networks retry, users double-click. Give every side-effecting tool an idempotency key (the tool call id, or a hash of the intent) and enforce it with a unique constraint in the database, so the second identical call returns the first result.",
+      "takeaway": "If a tool moves money or sends messages, a unique index is your real guardrail.",
+      "tone": "emerald"
+    },
+    {
+      "id": "parallel-calls",
+      "title": "Parallel tool calls: fast, but order is not guaranteed",
+      "eyebrow": "Concurrency",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Safe in parallel",
+          "tone": "good",
+          "items": [
+            "Independent reads (weather, search, lookup)",
+            "Pure functions (math, formatting)",
+            "Idempotent writes with distinct keys"
+          ]
+        },
+        "right": {
+          "title": "Run sequentially",
+          "tone": "neutral",
+          "items": [
+            "Writes that depend on each other's results",
+            "Anything with a budget or quota to check",
+            "Steps that need human approval first"
+          ]
+        }
+      },
+      "tone": "sky"
+    },
+    {
+      "id": "forcing-and-limits",
+      "title": "Control the loop: tool choice and step limits",
+      "eyebrow": "Controls",
+      "bullets": [
+        "tool_choice none / auto / required / specific tool",
+        "Max tool rounds per request (e.g. 5), then answer or escalate",
+        "Per-tool timeouts and result size caps",
+        "Strip secrets and internal ids from results before returning"
+      ],
+      "tone": "indigo"
+    },
+    {
+      "id": "check-tools",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "The model calls refund_order with valid JSON for an order owned by another user. Where must this be stopped?",
+        "options": [
+          {
+            "id": "a",
+            "text": "In the system prompt"
+          },
+          {
+            "id": "b",
+            "text": "In your tool handler, by checking ownership against the session"
+          },
+          {
+            "id": "c",
+            "text": "By the provider's safety filter"
+          },
+          {
+            "id": "d",
+            "text": "By the JSON schema"
+          }
+        ],
+        "answer": "b",
+        "explain": "Only your code knows who the caller is. Authorization must happen in the handler with the caller's identity, never via instructions to the model."
+      },
+      "tone": "violet"
+    }
+  ]
+}

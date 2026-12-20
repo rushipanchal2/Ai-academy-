@@ -9,7 +9,8 @@ flowchart LR
   pr[feature/* PR] -->|CI green, squash| main
   main --> imgs[service images<br/>ghcr …:sha, amd64+arm64]
   imgs --> mig[supabase db push<br/>forward-only]
-  mig --> web{WEB_HOST}
+  mig --> content[publish course content<br/>supabase/seeds/*.sql]
+  content --> web{WEB_HOST}
   web -->|vercel| v[vercel build + deploy --prod]
   web -->|server| s[web image :sha-env<br/>SSH compose up --wait]
   v --> gate[/api/health.release == sha?/]
@@ -27,6 +28,11 @@ flowchart LR
 - **Schema never rolls back.** Migrations are forward-only and must be *expand/contract*: a release may only add
   (tables, nullable columns, functions); removing or renaming waits until no live or rollback-target release uses it.
   To undo a schema change, ship a new migration.
+- **Course content ships with code.** After migrations, every `supabase/seeds/*.sql` (compiled from
+  `content/courses/*` by `pnpm content:seed`) is applied with `psql -v ON_ERROR_STOP=1`, one transaction per course:
+  deterministic-id upserts of courses, lessons, decks, quizzes, exams and questions, plus insert-if-absent launch
+  coupons. Learner rows are never written. A seed that would delete an exam question learners already answered aborts
+  the deploy on purpose (retire the exam instead). Sample data (`supabase/seed.sql`) is never applied by Deploy.
 - Queue: job-level `deploy-<env>` concurrency, shared by Deploy and Rollback, so they never overlap.
 - Builds from before this pipeline report `release: null`; Rollback accepts any healthy answer for those.
 

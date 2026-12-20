@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "phases",
+      "prompt": "Which phase of inference is memory-bandwidth-bound and sets tokens per second?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Prefill"
+        },
+        {
+          "id": "b",
+          "text": "Decode"
+        },
+        {
+          "id": "c",
+          "text": "Tokenization"
+        },
+        {
+          "id": "d",
+          "text": "Detokenization"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Decode generates one token per step and re-reads weights and KV cache each time."
+    },
+    {
+      "key": "kv",
+      "prompt": "For a fixed model, what grows the KV cache?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Number of tokens in flight: context length × concurrent sequences"
+        },
+        {
+          "id": "b",
+          "text": "Vocabulary size"
+        },
+        {
+          "id": "c",
+          "text": "Number of GPUs"
+        },
+        {
+          "id": "d",
+          "text": "Temperature"
+        }
+      ],
+      "correct": [
+        "a"
+      ],
+      "explanation": "Each token of each active sequence stores keys and values per layer."
+    },
+    {
+      "key": "batching",
+      "prompt": "Continuous batching improves throughput by:",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Running one request at a time"
+        },
+        {
+          "id": "b",
+          "text": "Adding and removing sequences at each decode step"
+        },
+        {
+          "id": "c",
+          "text": "Increasing temperature"
+        },
+        {
+          "id": "d",
+          "text": "Disabling the KV cache"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "The GPU stays busy instead of waiting for the longest sequence in a static batch."
+    },
+    {
+      "key": "selfhost",
+      "prompt": "Self-hosting an open model is most likely cheaper than an API when:",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Traffic is low and spiky"
+        },
+        {
+          "id": "b",
+          "text": "Utilisation is sustained and high, or a small tuned model replaces a large one"
+        },
+        {
+          "id": "c",
+          "text": "You need the newest frontier model"
+        },
+        {
+          "id": "d",
+          "text": "You have no ops capacity"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Idle GPUs cost the same as busy ones."
+    },
+    {
+      "key": "cache",
+      "prompt": "Which caching practices are correct? (Select all)",
+      "multi": true,
+      "options": [
+        {
+          "id": "a",
+          "text": "Put static instructions and tool definitions first in the prompt"
+        },
+        {
+          "id": "b",
+          "text": "Scope semantic cache keys by tenant and permissions"
+        },
+        {
+          "id": "c",
+          "text": "Cache personalised answers globally"
+        },
+        {
+          "id": "d",
+          "text": "Invalidate cached answers when sources change"
+        }
+      ],
+      "correct": [
+        "a",
+        "b",
+        "d"
+      ],
+      "explanation": "Static prefixes enable prefix caching; caches must be scoped and invalidated."
+    }
+  ]
+}

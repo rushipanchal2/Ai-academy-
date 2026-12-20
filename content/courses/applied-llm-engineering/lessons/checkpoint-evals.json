@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "key": "pyramid",
+      "prompt": "Which checks should make up most of your eval suite?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "LLM-as-judge scores"
+        },
+        {
+          "id": "b",
+          "text": "Deterministic code checks (schema, regex, citations)"
+        },
+        {
+          "id": "c",
+          "text": "Human review"
+        },
+        {
+          "id": "d",
+          "text": "User surveys"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Cheap, fast and never flaky; use judges only where code can't decide."
+    },
+    {
+      "key": "judge",
+      "prompt": "Which LLM-judge design is most reliable?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "1-10 score for overall quality"
+        },
+        {
+          "id": "b",
+          "text": "Binary verdict per criterion, with rubric, examples and a required quote"
+        },
+        {
+          "id": "c",
+          "text": "Same model as the system under test, no rubric"
+        },
+        {
+          "id": "d",
+          "text": "Temperature 1 for diversity"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Narrow binary criteria with evidence are stable and calibratable."
+    },
+    {
+      "key": "calib",
+      "prompt": "How do you know whether to trust an LLM judge?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "It's a frontier model"
+        },
+        {
+          "id": "b",
+          "text": "Measure its agreement with human labels on 50-100 cases"
+        },
+        {
+          "id": "c",
+          "text": "It explains itself"
+        },
+        {
+          "id": "d",
+          "text": "It agrees with itself on reruns"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Agreement with human labels is the only evidence that the judge measures what you care about."
+    },
+    {
+      "key": "slice",
+      "prompt": "Why report eval results per slice?",
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "Slices are cheaper"
+        },
+        {
+          "id": "b",
+          "text": "Averages hide regressions affecting specific languages, document types or user groups"
+        },
+        {
+          "id": "c",
+          "text": "CI tools require it"
+        },
+        {
+          "id": "d",
+          "text": "To reduce token usage"
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "A small slice can collapse while the average rises."
+    },
+    {
+      "key": "upgrade",
+      "prompt": "Steps of a safe model upgrade include: (Select all)",
+      "multi": true,
+      "options": [
+        {
+          "id": "a",
+          "text": "Golden-set comparison"
+        },
+        {
+          "id": "b",
+          "text": "Shadow traffic"
+        },
+        {
+          "id": "c",
+          "text": "Canary rollout"
+        },
+        {
+          "id": "d",
+          "text": "Pointing production at the provider's 'latest' alias"
+        }
+      ],
+      "correct": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "Pin versions; floating aliases change under you without an eval."
+    }
+  ]
+}

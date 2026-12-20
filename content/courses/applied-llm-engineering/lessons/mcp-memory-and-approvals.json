@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "mcp",
+      "title": "MCP: one protocol for tools and context",
+      "eyebrow": "Module 6 · MCP",
+      "body": "The Model Context Protocol standardises how an AI application discovers and calls tools, reads resources and uses prompts exposed by servers. Write a tool server once and any MCP-capable client can use it. The security model is still yours: an MCP server runs with whatever permissions you give it.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "host",
+            "label": "AI app (host)",
+            "detail": "Claude, IDE, your agent",
+            "icon": "bot"
+          },
+          {
+            "id": "client",
+            "label": "MCP client",
+            "detail": "one per server",
+            "icon": "link"
+          },
+          {
+            "id": "server",
+            "label": "MCP server",
+            "detail": "tools, resources, prompts",
+            "icon": "server"
+          },
+          {
+            "id": "sys",
+            "label": "Your system",
+            "detail": "DB, API, files",
+            "icon": "database"
+          }
+        ]
+      },
+      "tone": "violet"
+    },
+    {
+      "id": "mcp-security",
+      "title": "MCP servers are code you run with real permissions",
+      "eyebrow": "Security",
+      "bullets": [
+        "Pin and review third-party servers like any dependency",
+        "Least privilege: read-only tokens unless writes are required",
+        "Scope per user: the server acts as the caller, not as admin",
+        "Tool descriptions from servers are untrusted input to the model",
+        "Log every call with the user and arguments"
+      ],
+      "takeaway": "Installing an MCP server is granting an agent a capability. Review it like a permission.",
+      "tone": "rose"
+    },
+    {
+      "id": "memory-types",
+      "title": "Agent memory, in three layers",
+      "eyebrow": "Memory",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Short-term",
+          "tone": "neutral",
+          "items": [
+            "The current context window",
+            "Trimmed and summarised as it grows",
+            "Gone when the run ends"
+          ]
+        },
+        "right": {
+          "title": "Long-term",
+          "tone": "neutral",
+          "items": [
+            "Facts and preferences in a database",
+            "Retrieved like RAG, scoped per user",
+            "Editable and deletable by the user"
+          ]
+        }
+      },
+      "takeaway": "Long-term memory is user data: it needs consent, retention rules and a delete button.",
+      "tone": "sky"
+    },
+    {
+      "id": "approval-gates",
+      "title": "Human approval for anything irreversible",
+      "eyebrow": "Human in the loop",
+      "body": "Classify every tool: read, reversible write, irreversible (payments, emails, deletes, production changes). Irreversible actions pause the run in awaiting_approval, show the exact action and its effect, and continue only after a person approves. Approval is recorded with who and when.",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Runs automatically (logged)",
+          "tone": "good",
+          "items": [
+            "Read-only lookups and searches",
+            "Reversible writes: drafts, notes, tags",
+            "Internal summaries"
+          ]
+        },
+        "right": {
+          "title": "Pauses for a person",
+          "tone": "bad",
+          "items": [
+            "Sending email or WhatsApp to customers",
+            "Refunds, payouts, any money movement",
+            "Deleting data (approval + second person)"
+          ]
+        }
+      },
+      "takeaway": "This academy's rule: the LLM advises, code decides, humans approve money and messages.",
+      "tone": "amber"
+    },
+    {
+      "id": "approval-ux",
+      "title": "Make approval fast, or people rubber-stamp",
+      "eyebrow": "UX",
+      "bullets": [
+        "Show the diff or exact message, not the agent's summary of it",
+        "One click approve or reject, with an edit option",
+        "Batch low-risk approvals; never batch money movements",
+        "Expire stale approvals; re-check state before executing"
+      ],
+      "tone": "emerald"
+    },
+    {
+      "id": "this-academy",
+      "title": "Case study: how this academy's agents are gated",
+      "eyebrow": "Case study",
+      "body": "Content agents draft lessons and news; nothing publishes without passing a review gate stored in Postgres. Grading agents score descriptive answers, but low-confidence grades go to a human queue. Money and credentials are always human-only. The same rules you build in Project 4.",
+      "visual": {
+        "type": "flow",
+        "nodes": [
+          {
+            "id": "draft",
+            "label": "Agent drafts",
+            "detail": "news, lesson, grade",
+            "icon": "bot"
+          },
+          {
+            "id": "checks",
+            "label": "Automatic checks",
+            "detail": "schema, sources, score",
+            "icon": "check"
+          },
+          {
+            "id": "gate",
+            "label": "Gate",
+            "detail": "auto if safe, else queue",
+            "icon": "shield"
+          },
+          {
+            "id": "human",
+            "label": "Human decides",
+            "detail": "approve, edit, reject",
+            "icon": "user"
+          }
+        ]
+      },
+      "tone": "indigo"
+    },
+    {
+      "id": "check-mcp",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "An agent wants to email 2,000 learners about a schedule change. What should happen?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Send immediately, it's helpful"
+          },
+          {
+            "id": "b",
+            "text": "Pause for human approval showing the exact message and audience"
+          },
+          {
+            "id": "c",
+            "text": "Send to half and see"
+          },
+          {
+            "id": "d",
+            "text": "Let a second agent approve it"
+          }
+        ],
+        "answer": "b",
+        "explain": "Bulk outbound messages are irreversible. A person approves the exact content and audience; another agent's approval isn't a human decision."
+      },
+      "tone": "violet"
+    }
+  ]
+}

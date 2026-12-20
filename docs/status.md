@@ -8,6 +8,7 @@ _Last updated: 2026-12-20. Update this page in the PR that changes a phase, envi
 | 1 | Supabase Auth (email OTP, Google), RBAC, profiles (GSTIN/state), admin shell, audit log, notifications outbox | **Merged** (#1, #2) |
 | 2 | LMS v1: catalog, paths, player, quizzes, progress; course builder, live sessions, assignments | **Merged** (#3) |
 | 2.x | Free card-deck course "LLM Foundations for Builders" (`cards` lesson kind, content pipeline) | **Merged** (#13) |
+| Content | Flagship paid course "Applied LLM Engineering" (10 modules, 20 decks, 9 checkpoints, 4 rubric-graded projects, capstone, 90-min final; ₹39,999 list + `FOUNDING10K` ₹10,000 launch coupon), free course module 5 + final check, exams/coupons in the content pipeline, Deploy publishes `supabase/seeds/*.sql` to the deploy environment | built (content PR, pending) |
 | 3 | Razorpay checkout, HMAC webhooks, coupons, 18% GST invoice PDFs (`services/billing`) | **Merged** (#12); Razorpay test keys pending (Rishi) |
 | Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`) | **Merged** (#11) |
 | Agent ops | 24/7 agents worker: course content factory, AI news + digest, marketing (brand voice, social/blog/newsletter drafts, campaign calendar), review queue, `/news` (`services/agents`) | **Merged** (#17, landed with #11) |
@@ -47,6 +48,7 @@ One deployed environment, **test** (Rishi, 2026-12-20: build properly on test, p
 - [ ] Phase 5 per environment: `CERT_SIGNING_KEY` secret (required on production; optional on test, where credentials are unsigned without it).
 - [ ] Phase 6: confirm TDS treatment with the CA (rate, threshold, deduct at payout vs credit, learner rewards as commission); adjust `/admin/referrals` settings if needed.
 - [ ] Phase 6 follow-ups: RazorpayX payout automation + payout webhook; billing refunds calling `referrals.reverse_commission`; spend wallet credit at checkout; GST on registered affiliates' commission.
+- [ ] Flagship course: Rishi reviews the content (decks, rubrics, final exam) and the coupon window (`FOUNDING10K` ends 2027-03-31; edit in Admin → Billing). Capstone/project grading needs the exams grader + hub key on the environment.
 - [ ] Enable this docs site: Settings → Pages → Source "GitHub Actions", then repo variable `DOCS_PAGES=true`.
 - [ ] Decide: close docs PRs #4 and #5 (superseded by this site; they still name the old test project `dcqwtk…`).
 

@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "what-you-ship",
+      "title": "The capstone: ship a real AI product, then defend it",
+      "eyebrow": "Module 10 · Capstone",
+      "body": "Pick a problem with a real user (your team, a small business, your college, an Indian-language community). Ship a working product that uses at least three course modules, with an eval report, a cost model and a threat model. You present it in a live weekend design review.",
+      "takeaway": "Graded on engineering judgement and evidence, not on how impressive the demo looks.",
+      "tone": "violet"
+    },
+    {
+      "id": "project-ideas",
+      "title": "Ideas that make strong capstones",
+      "eyebrow": "Ideas",
+      "bullets": [
+        "GST invoice and expense assistant for small businesses (extraction + RAG + approvals)",
+        "Hinglish doubt-solver for one course with grounded citations",
+        "Support agent for a college admissions office with escalation",
+        "Contract clause finder with PII redaction and audit trail",
+        "Your own idea: approved in the week 9 live session"
+      ],
+      "tone": "sky"
+    },
+    {
+      "id": "requirements",
+      "title": "Minimum requirements",
+      "eyebrow": "Requirements",
+      "visual": {
+        "type": "compare",
+        "left": {
+          "title": "Must have",
+          "tone": "good",
+          "items": [
+            "Gateway with aliases and a fallback",
+            "Golden set ≥ 50 cases, per-slice results",
+            "Validation on every model output",
+            "Approval gate for any irreversible action",
+            "README with run instructions on free tiers"
+          ]
+        },
+        "right": {
+          "title": "Stretch",
+          "tone": "neutral",
+          "items": [
+            "Fine-tuned or distilled small model",
+            "Self-hosted serving with measured p95",
+            "Online monitoring dashboard",
+            "Red-team suite in CI"
+          ]
+        }
+      },
+      "tone": "amber"
+    },
+    {
+      "id": "milestones",
+      "title": "Four milestones, one per week",
+      "eyebrow": "Timeline",
+      "visual": {
+        "type": "steps",
+        "items": [
+          {
+            "title": "Week 9: spec",
+            "detail": "Users, budgets, architecture sketch, golden set v0",
+            "icon": "file"
+          },
+          {
+            "title": "Week 10: working slice",
+            "detail": "End-to-end path for one use case, traced",
+            "icon": "code"
+          },
+          {
+            "title": "Week 11: evals + hardening",
+            "detail": "Eval report, cost model, threat model, fixes",
+            "icon": "shield"
+          },
+          {
+            "title": "Week 12: ship + defend",
+            "detail": "Live demo and design review",
+            "icon": "target"
+          }
+        ]
+      },
+      "tone": "emerald"
+    },
+    {
+      "id": "deliverables",
+      "title": "What you submit",
+      "eyebrow": "Deliverables",
+      "bullets": [
+        "Repository link (public or shared with the instructor)",
+        "Demo link or a 5-minute screen recording",
+        "Eval report: method, golden set, per-slice results, known failures",
+        "Cost model per request and per user per month in ₹",
+        "Threat model: data flows, trifecta check, mitigations"
+      ],
+      "takeaway": "Submit through the Capstone exam on this course page; answer each section there.",
+      "tone": "indigo"
+    },
+    {
+      "id": "grading",
+      "title": "How the capstone is graded",
+      "eyebrow": "Rubric",
+      "visual": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "Architecture and trade-offs",
+            "value": 25
+          },
+          {
+            "label": "Evaluation quality and honesty",
+            "value": 25,
+            "highlight": true
+          },
+          {
+            "label": "Reliability and safety controls",
+            "value": 20
+          },
+          {
+            "label": "Cost and performance",
+            "value": 15
+          },
+          {
+            "label": "Communication and demo",
+            "value": 15
+          }
+        ],
+        "unit": "points",
+        "caption": "Pass mark: 70. The AI grader gives first-pass feedback; Rishi makes the final call in review."
+      },
+      "tone": "rose"
+    },
+    {
+      "id": "check-capstone",
+      "title": "Quick check",
+      "visual": {
+        "type": "check",
+        "question": "Your capstone demo works but the eval report shows 68% on Hindi queries. What should the report do?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Leave Hindi out"
+          },
+          {
+            "id": "b",
+            "text": "Report it honestly with the failure analysis and what you'd try next"
+          },
+          {
+            "id": "c",
+            "text": "Average it with English"
+          },
+          {
+            "id": "d",
+            "text": "Re-label cases until it passes"
+          }
+        ],
+        "answer": "b",
+        "explain": "Honest evaluation with clear analysis scores higher than a hidden weakness. Reviewers check the golden set."
+      },
+      "tone": "violet"
+    }
+  ]
+}

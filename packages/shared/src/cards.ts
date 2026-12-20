@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REVEAL_POLICIES, questionDef } from "./exams.js";
 
 /**
  * Card-deck lesson contract (lesson kind `cards`, stored in lesson_content.cards).
@@ -178,6 +179,43 @@ const LessonSpec = z.object({
   passPct: z.number().int().min(1).max(100).default(70),
 });
 
+// ------------------------------------------------------------------ exams + launch coupons (authoring shapes)
+// Exams compile to exams.exams/exams.questions (Phase 4 engine; certificate eligibility needs every published exam
+// passed). Questions are keyed so ids stay stable across edits; never delete a question learners have answered:
+// the seed refuses (FK from exams.answers) rather than silently dropping graded work.
+
+export const ExamQuestionSpec = z.intersection(z.object({ key: id }), questionDef);
+export type ExamQuestionSpec = z.infer<typeof ExamQuestionSpec>;
+
+/** content/courses/<slug>/exams/<exam-slug>.json */
+export const ExamQuestionsSpec = z.object({ version: z.literal(1), questions: z.array(ExamQuestionSpec).min(1).max(60) })
+  .refine((q) => new Set(q.questions.map((x) => x.key)).size === q.questions.length, { message: "duplicate question keys" });
+export type ExamQuestionsSpec = z.infer<typeof ExamQuestionsSpec>;
+
+const ExamEntry = z.object({
+  slug: id,
+  title: text(160),
+  description: z.string().trim().max(20000).optional(),
+  /** null/absent = untimed take-home (projects); minutes otherwise. */
+  durationMinutes: z.number().int().min(1).max(600).nullable().default(null),
+  passPct: z.number().int().min(0).max(100).default(60),
+  maxAttempts: z.number().int().min(1).max(50).nullable().default(null),
+  shuffleQuestions: z.boolean().default(true),
+  shuffleOptions: z.boolean().default(true),
+  reveal: z.enum(REVEAL_POLICIES).exclude(["after_close"]).default("after_submit"),
+});
+
+/** Seeded once (insert-if-absent by code): admins own it afterwards in Admin → Billing. */
+const CouponEntry = z.object({
+  code: z.string().regex(/^[A-Z0-9][A-Z0-9_-]{2,31}$/),
+  description: text(200),
+  percentOff: z.number().int().min(1).max(100).optional(),
+  amountOffPaise: z.number().int().positive().optional(),
+  maxRedemptions: z.number().int().positive().nullable().default(null),
+  perUserLimit: z.number().int().positive().default(1),
+  endsAt: z.iso.datetime({ offset: true }).nullable().default(null),
+}).refine((c) => (c.percentOff === undefined) !== (c.amountOffPaise === undefined), { message: "set exactly one of percentOff, amountOffPaise" });
+
 /** content/courses/<slug>/course.json; lesson payloads live in lessons/<lesson-slug>.json. */
 export const CourseManifest = z.object({
   slug: id,
@@ -191,6 +229,11 @@ export const CourseManifest = z.object({
   instructor: text(120),
   pricePaise: z.number().int().min(0),
   modules: z.array(z.object({ title: text(160), summary: text(1000), lessons: z.array(LessonSpec).min(1).max(20) })).min(1).max(20),
+  exams: z.array(ExamEntry).max(20).default([]),
+  coupons: z.array(CouponEntry).max(5).default([]),
 }).refine((c) => { const s = c.modules.flatMap((m) => m.lessons.map((l) => l.slug)); return new Set(s).size === s.length; },
-  { message: "duplicate lesson slugs" });
+  { message: "duplicate lesson slugs" })
+  .refine((c) => new Set(c.exams.map((e) => e.slug)).size === c.exams.length, { message: "duplicate exam slugs" })
+  .refine((c) => c.coupons.every((k) => k.amountOffPaise === undefined || k.amountOffPaise < c.pricePaise),
+    { message: "a flat coupon must leave a positive price (use percentOff: 100 for free access)" });
 export type CourseManifest = z.infer<typeof CourseManifest>;
