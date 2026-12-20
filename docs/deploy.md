@@ -48,6 +48,11 @@ stack (edge Caddy on 80/443 + monitoring) and a watchdog timer. Step by step: [S
 Point DNS (or an sslip.io name) at the server; the edge Caddy gets TLS certificates automatically. Test and production
 can share one server: each environment adds its own `sites/<env>.caddy`. Set `MANAGE_HOST=true` on only one of them.
 
+### Agents worker (compose profile `agents`)
+Secrets (`agents_app` DB URL, hub key `LLM_HUB_API_KEY`, `LLM_HUB_AGENT_SECRET`, `NTFY_TOPIC_URL`) live only in a
+server-side `agents.env`, never in GitHub. Server wiring comes with PR #18; worker setup:
+[Agents worker on the server](operations/agents-vm.md).
+
 ### GitHub → Settings → Environments
 Create `test` and `production`. On `production`: Required reviewers = you; Deployment branches = `main` only.
 

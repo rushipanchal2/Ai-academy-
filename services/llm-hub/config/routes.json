@@ -1,0 +1,151 @@
+{
+  "$comment": "Config-as-code for the LLM hub. Apps request an ALIAS, never a vendor model. A provider whose env vars are unset is skipped automatically, so adding a key in .env is all it takes to enable it. Limits are the free-tier ceilings we stay under (checked 2026-12-19; free tiers change often: the weekly model-sync job flags drift). CI (tests/catalog.test.ts) enforces the privacy invariants.",
+  "providers": {
+    "groq": {
+      "kind": "openai", "baseUrl": "https://api.groq.com/openai/v1", "apiKeyEnv": "GROQ_API_KEY",
+      "billing": "free", "trainsOnData": true, "resetTz": "UTC",
+      "signup": "https://console.groq.com/keys", "notes": "Fastest. ~30 RPM, 1,000 RPD, 6-12k TPM per model."
+    },
+    "gemini": {
+      "kind": "openai", "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai", "apiKeyEnv": "GEMINI_API_KEY",
+      "billing": "free", "trainsOnData": true, "resetTz": "America/Los_Angeles",
+      "signup": "https://aistudio.google.com/apikey", "notes": "Free tier trains on prompts. Limits per Google Cloud project; see aistudio.google.com/rate-limit."
+    },
+    "openrouter": {
+      "kind": "openai", "baseUrl": "https://openrouter.ai/api/v1", "apiKeyEnv": "OPENROUTER_API_KEY",
+      "billing": "free", "trainsOnData": true, "resetTz": "UTC",
+      "limits": { "rpm": 20, "rpd": 50 },
+      "headers": { "X-Title": "AI Academy LLM Hub" },
+      "signup": "https://openrouter.ai/settings/keys", "notes": "20 RPM / 50 RPD shared across all :free models (1,000 RPD after a one-time $10 top-up: raise limits.rpd)."
+    },
+    "cloudflare": {
+      "kind": "openai", "baseUrl": "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1", "apiKeyEnv": "CLOUDFLARE_API_TOKEN",
+      "requiresEnv": ["CLOUDFLARE_ACCOUNT_ID"],
+      "billing": "free", "trainsOnData": false, "resetTz": "UTC",
+      "signup": "https://dash.cloudflare.com/profile/api-tokens", "notes": "10,000 neurons/day free. Token needs Workers AI read permission."
+    },
+    "dashscope": {
+      "kind": "openai", "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "apiKeyEnv": "DASHSCOPE_API_KEY",
+      "billing": "trial", "trainsOnData": true, "resetTz": "UTC",
+      "signup": "https://modelstudio.console.alibabacloud.com/", "notes": "Alibaba Model Studio (Singapore). ~1M free tokens per model for 90 days. Turn ON 'Free Quota Only' in the console or calls bill after the grant."
+    },
+    "nvidia": {
+      "kind": "openai", "baseUrl": "https://integrate.api.nvidia.com/v1", "apiKeyEnv": "NVIDIA_API_KEY",
+      "billing": "trial", "trainsOnData": true, "terms": "evaluation", "resetTz": "UTC",
+      "limits": { "rpm": 40 }, "grant": { "requests": 1000 },
+      "signup": "https://build.nvidia.com/", "notes": "1,000 credits (request up to 5,000), 40 RPM. Developer Program terms are for prototyping: only keys with allow_eval_terms may use it."
+    },
+    "cerebras": {
+      "kind": "openai", "baseUrl": "https://api.cerebras.ai/v1", "apiKeyEnv": "CEREBRAS_API_KEY",
+      "billing": "trial", "trainsOnData": true, "resetTz": "UTC",
+      "signup": "https://cloud.cerebras.ai/", "notes": "Trial credits; remove or set CEREBRAS_API_KEY empty when the trial ends."
+    },
+    "huggingface": {
+      "kind": "openai", "baseUrl": "https://router.huggingface.co/v1", "apiKeyEnv": "HF_TOKEN",
+      "billing": "trial", "trainsOnData": true, "resetTz": "UTC",
+      "limits": { "rpm": 10, "rpd": 100 },
+      "signup": "https://huggingface.co/settings/tokens", "notes": "Inference Providers: small monthly free credit. Last-resort fallback."
+    },
+    "cohere": {
+      "kind": "openai", "baseUrl": "https://api.cohere.ai/compatibility/v1", "apiKeyEnv": "COHERE_API_KEY",
+      "billing": "trial", "trainsOnData": true, "terms": "evaluation", "resetTz": "UTC",
+      "limits": { "rpm": 20 }, "grant": { "requests": 1000 },
+      "signup": "https://dashboard.cohere.com/api-keys", "notes": "Trial key: 1,000 calls/month, non-production terms."
+    },
+    "anthropic": {
+      "kind": "anthropic", "baseUrl": "https://api.anthropic.com/v1", "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "billing": "paid", "trainsOnData": false, "resetTz": "UTC",
+      "signup": "https://console.anthropic.com/", "notes": "Optional paid, zero-training. Leave unset to stay at Rs 0. Set a hard spend cap in the console."
+    },
+    "gemini_paid": {
+      "kind": "openai", "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai", "apiKeyEnv": "GEMINI_PAID_API_KEY",
+      "billing": "paid", "trainsOnData": false, "resetTz": "America/Los_Angeles",
+      "signup": "https://aistudio.google.com/apikey", "notes": "Optional: key from a billing-enabled project (paid tier does not train). Set a budget cap."
+    },
+    "ollama": {
+      "kind": "openai", "baseUrl": "${OLLAMA_BASE_URL}/v1", "requiresEnv": ["OLLAMA_BASE_URL"],
+      "billing": "local", "trainsOnData": false, "resetTz": "UTC",
+      "signup": "https://ollama.com/download", "notes": "Self-hosted (Oracle Arm VM / laptop). Unlimited, private."
+    }
+  },
+  "models": {
+    "groq/gpt-oss-120b":        { "provider": "groq", "model": "openai/gpt-oss-120b", "limits": { "rpm": 30, "rpd": 1000, "tpm": 8000, "tpd": 200000 } },
+    "groq/gpt-oss-20b":         { "provider": "groq", "model": "openai/gpt-oss-20b", "limits": { "rpm": 30, "rpd": 1000, "tpm": 8000, "tpd": 200000 } },
+    "groq/llama-3.3-70b":       { "provider": "groq", "model": "llama-3.3-70b-versatile", "limits": { "rpm": 30, "rpd": 1000, "tpm": 12000, "tpd": 100000 } },
+    "groq/kimi-k2":             { "provider": "groq", "model": "moonshotai/kimi-k2-instruct-0905", "limits": { "rpm": 60, "rpd": 1000, "tpm": 10000, "tpd": 300000 } },
+    "groq/qwen3-32b":           { "provider": "groq", "model": "qwen/qwen3-32b", "limits": { "rpm": 60, "rpd": 1000, "tpm": 6000, "tpd": 500000 } },
+    "gemini/flash":             { "provider": "gemini", "model": "gemini-3.8-flash", "limits": { "rpm": 10, "rpd": 250, "tpm": 250000 } },
+    "gemini/flash-lite":        { "provider": "gemini", "model": "gemini-3.5-flash-lite", "limits": { "rpm": 15, "rpd": 1000, "tpm": 250000 } },
+    "gemini/embedding":         { "provider": "gemini", "model": "gemini-embedding-001", "kind": "embed", "limits": { "rpm": 100, "rpd": 1000 } },
+    "openrouter/gpt-oss-120b":  { "provider": "openrouter", "model": "openai/gpt-oss-120b:free" },
+    "openrouter/llama-3.3-70b": { "provider": "openrouter", "model": "meta-llama/llama-3.3-70b-instruct:free" },
+    "openrouter/qwen3-coder":   { "provider": "openrouter", "model": "qwen/qwen3-coder:free" },
+    "cloudflare/llama-3.3-70b": { "provider": "cloudflare", "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "limits": { "rpm": 60, "rpd": 300 } },
+    "cloudflare/llama-3.1-8b":  { "provider": "cloudflare", "model": "@cf/meta/llama-3.1-8b-instruct-fast", "limits": { "rpm": 120, "rpd": 1500 } },
+    "cloudflare/bge-m3":        { "provider": "cloudflare", "model": "@cf/baai/bge-m3", "kind": "embed", "limits": { "rpm": 300, "rpd": 3000 } },
+    "dashscope/qwen-plus":      { "provider": "dashscope", "model": "qwen-plus", "limits": { "rpm": 60 }, "grant": { "tokens": 1000000 } },
+    "dashscope/qwen-flash":     { "provider": "dashscope", "model": "qwen-flash", "limits": { "rpm": 60 }, "grant": { "tokens": 1000000 } },
+    "dashscope/qwen3-coder":    { "provider": "dashscope", "model": "qwen3-coder-plus", "limits": { "rpm": 60 }, "grant": { "tokens": 1000000 } },
+    "nvidia/deepseek-v3.1":     { "provider": "nvidia", "model": "deepseek-ai/deepseek-v3.1" },
+    "nvidia/llama-3.3-70b":     { "provider": "nvidia", "model": "meta/llama-3.3-70b-instruct" },
+    "cerebras/gpt-oss-120b":    { "provider": "cerebras", "model": "gpt-oss-120b", "limits": { "rpm": 30, "rpd": 1000, "tpm": 60000 } },
+    "huggingface/llama-3.3-70b":{ "provider": "huggingface", "model": "meta-llama/Llama-3.3-70B-Instruct" },
+    "cohere/command":           { "provider": "cohere", "model": "command-a-03-2025" },
+    "anthropic/haiku":          { "provider": "anthropic", "model": "claude-haiku-5-5", "priceUsdPerM": { "in": 1, "out": 5 } },
+    "anthropic/sonnet":         { "provider": "anthropic", "model": "claude-sonnet-5-5", "priceUsdPerM": { "in": 3, "out": 15 } },
+    "gemini_paid/flash":        { "provider": "gemini_paid", "model": "gemini-3.8-flash", "priceUsdPerM": { "in": 0.3, "out": 2.5 } },
+    "ollama/qwen3-4b":          { "provider": "ollama", "model": "qwen3:4b" },
+    "ollama/qwen2.5-coder-7b":  { "provider": "ollama", "model": "qwen2.5-coder:7b" },
+    "ollama/nomic-embed":       { "provider": "ollama", "model": "nomic-embed-text", "kind": "embed" }
+  },
+  "aliases": {
+    "tier-free": {
+      "dataClass": "public", "strategy": "headroom", "timeoutMs": 30000,
+      "description": "Non-sensitive bulk work. Spreads load across every free quota.",
+      "chain": ["groq/gpt-oss-120b", "gemini/flash", "groq/llama-3.3-70b", "dashscope/qwen-plus", "cloudflare/llama-3.3-70b", "groq/kimi-k2",
+                "cerebras/gpt-oss-120b", "nvidia/llama-3.3-70b", "openrouter/gpt-oss-120b", "openrouter/llama-3.3-70b", "cohere/command",
+                "huggingface/llama-3.3-70b", "ollama/qwen3-4b"]
+    },
+    "tier-fast": {
+      "dataClass": "public", "strategy": "priority", "timeoutMs": 20000,
+      "description": "Short interactive turns, classification.",
+      "chain": ["groq/gpt-oss-20b", "gemini/flash-lite", "cloudflare/llama-3.1-8b", "dashscope/qwen-flash", "anthropic/haiku", "ollama/qwen3-4b"]
+    },
+    "tier-content": {
+      "dataClass": "public", "strategy": "headroom", "timeoutMs": 90000,
+      "description": "Course content generation (card decks, quizzes, shorts). Strong free models only; JSON output.",
+      "chain": ["gemini/flash", "groq/gpt-oss-120b", "dashscope/qwen-plus", "groq/kimi-k2", "cerebras/gpt-oss-120b", "nvidia/deepseek-v3.1",
+                "openrouter/gpt-oss-120b", "groq/llama-3.3-70b", "anthropic/sonnet"]
+    },
+    "tier-smart": {
+      "dataClass": "standard", "strategy": "priority", "timeoutMs": 90000,
+      "description": "Reasoning. Paid zero-training first when configured, then strong free models (standard data only).",
+      "chain": ["anthropic/sonnet", "gemini_paid/flash", "gemini/flash", "groq/gpt-oss-120b", "dashscope/qwen-plus", "nvidia/deepseek-v3.1", "openrouter/gpt-oss-120b"]
+    },
+    "tier-code": {
+      "dataClass": "standard", "strategy": "priority", "timeoutMs": 90000,
+      "description": "Code generation and review.",
+      "chain": ["anthropic/sonnet", "dashscope/qwen3-coder", "gemini/flash", "groq/gpt-oss-120b", "openrouter/qwen3-coder", "ollama/qwen2.5-coder-7b"]
+    },
+    "tier-private": {
+      "dataClass": "private", "strategy": "priority", "timeoutMs": 90000,
+      "description": "Learner PII / confidential. Local or zero-training paid ONLY; never falls back to free tiers (503 instead).",
+      "chain": ["ollama/qwen3-4b", "anthropic/haiku", "gemini_paid/flash"]
+    },
+    "tier-local": {
+      "dataClass": "local", "strategy": "priority", "timeoutMs": 60000,
+      "description": "Zero egress.",
+      "chain": ["ollama/qwen3-4b"]
+    },
+    "embed-free": {
+      "dataClass": "public", "strategy": "headroom", "timeoutMs": 30000, "kind": "embed",
+      "description": "Embeddings for public text. One model per embed alias: vectors from different models are not comparable, so no cross-model fallback.",
+      "chain": ["cloudflare/bge-m3"]
+    },
+    "embed-local": {
+      "dataClass": "local", "strategy": "priority", "timeoutMs": 30000, "kind": "embed",
+      "description": "Embeddings that never leave our servers.",
+      "chain": ["ollama/nomic-embed"]
+    }
+  }
+}

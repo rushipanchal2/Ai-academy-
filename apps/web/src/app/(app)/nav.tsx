@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Award, BarChart3, BookOpen, ClipboardCheck, Compass, IndianRupee, LayoutDashboard, LibraryBig, Menu, Receipt, ScrollText, ShieldCheck, Trophy, UserRound, Users, X } from "lucide-react";
+import { Award, BarChart3, Bot, BookOpen, ClipboardCheck, Compass, Cpu, IndianRupee, LayoutDashboard, LibraryBig, Megaphone, Menu, Newspaper, Receipt, ScrollText, ShieldCheck, Trophy, UserRound, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -16,6 +16,7 @@ const SECTIONS = [
       { href: "/paths/applied-llm-engineering", label: "Learning path", icon: BookOpen },
       { href: "/progress", label: "Progress & certificates", icon: Award },
       { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
+      { href: "/news", label: "AI Shorts", icon: Newspaper },
     ],
   },
   { label: "Account", items: [{ href: "/profile", label: "Profile", icon: UserRound }, { href: "/billing", label: "Billing", icon: Receipt }] },
@@ -30,6 +31,9 @@ const SECTIONS = [
       { href: "/admin/billing", label: "Billing", icon: IndianRupee },
       { href: "/admin/users", label: "Users & roles", icon: Users },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },
+      { href: "/admin/llm-hub", label: "LLM hub", icon: Cpu },
+      { href: "/admin/agents", label: "Agents", icon: Bot },
+      { href: "/admin/marketing", label: "Marketing", icon: Megaphone },
     ],
   },
 ] as const;

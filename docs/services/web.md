@@ -17,7 +17,7 @@ public container. Built as `output: "standalone"` for Docker (`node server.js`);
 | `src/lib/lms/*` | catalog reads (`"use cache"`, tag `catalog`), learner queries, formatting |
 | `src/lib/database.generated.ts` | `supabase gen types` output; `database.types.ts` re-exports helpers |
 | `src/app/(site)` | public pages: landing, `/courses`, `/courses/[slug]`, `/paths/[slug]` |
-| `src/app/(app)` | signed-in: `/dashboard`, `/profile`, `/admin/*` (users, audit, courses) |
+| `src/app/(app)` | signed-in: `/dashboard`, `/profile`, `/admin/*` (users, audit, courses, `llm-hub`) |
 | `src/app/learn/[course]/[lesson]` | lesson player (video, markdown, labs, quizzes) |
 | `src/app/auth/{callback,confirm,signout}` | OAuth code exchange, OTP link confirm, sign-out |
 | `src/app/api/health`, `src/app/api/me` | liveness, current user JSON |
@@ -48,6 +48,7 @@ publishing calls `updateTag("catalog")`. Anything user-specific is uncached and 
 | `EXAMS_URL` (self-hosted) or `EXAMS_DATABASE_URL` + `LLM_HUB_URL` + `LLM_HUB_API_KEY` (embedded grader); none = staff grade by hand | runtime | see [exams](exams.md) |
 | `CERTIFICATES_URL` (self-hosted) or, when unset, embedded with optional `CERT_SIGNING_KEY`, `ISSUER_NAME` | runtime | see [certificates](certificates.md) |
 | `BILLING_URL` (self-hosted) or, when unset, the billing service env (`BILLING_DATABASE_URL`, `RAZORPAY_*`, `SELLER_*`, `APP_ENV`) for the embedded app | runtime | see [billing](billing.md) |
+| `LLM_HUB_URL`, `LLM_HUB_API_KEY`, `LLM_HUB_AGENT_SECRET` | runtime, server only | `/admin/llm-hub` (playground, health, content runner); page shows setup steps when unset |
 
 ## Tests
 `pnpm --filter @academy/web test` (Vitest: validation, LMS helpers). E2E is manual via the verification checklists in
