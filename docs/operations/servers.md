@@ -1,5 +1,9 @@
 # Servers (free tier) and monitoring
 
+> **Parked (2026-12-20):** production and the Oracle VM are on hold. The only deployed environment is **test**
+> (Supabase `eavcyvnrwrgkcunjqaxx` + Vercel `ai-academy-sepia`). This page describes the server setup for when a
+> server is switched on; nothing here runs today.
+
 Where the always-on services run, how a server is built, and how you see its utilization. Decision record:
 [ADR 0004](../adr/0004-free-arm-host-edge-proxy.md).
 
@@ -125,7 +129,7 @@ You sign in and click; nothing here needs a password in chat or in the repo.
    Full tables: [Deploy pipeline](../deploy.md#server-and-monitoring-variables).
 9. **Service secrets on the server** (never in GitHub): `ssh ubuntu@<ip>`, then for each of `llm-hub` and `agents`:
    `sudo -u deploy install -m 600 /dev/null /opt/ai-academy/test/<name>.env` and fill it per
-   `services/<name>/.env.example` (agents also needs a hub key, see `docs/operations/agents-vm.md` in PR #17). Use the Supabase **session pooler** URI for `DATABASE_URL`, with user
+   `services/<name>/.env.example` (agents also needs a hub key, see [Agents worker](agents-vm.md)). Use the Supabase **session pooler** URI for `DATABASE_URL`, with user
    `llm_hub_app.<ref>`. The VM has no IPv6 and `db.<ref>.supabase.co` is IPv6-only.
 10. **Roll out.** Actions → Infra → Run (test), then Actions → Deploy → Run. Open `https://<METRICS_DOMAIN>` and sign
     in with `MONITOR_EMAIL`; the VM appears by itself. Then open `https://<STATUS_DOMAIN>` (basic auth `admin` + the

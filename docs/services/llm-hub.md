@@ -22,7 +22,7 @@ quota left (RPM/TPM/RPD/TPD, provider pools, lifetime grants; per-provider reset
 `tier-local` and the `x-omnillm-data-class: sensitive` header never reach providers that train on prompts.
 Evaluation-terms providers (NVIDIA, Cohere) need a key created with `--eval-terms`. Key budget gates paid routes only.
 
-## Accounts and key store (pending PR)
+## Accounts and key store (#23)
 Several accounts per provider (env key + any added from `/admin/llm-hub`). Each account is its own target
 `model@label` with separate quota counters and breaker. **One primary per provider, the rest standby** (Rishi,
 2026-12-20): standby serves only when every primary route of that model fails for non-quota reasons, never on 429 or
@@ -35,7 +35,7 @@ rows are re-sealed on load.
 Schema `llm_hub` (role `llm_hub_service`): `virtual_keys` (sha256 only; the service cannot insert, keys are minted by
 the CLI), `route_state`, `quota_usage`, `request_logs` (metadata only, never prompt text; pruned after 14 days),
 `response_cache` (temperature 0, public only), `health_probes`, `agent_actions`, `content_jobs`,
-`provider_credentials` (ciphertext only; pending PR).
+`provider_credentials` (ciphertext only).
 
 ## Config
 `PORT` (4000), `DATABASE_URL` (LOGIN user granted `llm_hub_service`), `AGENT_SECRET` (≥ 32 chars), `KEY_STORE_KEY` +
@@ -45,8 +45,8 @@ the CLI), `route_state`, `quota_usage`, `request_logs` (metadata only, never pro
 `OLLAMA_BASE_URL`, optional paid `ANTHROPIC_API_KEY`, `GEMINI_PAID_API_KEY`. A provider without a key is skipped.
 
 ## Deploying it (per environment)
-Not on Vercel (long-running timers). Production target: the Oracle Always Free Arm VM, wired by the infra PR
-(`claude/project-thread-uoeer1`): compose service `llm-hub` under profile `llm`, env file on the server only, edge Caddy
+Not on Vercel (long-running timers), so **not running today** (server parked 2026-12-20). When a server exists
+(any Ubuntu host built by `infra/bootstrap.sh`, see [Servers](../operations/servers.md)): compose service `llm-hub` under profile `llm`, env file on the server only, edge Caddy
 publishes it at `https://$HUB_DOMAIN`. One-time steps per environment:
 1. Merge → Deploy applies the `llm_hub` migrations (`20261219000300`, `20261220000100`).
 2. SQL editor (as postgres): `supabase/bootstrap_llm_hub.sql` with a real password → LOGIN user `llm_hub_app`.

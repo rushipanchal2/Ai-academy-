@@ -113,7 +113,7 @@ newsletters/social/blog are never sent by code.
 | Server `/opt/ai-academy/<env>/.env` | rendered from the above on each deploy, never committed |
 | Repo / Dependabot secrets | `NTFY_TOPIC_URL` (+ token) |
 | llm-hub host env | `AGENT_SECRET`, `KEY_STORE_KEY` (+ provider keys if not in the key store) |
-| `llm_hub.provider_credentials` (pending PR) | provider API keys as AES-256-GCM ciphertext sealed by the hub; DB, web and logs never see plaintext; write-only API |
+| `llm_hub.provider_credentials` | provider API keys as AES-256-GCM ciphertext sealed by the hub; DB, web and logs never see plaintext; write-only API |
 | Never anywhere | Supabase service-role key (no code path needs it), real user data in fixtures |
 
 Templates: `docs/secrets/*.env` (keys only). The repo is **public**: treat every committed byte as published.

@@ -34,7 +34,8 @@ flowchart LR
 ```
 
 ## Containers
-What runs, where it stores state, how it talks. Dashed = in an open PR, not on `main` yet.
+What runs, where it stores state, how it talks. Dashed = built and on `main`, but needs a server, so not running on
+test today (server parked 2026-12-20); on Vercel, billing/exams/certificates run embedded in web instead.
 
 ```mermaid
 flowchart TB
@@ -97,17 +98,18 @@ Details per service: [Service catalog](../services/index.md).
 ```mermaid
 flowchart LR
   dev[feature branch] -->|PR, ci-ok| main
-  main -->|Deploy workflow| ghcr[(GHCR images, tagged by SHA)]
-  main -->|supabase db push over session pooler| test_db[(Supabase test)]
-  ghcr -->|SSH + compose up| test_srv[test server]
-  test_srv -->|ntfy: approve?| approval{{production env approval}}
-  approval --> prod_db[(Supabase prod)]
-  approval --> prod_srv[production server]
-  main -.->|Vercel Git integration, web only| vercel[Vercel Hobby test]
+  main -->|Deploy workflow, environment = DEPLOY_ENVIRONMENT (test)| migrate[supabase db push --include-all]
+  migrate --> content[publish supabase/seeds/*.sql]
+  content --> vercel[Vercel build + deploy, web only]
+  vercel --> gate{"/api/health.release == SHA?"}
+  gate -->|no| rollback[auto-rollback web, ntfy]
+  gate -->|yes| live[test live: ai-academy-sepia]
+  main -.->|DEPLOY_SERVER=true, parked| srv[GHCR images → SSH + compose on a server]
 ```
-- **Today:** test web runs on Vercel Hobby (`billing` embedded in-process) against Supabase test. Services, Ollama and
-  monitoring go on an Oracle Always Free Arm VM built by `infra/` ([Servers](../operations/servers.md), ADR 0004);
-  server steps stay gated by `DEPLOY_SERVER=true` until that VM exists.
+- **Today:** one environment, **test** ([ADR 0009](../adr/0009-single-environment.md)): web on Vercel Hobby (billing,
+  exams, certificates embedded in-process) against Supabase test, deployed by the Deploy workflow with a health gate
+  and rollback. Long-running services (notifications worker, llm-hub, agents) need a server; the Oracle VM and
+  production are **parked** (2026-12-20), so server steps stay off (`DEPLOY_SERVER` unset).
 - **Production target:** Rishi's own servers (MilesWeb Node hosting / VPS), same bootstrap and pipeline. Vercel Hobby forbids commercial use, so no real payments are taken there. See [Environments](../operations/environments.md).
 
 ## Principles and the trade-offs behind them

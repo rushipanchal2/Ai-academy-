@@ -20,8 +20,8 @@ reviewed in the same PRs, and CI fails a PR that changes architecture-relevant c
 
 ## Architecture in one paragraph
 A pnpm + Turborepo monorepo of small deployables: `apps/web` (Next.js 16 UI + backend-for-frontend) is the only
-public entry point; back-end services (`notifications`, `billing`; `llm-hub` in an open PR) are private Hono
-containers. All of them share one Supabase Postgres but each owns its own schema and connects as its own NOLOGIN role.
+public entry point; back-end services (`notifications`, `billing`, `exams`, `certificates`, `referrals` logic in SQL, `llm-hub`,
+`agents`) are private Hono/Node containers. All of them share one Supabase Postgres but each owns its own schema and connects as its own NOLOGIN role.
 Users reach data through PostgREST under Row Level Security; services talk to each other through a transactional
 outbox (async, default) or HMAC-signed internal HTTP (sync). Everything is built for free tiers now and
 portable to self-hosted servers later (Docker images, Next `standalone`, self-hostable Supabase, no Vercel-only features).

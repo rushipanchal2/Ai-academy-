@@ -8,14 +8,14 @@ _Last updated: 2026-12-20. Update this page in the PR that changes a phase, envi
 | 1 | Supabase Auth (email OTP, Google), RBAC, profiles (GSTIN/state), admin shell, audit log, notifications outbox | **Merged** (#1, #2) |
 | 2 | LMS v1: catalog, paths, player, quizzes, progress; course builder, live sessions, assignments | **Merged** (#3) |
 | 2.x | Free card-deck course "LLM Foundations for Builders" (`cards` lesson kind, content pipeline) | **Merged** (#13) |
-| Content | Flagship paid course "Applied LLM Engineering" (10 modules, 20 decks, 9 checkpoints, 4 rubric-graded projects, capstone, 90-min final; ₹39,999 list + `FOUNDING10K` ₹10,000 launch coupon), free course module 5 + final check, exams/coupons in the content pipeline, Deploy publishes `supabase/seeds/*.sql` to the deploy environment | built (content PR, pending) |
+| Content | Flagship paid course "Applied LLM Engineering" (10 modules, 20 decks, 9 checkpoints, 4 rubric-graded projects, capstone, 90-min final; ₹39,999 list + `FOUNDING10K` ₹10,000 launch coupon), free course module 5 + final check, exams/coupons in the content pipeline, Deploy publishes `supabase/seeds/*.sql` to the deploy environment | **Merged** (#27); deploy publish fix for `@` in DB password: **#28 open** |
 | 3 | Razorpay checkout, HMAC webhooks, coupons, 18% GST invoice PDFs (`services/billing`) | **Merged** (#12); Razorpay test keys pending (Rishi) |
-| Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`) | **Merged** (#11) |
+| Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`); provider accounts + encrypted key store | **Merged** (#11, #23); not running until a server exists |
 | Agent ops | 24/7 agents worker: course content factory, AI news + digest, marketing (brand voice, social/blog/newsletter drafts, campaign calendar), review queue, `/news` (`services/agents`) | **Merged** (#17, landed with #11) |
 | 4 | Exam engine: timed exams (single/multi/short/descriptive/code), server deadlines, anti-cheat signals, SQL auto-scoring, LLM grading via the hub with staff review (`services/exams`, [ADR 0005](adr/0005-exam-engine.md)) | **Merged** (#20); needs `exams_app` role + hub key per env |
 | 5 | Scoring dashboard (XP, rank, streak, heatmap), leaderboards (week/30d/all, per course, opt-out), QR-verifiable certificates (idempotent claim, revoke/reissue, PDF, Open Badges 3.0 VC-JWT via `services/certificates`, [ADR 0006](adr/0006-certificates.md)), admin analytics | **Merged** (#22); `CERT_SIGNING_KEY` per env |
 | 6 | Referral/affiliate codes, click + first-touch attribution, commission accrued from billing fulfilment (trigger, idempotent), append-only wallet ledger with hold period, withdrawals with TDS, four-eyes admin payout panel, Razorpay-Payouts-ready ([referrals](services/referrals.md), [ADR 0007](adr/0007-referrals-ledger.md)) | **Merged** (#24); payouts manual |
-| 7 | Postgres rate limiting (PostgREST hook + web, [ADR 0008](adr/0008-postgres-rate-limiting.md)), CSP/security headers, advisor fixes + CI schema invariants, SEO (metadata, sitemap, robots, OG images, Course JSON-LD), error tracking (GlitchTip/Bugsink-compatible), single environment with health-gated deploy + auto/manual rollback ([ADR 0009](adr/0009-single-environment.md)), nightly encrypted backups, [launch checklist](operations/launch.md) | **Merged** (#25); environment retargeted to test (follow-up PR) |
+| 7 | Postgres rate limiting (PostgREST hook + web, [ADR 0008](adr/0008-postgres-rate-limiting.md)), CSP/security headers, advisor fixes + CI schema invariants, SEO (metadata, sitemap, robots, OG images, Course JSON-LD), error tracking (GlitchTip/Bugsink-compatible), single environment with health-gated deploy + auto/manual rollback ([ADR 0009](adr/0009-single-environment.md)), nightly encrypted backups, [launch checklist](operations/launch.md) | **Merged** (#25); single environment retargeted to test (#26) |
 
 Each phase waits for Rishi's approval before the next starts.
 
@@ -31,6 +31,12 @@ One deployed environment, **test** (Rishi, 2026-12-20: build properly on test, p
 `VERCEL_*` are set (until then Vercel serves a stale build). Steps: [Launch checklist](operations/launch.md).
 `ai-academy-prod` exists but is not deployed to. Server deploys stay off (`DEPLOY_SERVER` unset).
 
+**Parked (2026-12-20): production and the Oracle VM.** Consequences on test: web runs on Vercel with billing, exams and
+certificates embedded in-process; anything long-running (notifications worker, LLM hub, agents worker, LLM grading)
+is not running, so outbox rows stay `pending`, LLM-graded answers wait in staff review, and agents produce nothing.
+Server docs ([Servers](operations/servers.md), [Agents worker](operations/agents-vm.md), ADR 0004) describe the
+setup for when a server is switched on.
+
 ## Open items
 - [ ] Supabase Auth dashboard per project: providers (Google needs a Google Cloud OAuth client), URL configuration,
       Magic Link + Confirm signup templates with the 6-digit code, custom SMTP before real users.
@@ -39,7 +45,7 @@ One deployed environment, **test** (Rishi, 2026-12-20: build properly on test, p
 - [ ] Single-environment switch (Rishi): [Launch checklist §1](operations/launch.md).
 - [ ] Backups: `BACKUP_AGE_RECIPIENT` (+ optional rclone remote), first run, restore drill.
 - [ ] Error tracking host (GlitchTip or Bugsink) once a server exists; `ERROR_DSN`.
-- [ ] A server (any Ubuntu VPS via `infra/bootstrap.sh`; Oracle shelved) for services, then `DEPLOY_SERVER=true`.
+- [ ] (Parked) A server (any Ubuntu VPS via `infra/bootstrap.sh`; Oracle parked) for services, then `DEPLOY_SERVER=true`.
 - [ ] LLM hub + agents per environment: `supabase/bootstrap_llm_hub.sql` (#23), server `llm-hub.env` / `agents.env`,
       hub keys `admin-console`, `agents`, `exams-grader`; Vercel `LLM_HUB_*` ([llm-hub](services/llm-hub.md), [agents](operations/agents-vm.md)).
 - [ ] Phase 4 per environment: `create role exams_app … in role exams_service` → `EXAMS_DB_URL` (server) or
@@ -68,3 +74,5 @@ One deployed environment, **test** (Rishi, 2026-12-20: build properly on test, p
 | 2026-12-20 | One environment with health-gated deploys and rollback ([ADR 0009](adr/0009-single-environment.md)); it is `test` (eavcy + Vercel sepia) until Rishi moves to production |
 | 2026-12-20 | Rate limits in Postgres (GCRA) at the PostgREST hook + web; static CSP over nonces to keep PPR ([ADR 0008](adr/0008-postgres-rate-limiting.md)) |
 | 2026-12-19 | Services + Ollama + monitoring on Oracle free Arm VM; host-level edge Caddy; Beszel + Uptime Kuma ([ADR 0004](adr/0004-free-arm-host-edge-proxy.md), #18) |
+| 2026-12-20 | Production and the Oracle VM parked; build everything on test first |
+| 2026-12-20 | Flagship paid course + free course completion; Deploy publishes `supabase/seeds/*.sql` (#27) |

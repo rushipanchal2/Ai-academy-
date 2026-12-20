@@ -18,7 +18,7 @@ waits (Rishi, 2026-12-20). ✅ = automated by the pipeline once configured.
    (Deploy was green on test before); re-check it if migrate fails. Template: `docs/secrets/test.*.env`.
 4. **Supabase eavcy → Auth → URL configuration**: Site URL + redirect URLs `…/auth/callback`, `…/auth/confirm` on
    `https://ai-academy-sepia.vercel.app` (already done if sign-in works today).
-5. Actions → **Deploy** → Run workflow. ✅ migrations (incl. Phase 4–7), seed, Vercel build, health gate.
+5. Actions → **Deploy** → Run workflow. ✅ migrations (incl. Phase 4–7), sample seed, course content publish (`supabase/seeds/*.sql`, #27), Vercel build, health gate.
    Check `https://ai-academy-sepia.vercel.app/api/health` shows the commit SHA, and `/news`, `/referrals`, `/verify` load.
 6. Optional: Actions → **Rollback** with the previous SHA to rehearse, then Deploy again.
 

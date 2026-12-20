@@ -13,7 +13,8 @@ Short, action-first procedures. Alerts arrive on ntfy ([GitHub automation](../gi
    - **"No edge proxy on the server"**: the server wasn't bootstrapped; run `infra/bootstrap.sh` ([Servers](servers.md)).
    - **`exec format error`**: image built for the wrong architecture. Service images are multi-arch; for `web` set the
      repository variable `SERVER_ARCH=arm64` on Oracle.
-2. Production is only touched after test succeeds and you approve, so a failed test deploy needs no rollback.
+2. One environment (test): a failed health gate rolls web back automatically; migrations already applied stay
+   (forward-only, expand/contract), so the previous release must keep working against the new schema.
 
 ## Roll back
 - **Automatic:** a deploy whose health gate fails (new release not serving within 150 s) rolls web back itself; the run

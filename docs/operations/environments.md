@@ -9,7 +9,7 @@ Moving to production later = create that environment's secrets, set `DEPLOY_ENVI
 |---|---|---|
 | Purpose | dev, RLS experiments, e2e | click-through of everything on `main`, Razorpay **test mode**, sample data |
 | Web | `pnpm dev` (:3000) | now: Vercel, built and deployed by the Deploy workflow (`WEB_HOST=vercel`); before taking money: own server (MilesWeb / VPS) via Compose + Caddy |
-| Services | `docker compose up` (optional) | containers on a server once one exists (`DEPLOY_SERVER=true`); until then billing/exams/certificates run embedded in web, outbox rows stay `pending` |
+| Services | `docker compose up` (optional) | containers on a server once one exists (`DEPLOY_SERVER=true`; server parked 2026-12-20); until then billing/exams/certificates run embedded in web, outbox rows stay `pending` |
 | Supabase | `supabase start` (Docker) | `eavcyvnrwrgkcunjqaxx` (free, eu-west-1). Later production: `svspqgjnfktwywpcgcta` `ai-academy-prod` (Mumbai), unused for now |
 | Migrations | applied by `supabase start` / `db reset` | Deploy workflow, `supabase db push --include-all` over the session pooler, on every merge |
 | Seed data | `supabase/seed.sql` always | `SEED_SAMPLE_DATA=true` (refused if the environment is named `production`) |
@@ -40,5 +40,5 @@ Full variable and secret tables: [Deploy pipeline](../deploy.md). Templates: `do
 | Vercel Hobby: non-commercial | cannot take real payments there | production on own servers |
 | Resend free ~100 emails/day | digest/news emails capped | listmonk / own SMTP later |
 | GitHub-hosted runners are IPv4-only | direct `db.<ref>` host (IPv6) unreachable | session pooler URL for migrations |
-| Oracle A1 free: 2 OCPU / 12 GB, idle reclamation | slow CPU inference; VM can be reclaimed if idle 7 days | memory budget + resident model, uptime workflow ([Servers](servers.md#risks-and-limits)) |
-| Oracle VCN has no IPv6 by default | services can't reach `db.<ref>` | session pooler URLs (`<user>.<ref>@…pooler.supabase.com`) |
+| (parked) Oracle A1 free: 2 OCPU / 12 GB, idle reclamation | slow CPU inference; VM can be reclaimed if idle 7 days | memory budget + resident model, uptime workflow ([Servers](servers.md#risks-and-limits)) |
+| (parked) Oracle VCN has no IPv6 by default | services can't reach `db.<ref>` | session pooler URLs (`<user>.<ref>@…pooler.supabase.com`) |
