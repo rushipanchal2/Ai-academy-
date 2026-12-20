@@ -19,7 +19,7 @@ Each phase waits for Rishi's approval before the next starts.
 
 ## Merge-order hazard: duplicate migration version
 #13 merged `20261219000100_card_lessons.sql`; #12 renumbered billing to `20261219000200_phase3_billing.sql`.
-Open PR #11 (`llm_hub`) must take `…000300`. Phase 4 takes `20261219000700` (after #11/#17's `000300`/`000500`/`000600`).
+Open PR #11 (`llm_hub`) must take `…000300`. Phase 5 (#22) takes `20261220000500`; `20261220000100` is reserved for the hub's pending credentials migration. Phase 4 takes `20261219000700` (after #11/#17's `000300`/`000500`/`000600`).
 If Phase 4 deploys first, #11's lower versions are "before the last remote migration": the Deploy step passes
 `--include-all` so `db push` still applies them (every migration is idempotent and schema-scoped). `supabase db push` records one version per file; CI fails on duplicate
 versions (`gen-schema.mjs --check`).

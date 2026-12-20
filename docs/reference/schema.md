@@ -16,13 +16,13 @@ Migrations: 8 · tables: 31 · RPCs: 82 · service roles: `billing_service`, `ex
 | `20261219000100` | `20261219000100_card_lessons.sql` |
 | `20261219000200` | `20261219000200_phase3_billing.sql` |
 | `20261219000700` | `20261219000700_phase4_exams.sql` |
-| `20261220000100` | `20261220000100_phase5_achievements.sql` |
+| `20261220000500` | `20261220000500_phase5_achievements.sql` |
 
 ## Schema `achievements`
 
 | Table | RLS | Policies | Defined in |
 |---|---|---|---|
-| `achievements.certificates` | on | none (no client access) | `20261220000100_phase5_achievements.sql` |
+| `achievements.certificates` | on | none (no client access) | `20261220000500_phase5_achievements.sql` |
 
 <details><summary><code>achievements.certificates</code> columns</summary>
 
@@ -401,7 +401,7 @@ erDiagram
 | `public.course_modules` | on | `course_modules_read` (SELECT → anon, authenticated)<br>`course_modules_delete` (DELETE → authenticated)<br>`course_modules_insert` (INSERT → authenticated)<br>`course_modules_update` (UPDATE → authenticated) | `20261218000300_phase2_lms.sql` |
 | `public.courses` | on | `courses_read` (SELECT → anon, authenticated)<br>`courses_delete` (DELETE → authenticated)<br>`courses_insert` (INSERT → authenticated)<br>`courses_update` (UPDATE → authenticated) | `20261218000300_phase2_lms.sql` |
 | `public.enrollments` | on | `enrollments_read` (SELECT → authenticated) | `20261218000300_phase2_lms.sql` |
-| `public.leaderboard_prefs` | on | `leaderboard_prefs_select_self` (SELECT → authenticated) | `20261220000100_phase5_achievements.sql` |
+| `public.leaderboard_prefs` | on | `leaderboard_prefs_select_self` (SELECT → authenticated) | `20261220000500_phase5_achievements.sql` |
 | `public.learning_path_courses` | on | `learning_path_courses_read` (SELECT → anon, authenticated) | `20261218000300_phase2_lms.sql` |
 | `public.learning_paths` | on | `learning_paths_read` (SELECT → anon, authenticated) | `20261218000300_phase2_lms.sql` |
 | `public.lesson_content` | on | `lesson_content_read` (SELECT → authenticated)<br>`lesson_content_delete` (DELETE → authenticated)<br>`lesson_content_update` (UPDATE → authenticated)<br>`lesson_content_write` (INSERT → authenticated) | `20261218000300_phase2_lms.sql` |
@@ -687,12 +687,12 @@ erDiagram
 
 | Function | Security | Last defined in |
 |---|---|---|
-| `achievements.board_member()` | definer | `20261220000100_phase5_achievements.sql` |
-| `achievements.display_name()` | invoker | `20261220000100_phase5_achievements.sql` |
-| `achievements.eligibility()` | definer | `20261220000100_phase5_achievements.sql` |
-| `achievements.new_code()` | invoker | `20261220000100_phase5_achievements.sql` |
-| `achievements.public_view()` | invoker | `20261220000100_phase5_achievements.sql` |
-| `achievements.xp_events()` | definer | `20261220000100_phase5_achievements.sql` |
+| `achievements.board_member()` | definer | `20261220000500_phase5_achievements.sql` |
+| `achievements.display_name()` | invoker | `20261220000500_phase5_achievements.sql` |
+| `achievements.eligibility()` | definer | `20261220000500_phase5_achievements.sql` |
+| `achievements.new_code()` | invoker | `20261220000500_phase5_achievements.sql` |
+| `achievements.public_view()` | invoker | `20261220000500_phase5_achievements.sql` |
+| `achievements.xp_events()` | definer | `20261220000500_phase5_achievements.sql` |
 | `billing.financial_year()` | invoker | `20261219000200_phase3_billing.sql` |
 | `billing.mark_order_paid()` | definer | `20261219000200_phase3_billing.sql` |
 | `exams.attempt_view()` | definer | `20261219000700_phase4_exams.sql` |
@@ -719,8 +719,8 @@ erDiagram
 | `public.can_edit_course()` | definer | `20261218000400_phase2_builder_live_assignments.sql` |
 | `public.can_edit_lesson()` | definer | `20261218000400_phase2_builder_live_assignments.sql` |
 | `public.can_restructure_course()` | definer | `20261218000400_phase2_builder_live_assignments.sql` |
-| `public.certificate_claim()` | definer | `20261220000100_phase5_achievements.sql` |
-| `public.certificate_verify()` | definer | `20261220000100_phase5_achievements.sql` |
+| `public.certificate_claim()` | definer | `20261220000500_phase5_achievements.sql` |
+| `public.certificate_verify()` | definer | `20261220000500_phase5_achievements.sql` |
 | `public.course_has_enrollments()` | definer | `20261218000400_phase2_builder_live_assignments.sql` |
 | `public.current_user_roles()` | definer | `20261218000100_phase1_auth_rbac.sql` |
 | `public.custom_access_token_hook()` | invoker | `20261218000100_phase1_auth_rbac.sql` |
@@ -738,19 +738,19 @@ erDiagram
 | `public.has_role()` | definer | `20261218000100_phase1_auth_rbac.sql` |
 | `public.is_enrolled()` | definer | `20261218000300_phase2_lms.sql` |
 | `public.is_staff()` | definer | `20261218000300_phase2_lms.sql` |
-| `public.leaderboard()` | definer | `20261220000100_phase5_achievements.sql` |
+| `public.leaderboard()` | definer | `20261220000500_phase5_achievements.sql` |
 | `public.live_session_links()` | definer | `20261218000400_phase2_builder_live_assignments.sql` |
 | `public.my_exams()` | definer | `20261219000700_phase4_exams.sql` |
-| `public.my_progress()` | definer | `20261220000100_phase5_achievements.sql` |
+| `public.my_progress()` | definer | `20261220000500_phase5_achievements.sql` |
 | `public.recompute_course_completion()` | definer | `20261218000300_phase2_lms.sql` |
 | `public.record_lesson_view()` | definer | `20261218000300_phase2_lms.sql` |
-| `public.set_leaderboard_visible()` | definer | `20261220000100_phase5_achievements.sql` |
+| `public.set_leaderboard_visible()` | definer | `20261220000500_phase5_achievements.sql` |
 | `public.set_lesson_complete()` | definer | `20261218000300_phase2_lms.sql` |
 | `public.staff_attempt_detail()` | definer | `20261219000700_phase4_exams.sql` |
-| `public.staff_certificate_reissue()` | definer | `20261220000100_phase5_achievements.sql` |
-| `public.staff_certificate_set_revoked()` | definer | `20261220000100_phase5_achievements.sql` |
-| `public.staff_certificates()` | definer | `20261220000100_phase5_achievements.sql` |
-| `public.staff_course_analytics()` | definer | `20261220000100_phase5_achievements.sql` |
+| `public.staff_certificate_reissue()` | definer | `20261220000500_phase5_achievements.sql` |
+| `public.staff_certificate_set_revoked()` | definer | `20261220000500_phase5_achievements.sql` |
+| `public.staff_certificates()` | definer | `20261220000500_phase5_achievements.sql` |
+| `public.staff_course_analytics()` | definer | `20261220000500_phase5_achievements.sql` |
 | `public.staff_course_roster()` | definer | `20261218000400_phase2_builder_live_assignments.sql` |
 | `public.staff_exam_attempts()` | definer | `20261219000700_phase4_exams.sql` |
 | `public.staff_exam_duplicate()` | definer | `20261219000700_phase4_exams.sql` |
