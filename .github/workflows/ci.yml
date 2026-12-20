@@ -86,6 +86,8 @@ jobs:
         include:
           - { name: web, dockerfile: apps/web/Dockerfile }
           - { name: notifications, dockerfile: services/notifications/Dockerfile }
+          - { name: llm-hub, dockerfile: services/llm-hub/Dockerfile }
+          - { name: agents, dockerfile: services/agents/Dockerfile }
           - { name: billing, dockerfile: services/billing/Dockerfile }
           - { name: exams, dockerfile: services/exams/Dockerfile }
           - { name: certificates, dockerfile: services/certificates/Dockerfile }

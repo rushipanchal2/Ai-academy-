@@ -1,0 +1,45 @@
+# Weekly model-discovery agent for the LLM hub: free-tier catalogs rotate often.
+# Reads only public endpoints (no secrets). Opens one issue when a configured free model disappears;
+# otherwise the digest of new free models goes to the job summary.
+name: LLM hub model sync
+on:
+  schedule:
+    - cron: "0 4 * * 1"   # Mondays 04:00 UTC (09:30 IST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: Compare configured free models with live catalogs
+        id: sync
+        run: |
+          set +e
+          node services/llm-hub/scripts/model-sync.mjs > report.md
+          code=$?
+          set -e
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = 1 ]; then exit 1; fi
+          echo "drift=$([ "$code" = 2 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Open drift issue (deduplicated)
+        if: steps.sync.outputs.drift == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          title="LLM hub: configured free model no longer available"
+          open=$(gh api -X GET "repos/$REPO/issues" -f state=open -f per_page=100 --jq "[.[] | select(.title == \"$title\")] | length")
+          if [ "$open" = 0 ]; then
+            gh api "repos/$REPO/issues" -f title="$title" -F body=@report.md
+          fi

@@ -60,11 +60,17 @@ alone (fetch the payment and compare order and amount); fulfil in one transactio
 mismatches with 200 + `rejected` so the provider stops retrying. Live keys are refused unless
 `APP_ENV=production` and `ALLOW_LIVE_PAYMENTS=true`.
 
-## LLM safety (PR #11)
+## LLM safety
 "LLM advises, code decides": access, grading outcomes, certificates and money never depend on model output alone.
 The hub drops providers that train on prompts for `tier-private` / sensitive requests (CI test), gates paid routes on
 budget, and logs requests to `llm_hub.request_logs`. Generated content is validated against Zod contracts and passes a
 human gate before publishing.
+
+Agents ([ADR 0003](../adr/0003-agents-worker.md)): feed text is untrusted and wrapped in `<source>` tags,
+but the real control is the database: `agents_service` cannot change a review status or write `ai_shorts`,
+`lesson_content` or `quiz_questions`. Only `review_decide()` (admin, audited) and `agents_auto_publish()` (news only,
+admin-enabled, checks passed) reach `agents_publish()`. Numbers in a news short must appear in its source. Drafts for
+newsletters/social/blog are never sent by code.
 
 ## Secrets
 | Where | What |
@@ -72,6 +78,8 @@ human gate before publishing.
 | GitHub environment secrets (`test`, `production`) | DB URLs, HMAC secret, SSH key + pinned known_hosts, Resend, Razorpay |
 | Server `/opt/ai-academy/<env>/.env` | rendered from the above on each deploy, never committed |
 | Repo / Dependabot secrets | `NTFY_TOPIC_URL` (+ token) |
+| llm-hub host env | `AGENT_SECRET`, `KEY_STORE_KEY` (+ provider keys if not in the key store) |
+| `llm_hub.provider_credentials` (pending PR) | provider API keys as AES-256-GCM ciphertext sealed by the hub; DB, web and logs never see plaintext; write-only API |
 | Never anywhere | Supabase service-role key (no code path needs it), real user data in fixtures |
 
 Templates: `docs/secrets/*.env` (keys only). The repo is **public**: treat every committed byte as published.
@@ -80,7 +88,7 @@ Templates: `docs/secrets/*.env` (keys only). The repo is **public**: treat every
 Actions pinned to full SHAs, least-privilege `permissions`, no PR code on `pull_request_target`/`workflow_run`,
 CodeQL (`security-extended`, incl. workflows), OpenSSF Scorecard, Dependabot + dependency review (fails on high),
 zizmor/actionlint. Container images pinned to exact versions. Tools with recent compromises are avoided
-(LiteLLM, see [ADR 0002 in PR #11](https://github.com/rushipanchal2/ai-academy-/pull/11)).
+(LiteLLM, see [ADR 0002](../adr/0002-llm-hub.md)).
 
 ## Money paths (Phase 6)
 Commission accrues only from `billing.mark_order_paid` (after HMAC + captured-amount checks) via a trigger, once per

@@ -25,6 +25,396 @@ export type Database = {
   };
   public: {
     Tables: {
+      marketing_briefs: {
+        Row: {
+          attempts: number;
+          campaign_id: string | null;
+          channels: string[];
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          input: NonNullable<Json>;
+          kind: string;
+          last_error: string | null;
+          source_ref: string | null;
+          status: string;
+          topic: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          campaign_id?: string | null;
+          channels?: string[];
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          input?: NonNullable<Json>;
+          kind: string;
+          last_error?: string | null;
+          source_ref?: string | null;
+          status?: string;
+          topic: string;
+          updated_at?: string;
+        };
+        Update: {
+          attempts?: number;
+          campaign_id?: string | null;
+          channels?: string[];
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          input?: NonNullable<Json>;
+          kind?: string;
+          last_error?: string | null;
+          source_ref?: string | null;
+          status?: string;
+          topic?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      marketing_campaigns: {
+        Row: {
+          channels: string[];
+          created_at: string;
+          created_by: string | null;
+          ends_on: string;
+          goal: string;
+          id: string;
+          key_message: string | null;
+          name: string;
+          posts_per_week: number;
+          starts_on: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channels?: string[];
+          created_at?: string;
+          created_by?: string | null;
+          ends_on: string;
+          goal: string;
+          id?: string;
+          key_message?: string | null;
+          name: string;
+          posts_per_week?: number;
+          starts_on: string;
+          status?: string;
+        };
+        Update: {
+          channels?: string[];
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string;
+          goal?: string;
+          id?: string;
+          key_message?: string | null;
+          name?: string;
+          posts_per_week?: number;
+          starts_on?: string;
+          status?: string;
+        };
+        Relationships: [];
+      };
+      agent_runs: {
+        Row: {
+          error: string | null;
+          finished_at: string | null;
+          id: number;
+          job_id: string | null;
+          pipeline: string;
+          started_at: string;
+          stats: NonNullable<Json>;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          error?: string | null;
+          finished_at?: string | null;
+          id?: never;
+          job_id?: string | null;
+          pipeline: string;
+          started_at?: string;
+          stats?: NonNullable<Json>;
+          status?: string;
+        };
+        Update: {
+          error?: string | null;
+          finished_at?: string | null;
+          id?: never;
+          job_id?: string | null;
+          pipeline?: string;
+          started_at?: string;
+          stats?: NonNullable<Json>;
+          status?: string;
+        };
+        Relationships: [];
+      };
+      agent_settings: {
+        Row: {
+          description: string | null;
+          key: string;
+          updated_at: string;
+          updated_by: string | null;
+          value: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          description?: string | null;
+          key: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          value: NonNullable<Json>;
+        };
+        Update: {
+          description?: string | null;
+          key?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          value?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
+      agent_sources: {
+        Row: {
+          created_at: string;
+          enabled: boolean;
+          id: string;
+          kind: string;
+          last_error: string | null;
+          last_fetched_at: string | null;
+          last_status: number | null;
+          max_items: number;
+          name: string;
+          source_type: string;
+          url: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          kind: string;
+          last_error?: string | null;
+          last_fetched_at?: string | null;
+          last_status?: number | null;
+          max_items?: number;
+          name: string;
+          source_type?: string;
+          url: string;
+        };
+        Update: {
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          kind?: string;
+          last_error?: string | null;
+          last_fetched_at?: string | null;
+          last_status?: number | null;
+          max_items?: number;
+          name?: string;
+          source_type?: string;
+          url?: string;
+        };
+        Relationships: [];
+      };
+      ai_shorts: {
+        Row: {
+          headline: string;
+          id: string;
+          published_at: string;
+          report: NonNullable<Json>;
+          review_item_id: string;
+          slug: string;
+          source_title: string | null;
+          source_url: string;
+          summary: string;
+          tags: string[];
+          takeaway: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          headline: string;
+          id?: string;
+          published_at?: string;
+          report?: NonNullable<Json>;
+          review_item_id: string;
+          slug: string;
+          source_title?: string | null;
+          source_url: string;
+          summary: string;
+          tags?: string[];
+          takeaway?: string | null;
+        };
+        Update: {
+          headline?: string;
+          id?: string;
+          published_at?: string;
+          report?: NonNullable<Json>;
+          review_item_id?: string;
+          slug?: string;
+          source_title?: string | null;
+          source_url?: string;
+          summary?: string;
+          tags?: string[];
+          takeaway?: string | null;
+        };
+        Relationships: [];
+      };
+      content_plans: {
+        Row: {
+          attempts: number;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          input: NonNullable<Json>;
+          kind: string;
+          last_error: string | null;
+          status: string;
+          target_lesson_id: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          input: NonNullable<Json>;
+          kind: string;
+          last_error?: string | null;
+          status?: string;
+          target_lesson_id?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          attempts?: number;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          input?: NonNullable<Json>;
+          kind?: string;
+          last_error?: string | null;
+          status?: string;
+          target_lesson_id?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      news_items: {
+        Row: {
+          abstract: string | null;
+          created_at: string;
+          id: string;
+          note: string | null;
+          published_at: string | null;
+          score: number;
+          source_id: string | null;
+          source_type: string;
+          status: string;
+          title: string;
+          title_key: string;
+          url: string;
+          url_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          abstract?: string | null;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          published_at?: string | null;
+          score?: number;
+          source_id?: string | null;
+          source_type?: string;
+          status?: string;
+          title: string;
+          title_key: string;
+          url: string;
+          url_hash: string;
+        };
+        Update: {
+          abstract?: string | null;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          published_at?: string | null;
+          score?: number;
+          source_id?: string | null;
+          source_type?: string;
+          status?: string;
+          title?: string;
+          title_key?: string;
+          url?: string;
+          url_hash?: string;
+        };
+        Relationships: [];
+      };
+      review_items: {
+        Row: {
+          channel: string | null;
+          checks: NonNullable<Json>;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          id: string;
+          idempotency_key: string;
+          kind: string;
+          model: string | null;
+          origin: string;
+          origin_id: string | null;
+          payload: NonNullable<Json>;
+          published_ref: string | null;
+          scheduled_for: string | null;
+          status: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel?: string | null;
+          checks?: NonNullable<Json>;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          id?: string;
+          idempotency_key: string;
+          kind: string;
+          model?: string | null;
+          origin: string;
+          origin_id?: string | null;
+          payload: NonNullable<Json>;
+          published_ref?: string | null;
+          scheduled_for?: string | null;
+          status?: string;
+          title: string;
+        };
+        Update: {
+          channel?: string | null;
+          checks?: NonNullable<Json>;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          id?: string;
+          idempotency_key?: string;
+          kind?: string;
+          model?: string | null;
+          origin?: string;
+          origin_id?: string | null;
+          payload?: NonNullable<Json>;
+          published_ref?: string | null;
+          scheduled_for?: string | null;
+          status?: string;
+          title?: string;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -851,6 +1241,14 @@ export type Database = {
       staff_regrade_attempt: {
         Args: { _attempt_id: string };
         Returns: number;
+      };
+      marketing_mark_posted: {
+        Args: { _id: string; _url?: string };
+        Returns: string;
+      };
+      review_decide: {
+        Args: { _approve: boolean; _id: string; _note?: string };
+        Returns: string;
       };
       admin_set_role: {
         Args: { _grant: boolean; _role: Database["public"]["Enums"]["app_role"]; _target: string };

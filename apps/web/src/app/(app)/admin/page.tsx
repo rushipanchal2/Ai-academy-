@@ -27,7 +27,13 @@ export default async function AdminOverview() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Admin overview</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">Admin overview</h1>
+        <div className="flex gap-2">
+          <Link href="/admin/agents" className="rounded-full border border-border px-3 py-1 text-sm hover:bg-accent/40">Agents →</Link>
+          <Link href="/admin/llm-hub" className="rounded-full border border-border px-3 py-1 text-sm hover:bg-accent/40">LLM hub →</Link>
+        </div>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tiles.map((t) => (
           <Link key={t.label} href={t.href}>
