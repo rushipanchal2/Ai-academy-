@@ -44,22 +44,34 @@ the CLI), `route_state`, `quota_usage`, `request_logs` (metadata only, never pro
 `CLOUDFLARE_ACCOUNT_ID`, `DASHSCOPE_API_KEY`, `NVIDIA_API_KEY`, `CEREBRAS_API_KEY`, `HF_TOKEN`, `COHERE_API_KEY`,
 `OLLAMA_BASE_URL`, optional paid `ANTHROPIC_API_KEY`, `GEMINI_PAID_API_KEY`. A provider without a key is skipped.
 
-## Deploying it (per environment)
-Not on Vercel (long-running timers), so **not running today** (server parked 2026-12-20). When a server exists
-(any Ubuntu host built by `infra/bootstrap.sh`, see [Servers](../operations/servers.md)): compose service `llm-hub` under profile `llm`, env file on the server only, edge Caddy
-publishes it at `https://$HUB_DOMAIN`. One-time steps per environment:
-1. Merge → Deploy applies the `llm_hub` migrations (`20261219000300`, `20261220000100`).
-2. SQL editor (as postgres): `supabase/bootstrap_llm_hub.sql` with a real password → LOGIN user `llm_hub_app`.
-3. Server: `/opt/ai-academy/<env>/llm-hub.env` (chmod 600) from [docs/secrets/llm-hub.env](../secrets/llm-hub.env):
-   `DATABASE_URL` (session pooler, user `llm_hub_app.<ref>`), `AGENT_SECRET`, `KEY_STORE_KEY`, `OLLAMA_BASE_URL`.
-4. Mint the web app's key with an owner connection (the service role can't write `virtual_keys`):
-   `ADMIN_DATABASE_URL=<postgres pooler url> pnpm --filter @academy/llm-hub keys create admin-console tier-free,tier-fast,tier-content,tier-smart,tier-code --content`.
-5. Vercel → Project → Settings → Environment Variables (server-only, never `NEXT_PUBLIC_`):
-   `LLM_HUB_URL=https://$HUB_DOMAIN`, `LLM_HUB_API_KEY=<key from 4>`, `LLM_HUB_AGENT_SECRET=<AGENT_SECRET>`; redeploy.
-6. `/admin/llm-hub` → Accounts and keys: add provider accounts (one primary each, extras standby).
+## Deploying it
+Not on Vercel (long-running timers, in-memory breaker state). **TEST host: Render free** via the root
+[`render.yaml`](../../render.yaml) Blueprint, building the same `services/llm-hub/Dockerfile` every host runs. Later
+hosts (MilesWeb, any Docker box) use the compose service `llm-hub` (profile `llm`) and need nothing Render-specific.
 
-Before the VM exists: run it anywhere (`docker compose up llm-hub` or `pnpm --filter @academy/llm-hub dev`) and expose
-it with `cloudflared tunnel --url http://localhost:4000` for the Vercel test site.
+| | Render free (now) | Trade-off |
+|---|---|---|
+| Sleep | after 15 min with no inbound traffic, ~1 min cold start | `Uptime` workflow pings `/health` every 10 min (set repo var `UPTIME_URLS`); a missed ping = one slow first call, timers pause while asleep |
+| Hours | 750 instance-h/month per workspace | one always-on service fits (~744 h); a second free service would not |
+| Size | 512 MB, 0.1 CPU | the hub is I/O bound; heavy content runs are slower, not broken |
+| Exposure | public HTTPS `*.onrender.com` | `/v1/*` needs a virtual key, `/internal/*` the `AGENT_SECRET`; only `/health` is open |
+
+Region `frankfurt` (closest to Supabase eu-west-1). Single replica (state is per process).
+
+One-time setup (TEST = Supabase `eavcyvnrwrgkcunjqaxx`):
+1. Migrations `20261219000300` + `20261220000100` are applied by Deploy.
+2. SQL editor (as postgres): run [`supabase/bootstrap_llm_hub.sql`](../../supabase/bootstrap_llm_hub.sql). It creates/rotates
+   LOGIN user `llm_hub_app`, mints the `admin-console` virtual key (content allowed, free routes only, older ones
+   revoked) and prints `database_url` + `llm_hub_api_key` once. Re-running rotates both.
+3. Render → New → Blueprint → this repo. Paste `database_url` into `DATABASE_URL`; `AGENT_SECRET` and
+   `KEY_STORE_KEY` are generated (back up `KEY_STORE_KEY`: losing it = re-add provider accounts).
+4. Vercel (server-only, never `NEXT_PUBLIC_`): `LLM_HUB_URL=https://<service>.onrender.com`,
+   `LLM_HUB_API_KEY=<llm_hub_api_key>`, `LLM_HUB_AGENT_SECRET=<Render AGENT_SECRET>`; redeploy.
+5. `/admin/llm-hub` → Accounts and keys: add provider accounts (one primary each, extras standby).
+6. Repo variable `UPTIME_URLS` += `https://<service>.onrender.com/health`.
+
+Other hosts: same env as [docs/secrets/llm-hub.env](../secrets/llm-hub.env) (server-only file, chmod 600); the
+`keys create` CLI in the service README still works for extra keys.
 
 ## Tests
 Unit tests (`pnpm --filter @academy/llm-hub test`) and `supabase/tests/40_llm_hub_test.sql` + `41_llm_hub_credentials_test.sql`
