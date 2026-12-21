@@ -10,3 +10,6 @@ overrides:
   # VitePress 1.x pins vite 5, which has critical dev-server advisories fixed only in vite >= 6.4.6.
   # Drop this once VitePress 2 is stable (it depends on a current vite).
   "vitepress>vite": 6.4.6
+  # @tailwindcss/typography 0.5.x pins postcss-selector-parser 6.0.10 (GHSA moderate, fixed in 6.1.5). Same major, drop
+  # once typography ships an unpinned release.
+  "@tailwindcss/typography>postcss-selector-parser": 6.1.6
