@@ -1,6 +1,6 @@
 # Roadmap & status
 
-_Last updated: 2026-12-20. Update this page in the PR that changes a phase, environment or open item._
+_Last updated: 2026-12-21. Update this page in the PR that changes a phase, environment or open item._
 
 ## Phases
 | Phase | Scope | State |
@@ -8,9 +8,9 @@ _Last updated: 2026-12-20. Update this page in the PR that changes a phase, envi
 | 1 | Supabase Auth (email OTP, Google), RBAC, profiles (GSTIN/state), admin shell, audit log, notifications outbox | **Merged** (#1, #2) |
 | 2 | LMS v1: catalog, paths, player, quizzes, progress; course builder, live sessions, assignments | **Merged** (#3) |
 | 2.x | Free card-deck course "LLM Foundations for Builders" (`cards` lesson kind, content pipeline) | **Merged** (#13) |
-| Content | Flagship paid course "Applied LLM Engineering" (10 modules, 20 decks, 9 checkpoints, 4 rubric-graded projects, capstone, 90-min final; ₹39,999 list + `FOUNDING10K` ₹10,000 launch coupon), free course module 5 + final check, exams/coupons in the content pipeline, Deploy publishes `supabase/seeds/*.sql` to the deploy environment | **Merged** (#27); deploy publish fix for `@` in DB password: **#28 open** |
+| Content | Flagship paid course "Applied LLM Engineering" (10 modules, 20 decks, 9 checkpoints, 4 rubric-graded projects, capstone, 90-min final; ₹39,999 list + `FOUNDING10K` ₹10,000 launch coupon), free course module 5 + final check, exams/coupons in the content pipeline, Deploy publishes `supabase/seeds/*.sql` to the deploy environment | **Merged** (#27, #28) |
 | 3 | Razorpay checkout, HMAC webhooks, coupons, 18% GST invoice PDFs (`services/billing`) | **Merged** (#12); Razorpay test keys pending (Rishi) |
-| Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`); provider accounts + encrypted key store | **Merged** (#11, #23); TEST host = Render free via `render.yaml` (pending PR) |
+| Agent ops | LLM hub (free-tier multi-provider gateway + content tasks, `services/llm-hub`); provider accounts + encrypted key store | **Merged** (#11, #23); TEST host = Render free via `render.yaml` (**Merged** #30, not yet deployed) |
 | Agent ops | 24/7 agents worker: course content factory, AI news + digest, marketing (brand voice, social/blog/newsletter drafts, campaign calendar), review queue, `/news` (`services/agents`) | **Merged** (#17, landed with #11) |
 | 4 | Exam engine: timed exams (single/multi/short/descriptive/code), server deadlines, anti-cheat signals, SQL auto-scoring, LLM grading via the hub with staff review (`services/exams`, [ADR 0005](adr/0005-exam-engine.md)) | **Merged** (#20); needs `exams_app` role + hub key per env |
 | 5 | Scoring dashboard (XP, rank, streak, heatmap), leaderboards (week/30d/all, per course, opt-out), QR-verifiable certificates (idempotent claim, revoke/reissue, PDF, Open Badges 3.0 VC-JWT via `services/certificates`, [ADR 0006](adr/0006-certificates.md)), admin analytics | **Merged** (#22); `CERT_SIGNING_KEY` per env |
@@ -25,6 +25,12 @@ Versions are taken: `20261219000100` cards (#13), `…000200` billing (#12), `�
 New migrations must use a later version. Deploy passes `--include-all` so lower versions merged later still apply
 (every migration is idempotent and schema-scoped). CI fails on duplicate versions (`gen-schema.mjs --check`).
 
+## Releases
+Tag `main` (`vX.Y.Z`) → Release workflow creates the GitHub Release with generated notes; deploys do not depend on
+tags. No tag exists yet. First release: **v0.1.0** (pre-production, test only), curated notes in
+[releases/v0.1.0](releases/v0.1.0.md). Merged PRs carry no labels, so generated notes land under "Other changes":
+paste the curated notes over them after tagging.
+
 ## Environments
 One deployed environment, **test** (Rishi, 2026-12-20: build properly on test, production later): Supabase
 `eavcyvnrwrgkcunjqaxx`, web on Vercel `ai-academy-sepia` deployed by the Deploy workflow once `WEB_HOST=vercel` +
@@ -38,12 +44,20 @@ Server docs ([Servers](operations/servers.md), [Agents worker](operations/agents
 setup for when a server is switched on.
 
 ## Open items
+- [ ] **Release blocker:** Vercel project `ai-academy` (serves `ai-academy-sepia`) is Git-connected to a different
+      repository, `sagebold99-gif/Ai-academy`; its pushes overwrite production (last: 2026-12-21 13:07 UTC). Decide which
+      repository is canonical; if this one, disconnect that Git link (Vercel → Settings → Git) so only Deploy ships.
+- [ ] **Release blocker:** `VERCEL_TOKEN` secret missing on GitHub env `test`: every Deploy fails at the Vercel step
+      after migrations + content publish succeed (run 50807418346). `/api/health` has no `release`, so the live build is
+      not from this pipeline.
+- [ ] Vercel project env `NEXT_PUBLIC_SUPABASE_URL` / `_PUBLISHABLE_KEY` still point at `dcqwtk…`; set the `eavcy…`
+      values (inlined at build, so redeploy after).
 - [ ] Supabase Auth dashboard per project: providers (Google needs a Google Cloud OAuth client), URL configuration,
       Magic Link + Confirm signup templates with the 6-digit code, custom SMTP before real users.
 - [ ] `supabase/bootstrap_admin.sql` after first sign-in on each project.
 - [ ] GHCR push `denied` for `ai-academy-web` / `ai-academy-notifications`: grant the repo Actions write access on each package.
 - [ ] Single-environment switch (Rishi): [Launch checklist §1](operations/launch.md).
-- [ ] Backups: `BACKUP_AGE_RECIPIENT` (+ optional rclone remote), first run, restore drill.
+- [ ] Backups: nightly Backup fails until `BACKUP_AGE_RECIPIENT` (+ optional rclone remote) is set; then first run, restore drill.
 - [ ] Error tracking host (GlitchTip or Bugsink) once a server exists; `ERROR_DSN`.
 - [ ] (Parked) A server (any Ubuntu VPS via `infra/bootstrap.sh`; Oracle parked) for services, then `DEPLOY_SERVER=true`.
 - [ ] LLM hub on Render (TEST): run `supabase/bootstrap_llm_hub.sql` (prints DB URL + `admin-console` key), Render Blueprint, Vercel `LLM_HUB_*`.
