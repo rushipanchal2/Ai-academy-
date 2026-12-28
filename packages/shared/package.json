@@ -52,7 +52,7 @@
   },
   "devDependencies": {
     "vitest": "5.1.2",
-    "@types/node": "^22",
+    "@types/node": "^26",
     "typescript": "^5"
   }
 }
